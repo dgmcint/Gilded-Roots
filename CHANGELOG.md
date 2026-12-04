@@ -2,8 +2,13 @@
 
 Major work so far, in the order it was done.
 
-## Next version (not released yet)
+## 1.0.10 (4 December 2026)
 
+- **Windows: Gilded Roots opens on more PCs.** The Microsoft runtime it needs (VCRUNTIME140.dll) is built into the
+  program, so nothing extra has to be installed. If a PC's graphics can't open the window the usual way (OpenGL),
+  Gilded Roots starts again by itself in a second graphics mode (DirectX 12 on Windows) and keeps using it.
+- **No more vanishing without a word.** If Gilded Roots can't open, or has to stop, it says so in a message, and
+  the details are saved in "Startup problems.txt" in its data folder.
 - **Descendants is on the Pedigree tab**, with Pedigree, Fan chart and Hourglass, so there is one tab for charts.
 - **No more Select and Hand**: dragging anywhere on a chart moves it, and a click on a person still goes to them.
 - **One place for each thing**: the zoom is on the floating toolbar (or the tab toolbar when that is off), Print on the

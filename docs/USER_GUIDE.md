@@ -965,6 +965,14 @@ More languages are coming.
 
 # About
 
+## If Gilded Roots won't open
+- **Windows says VCRUNTIME140.dll was not found:** this was fixed in 1.0.10; install the newest version.
+- **It opens and closes again, or shows "could not open its window":** Gilded Roots tries a second graphics mode
+  (DirectX 12 on Windows) by itself, and keeps using it on that computer. If it still won't open, update the
+  computer's graphics (display) driver.
+- **What went wrong** is written in **Startup problems.txt** in the Gilded Roots data folder (the message says
+  where). Send that file with a question on GitHub.
+
 ## About, licences and help
 **Help → About Gilded Roots** shows the version, where your data is kept, and the licence. Gilded Roots is free
 under the MIT licence and comes as is, without warranty. **Help → Open-source licences** lists the libraries it is

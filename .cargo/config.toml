@@ -1,0 +1,7 @@
+# Windows: build the Microsoft C runtime into gilded-roots.exe, so it runs on PCs that don't have
+# the Visual C++ Redistributable installed (VCRUNTIME140.dll).
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

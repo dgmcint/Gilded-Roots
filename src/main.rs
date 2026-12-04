@@ -103,6 +103,23 @@ fn window_icon() -> Option<egui::IconData> {
 }
 
 fn main() -> eframe::Result<()> {
+    // if anything goes badly wrong, say so (and keep a note of it) instead of vanishing
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let log = note_failure(&format!("Stopped: {info}"));
+        // a message box only from the main thread (on a Mac, a dialog from another thread is
+        // not allowed); a stop elsewhere is still written to the problems file
+        if std::thread::current().name() != Some("main") {
+            default_hook(info);
+            return;
+        }
+        rfd::MessageDialog::new()
+            .set_level(rfd::MessageLevel::Error)
+            .set_title("Gilded Roots stopped")
+            .set_description(format!("Something went wrong and Gilded Roots had to stop. Your tree is saved as it was at the last change.\n\n{info}\n\nThe details are saved in:\n{}", log.display()))
+            .show();
+        default_hook(info);
+    }));
     // Open at the size it was last closed at; the first time, a good size that is then fitted
     // to the screen on the first frame (most of the screen, centred, not full screen).
     let st = load_settings();
@@ -127,8 +144,10 @@ fn main() -> eframe::Result<()> {
     if let Some(icon) = window_icon() {
         vb = vb.with_icon(icon);
     }
-    let opts = eframe::NativeOptions { viewport: vb, ..Default::default() };
-    eframe::run_native(
+    let wgpu = st.gfx_wgpu || std::env::args().any(|a| a == "--wgpu");
+    let renderer = if wgpu { eframe::Renderer::Wgpu } else { eframe::Renderer::Glow };
+    let opts = eframe::NativeOptions { viewport: vb, renderer, ..Default::default() };
+    let result = eframe::run_native(
         "Gilded Roots",
         opts,
         Box::new(|cc| {
@@ -142,8 +161,54 @@ fn main() -> eframe::Result<()> {
             apply_theme(&cc.egui_ctx, &app.settings);
             Ok(Box::new(app))
         }),
-    )
+    );
+    if let Err(e) = &result {
+        let why = e.to_string();
+        if !wgpu {
+            // the usual way to draw (OpenGL) did not work on this computer: remember to use the
+            // second way (DirectX 12 on Windows), and start again with it
+            let mut st = load_settings();
+            st.gfx_wgpu = true;
+            save_settings(&st);
+            note_failure(&format!("Could not open the window with OpenGL: {why}. Trying the second graphics mode."));
+            if let Ok(exe) = std::env::current_exe() {
+                if std::process::Command::new(exe).arg("--wgpu").spawn().is_ok() {
+                    return Ok(());
+                }
+            }
+        }
+        let log = note_failure(&format!("Could not open the window: {why}"));
+        rfd::MessageDialog::new()
+            .set_level(rfd::MessageLevel::Error)
+            .set_title("Gilded Roots could not open")
+            .set_description(format!("Gilded Roots could not open its window on this computer.\n\n{why}\n\nUpdating the computer's graphics (display) driver usually fixes this. The details are saved in:\n{}", log.display()))
+            .show();
+    }
+    result
 }
+
+/// Writes a line to "Startup problems.txt" in the Gilded Roots data folder (or beside the
+/// program when that folder cannot be written), and gives its path.
+fn note_failure(text: &str) -> std::path::PathBuf {
+    use std::io::Write;
+    let line = format!("{}  {}  (Gilded Roots {}, {})\n", storage::today(), text, env!("CARGO_PKG_VERSION"), std::env::consts::OS);
+    let mut places = vec![storage::base_dir()];
+    if let Some(dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.to_path_buf())) {
+        places.push(dir);
+    }
+    places.push(std::env::temp_dir());
+    for dir in places {
+        let path = dir.join("Startup problems.txt");
+        let _ = std::fs::create_dir_all(&dir);
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+            if f.write_all(line.as_bytes()).is_ok() {
+                return path;
+            }
+        }
+    }
+    std::path::PathBuf::from("Startup problems.txt")
+}
+
 
 
 #[cfg(test)]
