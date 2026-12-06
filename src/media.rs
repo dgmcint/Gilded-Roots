@@ -397,7 +397,8 @@ impl App {
         let label_cache: HashMap<u32, String> = self.db.people.get(&pid).and_then(|p| p.media.get(idx)).map(|m| m.faces.iter().map(|f| (f.who, self.db.label(f.who))).collect()).unwrap_or_default();
         let lc = label_cache;
         crate::look::window(crate::look::wtitle(crate::i18n::tr("Photo"))).open(&mut open).default_size([720.0, 640.0]).show(ctx, |ui| {
-            let p = self.db.people.get_mut(&pid).unwrap();
+            // the person can be gone (Undo, or deleted elsewhere) while their photo is open
+            let Some(p) = self.db.people.get_mut(&pid) else { return };
             let imgs: Vec<usize> = p.media.iter().enumerate().filter(|(_, m)| is_image(&m.file)).map(|(i, _)| i).collect();
             let pos = imgs.iter().position(|&i| i == idx).unwrap_or(0);
             ui.horizontal(|ui| {

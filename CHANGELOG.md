@@ -10,6 +10,9 @@ Major work so far, in the order it was done.
   known ancestors need, so it stays compact. Its printout lists every ancestor shown.
 - **Person tabs in a new order:** Facts, Sources, Memories, Timeline, Notes, Research, and **Ordinances**, a tab of its
   own for LDS ordinances, turned on in Settings > Names and dates.
+- **Tidier code, nothing you'll see:** the file that drew every menu, window and action (update.rs, 2,360 lines)
+  is split into a dozen files by job, and the Person page's into six. A few places that could stop the program
+  (a person or photo removed by Undo while still open) now carry on quietly instead.
 
 ## 1.0.10 (4 December 2026)
 

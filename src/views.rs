@@ -305,7 +305,7 @@ impl App {
     }
 
     pub(crate) fn descendants(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
-        let sel = self.sel.unwrap();
+        let Some(sel) = self.sel.filter(|s| self.db.people.contains_key(s)) else { return };
         let z = self.settings.zoom;
         let maxd = self.settings.gens.clamp(3, 8);
         self.nav_bar(ui, act);
@@ -764,7 +764,7 @@ impl App {
     }
 
     pub(crate) fn pedigree(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
-        let sel = self.sel.unwrap();
+        let Some(sel) = self.sel.filter(|s| self.db.people.contains_key(s)) else { return };
         // the other styles have layouts of their own; Photo cards and Compact are this chart with other boxes
         let style = self.settings.ped_style.min(4);
         match style {
@@ -1304,7 +1304,7 @@ impl App {
     }
 
     pub(crate) fn family_view(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
-        let id = self.sel.unwrap();
+        let Some(id) = self.sel.filter(|s| self.db.people.contains_key(s)) else { return };
         self.nav_bar(ui, act);
         let mut ids = self.db.fams_of(id);
         if ids.is_empty() {

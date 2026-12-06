@@ -186,7 +186,9 @@ mod mac {
                 if b.is_none() {
                     // menu clicks wake the program up, so they are seen at once
                     let (tx, rx) = channel();
-                    *EVENTS.lock().unwrap() = Some(rx);
+                    if let Ok(mut g) = EVENTS.lock() {
+                        *g = Some(rx);
+                    }
                     let ctx = ctx.clone();
                     let tx = Mutex::new(tx);
                     MenuEvent::set_event_handler(Some(move |e: MenuEvent| {
@@ -203,9 +205,11 @@ mod mac {
             }
         });
         let mut out = Vec::new();
-        if let Some(rx) = EVENTS.lock().unwrap().as_ref() {
-            while let Ok(id) = rx.try_recv() {
-                out.push(id);
+        if let Ok(guard) = EVENTS.lock() {
+            if let Some(rx) = guard.as_ref() {
+                while let Ok(id) = rx.try_recv() {
+                    out.push(id);
+                }
             }
         }
         out
