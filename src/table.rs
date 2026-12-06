@@ -1,4 +1,4 @@
-//! The People tab: everyone in one sortable, filterable table, like a spreadsheet.
+//! The Person list: everyone in one sortable, filterable table, like a spreadsheet.
 
 use super::*;
 use egui_extras::{Column, TableBuilder};
@@ -48,7 +48,7 @@ pub struct Row {
     sort_name: (String, String),
 }
 
-/// What the People table's rows depend on, besides the tree itself.
+/// What the Person list's rows depend on, besides the tree itself.
 pub(crate) type TableKey = (u64, String, Only, usize, Col, bool);
 
 fn date_key(s: &str) -> i32 {

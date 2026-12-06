@@ -1,6 +1,6 @@
 //! Groups: named sets of people, saved with the tree (PAF calls this Focus/Filter). A group is
 //! built by relationship (ancestors, descendants...) and by what is recorded (born in Idaho,
-//! no sources...), and can then be shown in the People tab, printed, exported or split off as
+//! no sources...), and can then be shown in the Person list, printed, exported or split off as
 //! a tree of its own.
 
 use super::*;
@@ -348,7 +348,7 @@ impl App {
         let mut change: Option<Box<dyn FnOnce(&mut App)>> = None;
         crate::look::window(crate::look::wtitle(crate::i18n::tr("Groups"))).open(&mut open).default_size([760.0, 600.0]).show(ctx, |ui| {
             ui.label(
-                RichText::new(crate::i18n::tr("A group is a set of people you pick out, by relationship or by what is recorded about them. Groups are kept with the tree. Use one to show those people in the People tab, print a list, export a GEDCOM file of just them, or start a new tree from them."))
+                RichText::new(crate::i18n::tr("A group is a set of people you pick out, by relationship or by what is recorded about them. Groups are kept with the tree. Use one to show those people in the Person list, print a list, export a GEDCOM file of just them, or start a new tree from them."))
                     .small()
                     .weak(),
             );
@@ -563,7 +563,7 @@ impl App {
                 let ui = &mut cols[1];
                 ui.label(RichText::new(crate::i18n::trf("In this group: {} people", &["In this group: ", " people"], &[(members.len()).to_string()])).strong());
                 ui.horizontal_wrapped(|ui| {
-                    if ui.add_enabled(!members.is_empty(), egui::Button::new(crate::i18n::tr("Show in People tab"))).on_hover_text(crate::i18n::tr("List them in the People tab, where they can be sorted, edited and saved as a spreadsheet")).clicked() {
+                    if ui.add_enabled(!members.is_empty(), egui::Button::new(crate::i18n::tr("Show in Person list"))).on_hover_text(crate::i18n::tr("List them in the Person list, where they can be sorted, edited and saved as a spreadsheet")).clicked() {
                         self.x.table_only = crate::table::Only::Group;
                         self.x.table_group = gi;
                         self.view = View::Table;
@@ -596,7 +596,7 @@ impl App {
                         });
                     }
                     if sorted.len() > 2000 {
-                        ui.weak(crate::i18n::trf("...and {} more (see them all with Show in People tab)", &["...and ", " more (see them all with Show in People tab)"], &[(sorted.len() - 2000).to_string()]));
+                        ui.weak(crate::i18n::trf("...and {} more (see them all with Show in Person list)", &["...and ", " more (see them all with Show in Person list)"], &[(sorted.len() - 2000).to_string()]));
                     }
                 });
             });

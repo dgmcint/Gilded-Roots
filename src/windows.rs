@@ -56,7 +56,7 @@ impl App {
                 ui.label(crate::i18n::trf("{} of {} people get a different number; {} families are renumbered.", &["", " of ", " people get a different number; ", " families are renumbered."], &[(moved).to_string(), (n).to_string(), (nf).to_string()]));
             }
             ui.add_space(4.0);
-            ui.label(RichText::new(crate::i18n::tr("Each person keeps their old number as an \"Old ID\" (shown on their Individual page and kept in exported GEDCOM files), so older printouts and notes can still be matched. Undo (Ctrl+Z) puts the old numbers back.")).small().weak());
+            ui.label(RichText::new(crate::i18n::tr("Each person keeps their old number as an \"Old ID\" (shown on their Person page and kept in exported GEDCOM files), so older printouts and notes can still be matched. Undo (Ctrl+Z) puts the old numbers back.")).small().weak());
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 if ui.button(RichText::new(crate::i18n::tr("Renumber")).strong()).clicked() {
@@ -808,7 +808,7 @@ impl App {
                 ui.add(egui::TextEdit::singleline(&mut find).hint_text(crate::i18n::tr("Filter by task or name")).desired_width(200.0));
                 ui.checkbox(&mut sd, crate::i18n::tr("Show finished"));
             });
-            ui.label(RichText::new(crate::i18n::tr("Add tasks from a person's Individual page (Research to-do panel).")).small().weak());
+            ui.label(RichText::new(crate::i18n::tr("Add tasks from a person's Person page (Research to-do panel).")).small().weak());
             ui.separator();
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 let mut any = false;

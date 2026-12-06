@@ -1024,7 +1024,7 @@ mod edit_tests {
         assert!(app.x.jump_open);
         let r = app.jump_results("bob");
         assert!(matches!(r.first(), Some((_, k, Jump::Act(Action::Select(i)))) if k == "person" && *i == target));
-        assert!(app.jump_results("pedigree").iter().any(|x| x.0 == "Pedigree view"));
+        assert!(app.jump_results("pedigree").iter().any(|x| x.0 == "Trees view (pedigree charts)"));
     }
 
     #[test]
@@ -1558,7 +1558,7 @@ mod edit_tests {
         assert_eq!(app.sel, Some(id));
     }
 
-    /// Draw the Individual page headless, locked and unlocked, to make sure nothing panics.
+    /// Draw the Person page headless, locked and unlocked, to make sure nothing panics.
     #[test]
     fn individual_page_draws_locked_and_unlocked() {
         let mut app = App::for_test(tiny());
@@ -1880,7 +1880,7 @@ mod one_chart_tab {
     use crate::*;
     use eframe::egui;
 
-    /// The old Descendants tab opens the descendants chart on the Pedigree tab, and Print prints it.
+    /// The old Descendants tab opens the descendants chart on the Trees tab, and Print prints it.
     #[test]
     fn descendants_live_on_the_pedigree_tab() {
         let mut app = App::for_test(crate::sample::sample_family());

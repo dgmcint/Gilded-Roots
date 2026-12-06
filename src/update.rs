@@ -151,7 +151,7 @@ impl App {
                         ui.close_menu();
                     }
                     ui.separator();
-                    if ui.button(crate::i18n::tr("Edit individual")).clicked() {
+                    if ui.button(crate::i18n::tr("Edit person")).clicked() {
                         self.view = View::Person;
                         ui.close_menu();
                     }
@@ -164,7 +164,7 @@ impl App {
                     }
                 });
                 ui.menu_button(crate::i18n::tr("Add"), |ui| {
-                    if ui.button(crate::i18n::tr("Individual...")).clicked() {
+                    if ui.button(crate::i18n::tr("Person...")).clicked() {
                         act = Some(Action::Add(Kind::Person));
                         ui.close_menu();
                     }
@@ -200,7 +200,7 @@ impl App {
                         ui.close_menu();
                     }
                     ui.menu_button(crate::i18n::tr("Go to tab"), |ui| {
-                        for (v, l) in [(View::Home, "Home"), (View::Family, "Family"), (View::Pedigree, "Pedigree"), (View::Person, "Individual"), (View::Memories, "Memories"), (View::Table, "People"), (View::Map, "Map"), (View::Research, "Research"), (View::Dna, "DNA")] {
+                        for (v, l) in [(View::Home, "Home"), (View::Family, "Family"), (View::Pedigree, "Trees"), (View::Person, "Person"), (View::Memories, "Memories"), (View::Table, "Person list"), (View::Map, "Map"), (View::Research, "Research"), (View::Dna, "DNA")] {
                             if ui.selectable_label(self.view == v, crate::i18n::trv(l)).clicked() {
                                 self.view = v;
                                 ui.close_menu();
@@ -231,7 +231,7 @@ impl App {
                     }
                 });
                 ui.menu_button(crate::i18n::tr("Search"), |ui| {
-                    if ui.add(menu_item(crate::i18n::tr("Find individual..."), "F3")).clicked() {
+                    if ui.add(menu_item(crate::i18n::tr("Find a person..."), "F3")).clicked() {
                         self.find_open = true;
                         self.x.find_mode = 0;
                         ui.close_menu();
@@ -546,7 +546,7 @@ impl App {
                             ("F12", "History of changes"),
                             ("Arrow keys", "Move around the chart"),
                             ("Home", "Go to the home person"),
-                            ("Ctrl/Cmd+1..9", "Family, Pedigree, Descendants, Individual, Memories, Fan chart, People, Map, DNA"),
+                            ("Ctrl/Cmd+1..9", "Family, Trees, Descendants, Person, Memories, Fan chart, Person list, Map, DNA"),
                             ("Ctrl/Cmd + / -", "Zoom the chart"),
                         ] {
                             ui.horizontal(|ui| {
@@ -592,7 +592,7 @@ impl App {
         }
         egui::TopBottomPanel::top("tabs").show(ctx, |ui| {
             ui.horizontal(|ui| {
-                for (v, l) in [(View::Home, "Home"), (View::Family, "Family"), (View::Pedigree, "Pedigree"), (View::Person, "Individual"), (View::Memories, "Memories"), (View::Table, "People"), (View::Map, "Map"), (View::Research, "Research"), (View::Dna, "DNA")] {
+                for (v, l) in [(View::Home, "Home"), (View::Family, "Family"), (View::Pedigree, "Trees"), (View::Person, "Person"), (View::Memories, "Memories"), (View::Table, "Person list"), (View::Map, "Map"), (View::Research, "Research"), (View::Dna, "DNA")] {
                     let mut t = RichText::new(crate::i18n::trv(l)).size(16.0);
                     if self.view == v {
                         t = t.strong();
@@ -669,9 +669,9 @@ impl App {
             if self.sel.is_some() && self.view == View::Pedigree {
                 self.trail_bar(ui, &mut act);
             }
-            // the old Charts tab: the fan chart and hourglass are on the Pedigree tab now, and the
+            // the old Charts tab: the fan chart and hourglass are on the Trees tab now, and the
             // lifespans on a person's Timeline tab
-            // the old Descendants tab is a choice on the Pedigree tab now
+            // the old Descendants tab is a choice on the Trees tab now
             if self.view == View::Descendants {
                 self.view = View::Pedigree;
                 self.settings.ped_mode = 3;
@@ -706,7 +706,7 @@ impl App {
             }
         });
 
-        // Leaving a person (or the Individual tab) while editing: keep, discard or stay.
+        // Leaving a person (or the Person tab) while editing: keep, discard or stay.
         if let Some(e) = &self.editing {
             let leaving = self.view != View::Person || self.sel != Some(e.id);
             if leaving {
@@ -939,7 +939,7 @@ impl App {
             let mut open = true;
             let mut couple: Option<(u32, u32)> = None;
             let found = if self.x.find_mode == 0 { self.sorted_kept(&self.search.clone()) } else { Default::default() };
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Find Individual"))).open(&mut open).default_width(320.0).show(ctx, |ui| {
+            crate::look::window(crate::look::wtitle(crate::i18n::tr("Find a person"))).open(&mut open).default_width(320.0).show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.selectable_value(&mut self.x.find_mode, 0, crate::i18n::tr("Name or place"));
                     ui.selectable_value(&mut self.x.find_mode, 1, crate::i18n::tr("ID number"));

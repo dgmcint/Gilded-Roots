@@ -442,21 +442,21 @@ impl App {
             // the charts: the zoom lives on the floating toolbar while it is on, and Print on the
             // main toolbar
             View::Pedigree | View::Descendants if self.settings.float_tb => return,
-            View::Pedigree | View::Descendants => ("Pedigree", vec![
+            View::Pedigree | View::Descendants => ("Trees", vec![
                 Tool::new("ch_out", Icon::ZoomOut, crate::i18n::tr("Smaller"), crate::i18n::tr("Zoom out (Ctrl/Cmd -)")).enabled(z > 0.3),
                 Tool::new("ch_in", Icon::ZoomIn, crate::i18n::tr("Bigger"), crate::i18n::tr("Zoom in (Ctrl/Cmd +)")).enabled(z < 1.75),
                 Tool::new("ch_fit", Icon::Fit, crate::i18n::tr("Fit"), crate::i18n::tr("Fit the chart to the window (F5)")),
             ]),
             View::Person => {
                 let editing = self.editing.is_some();
-                ("Individual", vec![
+                ("Person", vec![
                     if editing { Tool::new("ind_done", Icon::Done, crate::i18n::tr("Done"), crate::i18n::tr("Save and finish editing")) } else { Tool::new("ind_edit", Icon::Edit, crate::i18n::tr("Edit"), crate::i18n::tr("Unlock this page to change it")) }.enabled(has),
                     Tool::new(GAP, Icon::Back, "", ""),
                     Tool::new("ind_files", Icon::Clip, crate::i18n::tr("Add files"), crate::i18n::tr("Add photos, documents or recordings to this person")).enabled(has),
                     Tool::new("ind_story", Icon::Story, crate::i18n::tr("Write a story"), "").enabled(has),
                     Tool::new("ind_rec", Icon::Mic, crate::i18n::tr("Record a story"), crate::i18n::tr("Record a spoken story with the microphone")).enabled(has && self.rec.is_none()),
                     Tool::new(GAP, Icon::Back, "", ""),
-                    Tool::new("ind_print", Icon::Print, crate::i18n::tr("Family book"), crate::i18n::tr("Print a family book (individual summary) for this person")).enabled(has),
+                    Tool::new("ind_print", Icon::Print, crate::i18n::tr("Family book"), crate::i18n::tr("Print a family book (a summary of their life) for this person")).enabled(has),
                 ])
             }
             View::Memories | View::Gallery => ("Memories", vec![
@@ -467,7 +467,7 @@ impl App {
                 Tool::new("mem_select", Icon::Select, crate::i18n::tr("Select..."), crate::i18n::tr("Tick several items to remove them in one go")).enabled(self.settings.mem_kind != 6),
             ]),
             View::Charts => return,
-            View::Table => ("People", vec![
+            View::Table => ("Person list", vec![
                 Tool::new("tbl_find", Icon::Find, crate::i18n::tr("Find"), crate::i18n::tr("Find a person (F3)")),
                 Tool::new("tbl_csv", Icon::Sheet, crate::i18n::tr("Save as spreadsheet"), crate::i18n::tr("Save the rows shown as a CSV file for Excel, Numbers or Google Sheets")),
             ]),

@@ -58,10 +58,10 @@ pub(crate) fn run_command(app: &mut App, ctx: &egui::Context, id: &str, act: &mu
 const TABS: [(&str, View); 9] = [
     ("Home", View::Home),
     ("Family", View::Family),
-    ("Pedigree", View::Pedigree),
-    ("Individual", View::Person),
+    ("Trees", View::Pedigree),
+    ("Person", View::Person),
     ("Memories", View::Memories),
-    ("People", View::Table),
+    ("Person list", View::Table),
     ("Map", View::Map),
     ("Research", View::Research),
     ("DNA", View::Dna),

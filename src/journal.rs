@@ -121,7 +121,7 @@ impl App {
         out
     }
 
-    /// One person's journal entries, shown on their Individual page.
+    /// One person's journal entries, shown on their Person page.
     pub(crate) fn journal_panel(&mut self, ui: &mut egui::Ui, id: u32) {
         let entries: Vec<usize> = self.db.journal.iter().enumerate().filter(|(_, j)| j.people.contains(&id)).map(|(i, _)| i).collect();
         if entries.is_empty() {

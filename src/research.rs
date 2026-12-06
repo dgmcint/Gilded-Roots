@@ -1135,7 +1135,7 @@ impl App {
         }
     }
 
-    /// The research files about a person, for their Individual page.
+    /// The research files about a person, for their Person page.
     pub(crate) fn person_research(&mut self, ui: &mut egui::Ui, id: u32) {
         let items: Vec<(u32, String, String, u8)> = self.db.research_for(id).iter().map(|r| (r.id, r.title.clone(), r.date.clone(), r.kind)).collect();
         if items.is_empty() {

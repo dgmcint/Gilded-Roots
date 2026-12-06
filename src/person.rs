@@ -1,10 +1,10 @@
-//! The Individual page and its sections.
+//! The Person page and its sections.
 
 use super::*;
 
 impl App {
-    /// One block of the Individual page. The big blocks live in the dock on the right.
-    /// The Individual page while it is locked: plain, readable text instead of greyed-out boxes.
+    /// One block of the Person page. The big blocks live in the dock on the right.
+    /// The Person page while it is locked: plain, readable text instead of greyed-out boxes.
     pub(crate) fn person_read(&mut self, ui: &mut egui::Ui, act: &mut Option<Action>, id: u32, sec: &str) {
         let Some(p) = self.db.people.get(&id).cloned() else { return };
         let mut pdf_req: Option<(PathBuf, String)> = None;
@@ -314,7 +314,7 @@ impl App {
         }
     }
 
-    /// The top of the Individual page: the photo (click it to add or change the picture), the
+    /// The top of the Person page: the photo (click it to add or change the picture), the
     /// name, years and ID. It stays in place above the tabs.
     pub(crate) fn person_header(&mut self, ui: &mut egui::Ui, id: u32) {
         let Some(p) = self.db.people.get(&id).cloned() else { return };
@@ -1148,7 +1148,8 @@ impl App {
         egui::CentralPanel::default().show_inside(ui, |ui| {
             self.person_header(ui, id);
             ui.add_space(8.0);
-            let mut tabs: Vec<&str> = PERSON_TABS.to_vec();
+            // the Ordinances tab only when it is turned on in Settings
+            let mut tabs: Vec<&str> = PERSON_TABS.iter().copied().filter(|t| *t != "ordinances" || self.settings.show_lds).collect();
             if !wide {
                 tabs.insert(1, "relationships");
             }
@@ -1156,7 +1157,7 @@ impl App {
             if !tabs.contains(&tab.as_str()) {
                 tab = "facts".to_string();
             }
-            let labels: Vec<(&str, &str)> = tabs.iter().map(|t| (*t, crate::i18n::trv(person_tab_title(t)))).collect();
+            let labels: Vec<(&str, &str)> = tabs.iter().map(|t| (*t, if *t == "ordinances" { crate::i18n::tr("Ordinances") } else { crate::i18n::trv(person_tab_title(t)) })).collect();
             crate::look::folder_tabs(ui, &labels, &mut tab);
             if tab != self.settings.person_tab {
                 self.settings.person_tab = tab.clone();
@@ -1171,17 +1172,16 @@ impl App {
                 });
             };
             // the boxes under Facts: other names and events always; contact details for the living
-            // (or when some are kept); LDS ordinances when chosen (or when some are recorded)
+            // (or when some are kept). LDS ordinances have a tab of their own.
             let mut extra: Vec<(&str, &'static str)> = vec![("names", "Other names"), ("events", "Events")];
             if let Some(p) = self.db.people.get(&id) {
                 if p.living || !p.contact.is_empty() {
                     extra.push(("contact", "Contact details"));
                 }
             }
-            let has_lds = self.lds_rows(id).iter().any(|r| r.event.is_some());
-            if self.settings.show_lds || has_lds {
-                extra.push(("lds", "LDS ordinances"));
-            }
+            // with the Ordinances tab turned off, say so if this person has ordinances recorded,
+            // so they are never hidden without a word
+            let hidden_lds = !self.settings.show_lds && self.lds_rows(id).iter().any(|r| r.event.is_some());
             let titled = |ui: &mut egui::Ui, title: &'static str, add: &mut dyn FnMut(&mut egui::Ui)| {
                 egui::Frame::group(ui.style()).rounding(6.0).inner_margin(egui::Margin::symmetric(14.0, 10.0)).show(ui, |ui| {
                     ui.set_width(ui.available_width());
@@ -1227,8 +1227,8 @@ impl App {
                             titled(&mut c[col], title, &mut |ui| self.person_read(ui, act, id, sec));
                         }
                     });
-                    if ui.checkbox(&mut self.settings.show_lds, crate::i18n::tr("Show LDS ordinances")).changed() {
-                        save_settings(&self.settings);
+                    if hidden_lds {
+                        lds_note(ui, &mut self.settings);
                     }
                 }
                 "facts" => {
@@ -1237,9 +1237,15 @@ impl App {
                     for (sec, title) in &extra {
                         titled(ui, title, &mut |ui| if editing { self.person_section(ui, act, id, sec) } else { self.person_read(ui, act, id, sec) });
                     }
-                    if ui.checkbox(&mut self.settings.show_lds, crate::i18n::tr("Show LDS ordinances")).changed() {
-                        save_settings(&self.settings);
+                    if hidden_lds {
+                        lds_note(ui, &mut self.settings);
                     }
+                }
+                "ordinances" => {
+                    egui::Frame::group(ui.style()).rounding(6.0).inner_margin(egui::Margin::symmetric(14.0, 10.0)).show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        if editing { self.person_section(ui, act, id, "lds") } else { self.person_read(ui, act, id, "lds") }
+                    });
                 }
                 "research" => {
                     self.todo_panel(ui, id);
@@ -1257,6 +1263,19 @@ impl App {
         });
     }
 
+}
+
+/// Under Facts, when this person has LDS ordinances recorded but the Ordinances tab is off.
+fn lds_note(ui: &mut egui::Ui, settings: &mut Settings) {
+    ui.add_space(4.0);
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new(crate::i18n::tr("LDS ordinances are recorded for this person.")).weak());
+        if ui.link(crate::i18n::tr("Show the Ordinances tab")).clicked() {
+            settings.show_lds = true;
+            settings.person_tab = "ordinances".to_string();
+            save_settings(settings);
+        }
+    });
 }
 
 /// One line of the LDS ordinances panel: which ordinance, and where its event is kept.

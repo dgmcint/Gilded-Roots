@@ -2,6 +2,15 @@
 
 Major work so far, in the order it was done.
 
+## Next version (not released yet)
+
+- **New names:** the Individual tab is now **Person**, Pedigree is **Trees** (it holds Pedigree, Descendants, Fan
+  chart and Hourglass) and People is **Person list**.
+- **The Hourglass goes back up to 8 generations** (it stopped at 5), each ancestor taking only the room their own
+  known ancestors need, so it stays compact. Its printout lists every ancestor shown.
+- **Person tabs in a new order:** Facts, Sources, Memories, Timeline, Notes, Research, and **Ordinances**, a tab of its
+  own for LDS ordinances, turned on in Settings > Names and dates.
+
 ## 1.0.10 (4 December 2026)
 
 - **Windows: Gilded Roots opens on more PCs.** The Microsoft runtime it needs (VCRUNTIME140.dll) is built into the

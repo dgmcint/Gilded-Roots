@@ -58,7 +58,7 @@ fn years(p: &Person) -> (Option<i32>, Option<i32>) {
 impl App {
     pub(crate) fn charts_view(&mut self, ui: &mut egui::Ui, act: &mut Option<Action>) {
         self.nav_bar(ui, act);
-        // the fan chart and the hourglass are views of the Pedigree tab
+        // the fan chart and the hourglass are views of the Trees tab
         self.x.chart = if self.settings.ped_mode == 2 { ChartKind::Hourglass } else { ChartKind::Fan };
         ui.horizontal_wrapped(|ui| {
             self.ped_mode_switch(ui, act);
@@ -81,10 +81,9 @@ impl App {
                     }
                 }
             }
-            ui.separator();
-            if ui.button(crate::i18n::tr("Print or save as PDF...")).clicked() {
-                *act = Some(Action::PrintChart);
-            }
+            // the zoom and Print here only when no toolbar has them, as on the other charts
+            let z = self.settings.zoom;
+            self.row_zoom_and_print(ui, z, act);
         });
         if self.x.fan_gens == 0 {
             self.x.fan_gens = 5;
@@ -317,7 +316,8 @@ impl App {
     /// Ancestors above, the person in the middle, children and grandchildren below.
     fn hourglass(&mut self, ui: &mut egui::Ui, act: &mut Option<Action>) {
         let Some(root) = self.sel else { return };
-        let up = (self.x.fan_gens.clamp(3, 8) - 1).min(4);
+        // as many generations above as the Generations setting says (it used to stop at 5 in all)
+        let up = self.x.fan_gens.clamp(3, 8) - 1;
         let anc = ahnen(&self.db, root, up + 1);
         let (line, edge, box_c, hover_c, ink_c, head_c, accent) = self.chart_colors(ui);
         let z = self.settings.zoom;
@@ -325,9 +325,21 @@ impl App {
         // rows below: children, then grandchildren
         let kids: Vec<u32> = self.db.children_of(root);
         let gkids: Vec<(u32, Vec<u32>)> = kids.iter().map(|k| (*k, self.db.children_of(*k))).collect();
-        let top_slots = 1usize << up;
+        // ancestors laid out like a tree drawn by hand: each one takes only the width its own
+        // known ancestors need, so unknown lines take no room and 8 generations stay compact
+        let maxk = 1usize << (up + 1);
+        let slot = bw + 10.0;
+        let mut sub_w = vec![0.0f32; maxk.max(2)];
+        for k in (1..maxk).rev() {
+            if anc.get(k).copied().flatten().is_none() {
+                continue;
+            }
+            let kids_w = if 2 * k + 1 < maxk { sub_w[2 * k] + sub_w[2 * k + 1] } else { 0.0 };
+            sub_w[k] = kids_w.max(slot);
+        }
+        let anc_w = sub_w[1].max(slot);
         let n_g = gkids.iter().map(|x| x.1.len().max(1)).sum::<usize>().max(kids.len()).max(1);
-        let width = (top_slots.max(n_g) as f32) * (bw + 10.0) + 40.0;
+        let width = anc_w.max(n_g as f32 * slot) + 40.0;
         let height = (up as f32 + 3.0) * (bh + vgap) + 40.0;
         self.paint_stage(ui);
         let view = chart_canvas(ui, ("hour", root, z.to_bits()), vec2(width, height), |ui| {
@@ -337,20 +349,23 @@ impl App {
             let cx = resp.rect.center().x;
             let mut boxes: Vec<(Rect, u32, bool)> = Vec::new();
             let row_y = |r: usize| o.y + r as f32 * (bh + vgap);
-            // ancestors: row 0 is the oldest generation shown
+            // ancestors: row 0 is the oldest generation shown; each sits centred over its own
+            // parents' room
             let mut pos_of: HashMap<usize, Rect> = HashMap::new();
-            for g in (0..=up).rev() {
-                let n = 1usize << g;
-                let row = up - g;
-                let span = top_slots as f32 * (bw + 10.0);
-                for i in 0..n {
-                    let k = n + i;
-                    let x = cx - span / 2.0 + (i as f32 + 0.5) * span / n as f32 - bw / 2.0;
-                    let r = Rect::from_min_size(pos2(x, row_y(row)), vec2(bw, bh));
-                    pos_of.insert(k, r);
-                    if let Some(id) = anc.get(k).copied().flatten() {
-                        boxes.push((r, id, k == 1));
-                    }
+            let mut left = vec![0.0f32; maxk.max(2)];
+            left[1] = cx - anc_w / 2.0;
+            for k in 1..maxk {
+                let Some(id) = anc.get(k).copied().flatten() else { continue };
+                let g = (usize::BITS - 1 - k.leading_zeros()) as usize;
+                let w = sub_w[k].max(slot);
+                let r = Rect::from_min_size(pos2(left[k] + w / 2.0 - bw / 2.0, row_y(up - g)), vec2(bw, bh));
+                pos_of.insert(k, r);
+                boxes.push((r, id, k == 1));
+                if 2 * k + 1 < maxk {
+                    let kids_w = sub_w[2 * k] + sub_w[2 * k + 1];
+                    let start = left[k] + (w - kids_w) / 2.0;
+                    left[2 * k] = start;
+                    left[2 * k + 1] = start + sub_w[2 * k];
                 }
             }
             // lines between generations
@@ -601,11 +616,12 @@ impl App {
                     b.push_str(&format!("<tr><td class=\"l\">{}</td><td>{}</td><td>{}</td><td>{}</td></tr>", esc(rel), esc(&p.name), dp(&p.bd, &p.bp), dp(&p.dd, &p.dp)));
                 };
                 b.push_str("<table><tr><th>Relationship</th><th>Name</th><th>Born</th><th>Died</th></tr>");
-                let anc = ahnen(&self.db, root, 4);
-                let names = ["", "This person", "Father", "Mother", "Father's father", "Father's mother", "Mother's father", "Mother's mother", "", "", "", "", "", "", "", ""];
-                for k in (2..8).rev() {
+                // ancestors as far back as the chart on screen, the oldest first
+                let gens = self.x.fan_gens.clamp(3, 8);
+                let anc = ahnen(&self.db, root, gens);
+                for k in (2..anc.len()).rev() {
                     if let Some(id) = anc[k] {
-                        row(&mut b, names[k], id);
+                        row(&mut b, &ancestor_word(k), id);
                     }
                 }
                 row(&mut b, "This person", root);
@@ -624,6 +640,33 @@ impl App {
                 b.push_str("</table>");
                 Some((format!("Family of {}", rp.name), b))
             }
+        }
+    }
+}
+
+/// What ancestor number `k` (2 the father, 3 the mother, 4 the father's father...) is to the
+/// person, in words: "Mother", "Father's mother", "Great-grandfather (mother's side)",
+/// "3rd great-grandmother (father's side)".
+pub(crate) fn ancestor_word(k: usize) -> String {
+    let gen = (usize::BITS - 1 - k.leading_zeros()) as usize;
+    let male = k % 2 == 0;
+    let who = if male { "father" } else { "mother" };
+    // which side: the first step from the person (the second-highest bit of k)
+    let fathers_side = gen >= 2 && (k >> (gen - 1)) & 1 == 0;
+    let side = if fathers_side { "father's side" } else { "mother's side" };
+    match gen {
+        0 => "This person".to_string(),
+        1 => if male { "Father".to_string() } else { "Mother".to_string() },
+        2 => format!("{} {}", if fathers_side { "Father's" } else { "Mother's" }, who),
+        3 => format!("Great-grand{who} ({side})"),
+        g => {
+            let n = g - 2;
+            let ord = match n {
+                2 => "2nd".to_string(),
+                3 => "3rd".to_string(),
+                n => format!("{n}th"),
+            };
+            format!("{ord} great-grand{who} ({side})")
         }
     }
 }
@@ -647,4 +690,22 @@ pub fn short_name(n: &str, max: usize) -> String {
     let mut s: String = n.chars().take(max.saturating_sub(1)).collect();
     s.push('\u{2026}');
     s
+}
+
+#[cfg(test)]
+mod ancestor_words {
+    use super::ancestor_word;
+
+    #[test]
+    fn ancestors_are_named_by_place() {
+        assert_eq!(ancestor_word(2), "Father");
+        assert_eq!(ancestor_word(3), "Mother");
+        assert_eq!(ancestor_word(5), "Father's mother");
+        assert_eq!(ancestor_word(6), "Mother's father");
+        assert_eq!(ancestor_word(8), "Great-grandfather (father's side)");
+        assert_eq!(ancestor_word(15), "Great-grandmother (mother's side)");
+        assert_eq!(ancestor_word(16), "2nd great-grandfather (father's side)");
+        assert_eq!(ancestor_word(63), "3rd great-grandmother (mother's side)");
+        assert_eq!(ancestor_word(128), "5th great-grandfather (father's side)");
+    }
 }

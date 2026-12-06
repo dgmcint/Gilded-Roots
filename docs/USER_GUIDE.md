@@ -80,11 +80,11 @@ practice mode. Try anything: nothing is saved, and your own tree is not touched.
 1. **Menus:** File, Edit, Add, View, Search, Reports, Tools and Help. Everything the program does is in a menu.
 2. **Main toolbar:** Home, Add person, Edit, Find, Quick jump, Notepad, Undo, Print and Back up now. It is the same
    on every tab.
-3. **Tabs:** Home, Family, Pedigree, Individual, Memories, People, Map, Research and DNA. Each shows your
+3. **Tabs:** Home, Family, Trees, Person, Memories, Person list, Map, Research and DNA. Each shows your
    tree a different way (Ctrl+1 to Ctrl+9; Cmd on a Mac).
-4. **Tab toolbar:** buttons for the tab that is open, such as **Add father** on the Family tab. The Pedigree
+4. **Tab toolbar:** buttons for the tab that is open, such as **Add father** on the Family tab. The Trees
    tab's choices are in the row above the chart: **Pedigree**, **Descendants**, **Fan chart** or **Hourglass**.
-5. **Getting around:** the trail of people you have visited (on the Pedigree tab), **Recent** and **Bookmarks**.
+5. **Getting around:** the trail of people you have visited (on the Trees tab), **Recent** and **Bookmarks**.
 6. **The chart or page itself.** Click a person to highlight them; double-click to open their page. Drag an empty
    part of a chart, or scroll, to move it.
 7. **Status bar:** what just happened, and whether your changes are saved.
@@ -101,23 +101,23 @@ This chapter starts a tree from nothing. It takes about half an hour, and every 
    program? Bring it in instead: see [Bringing in a tree from another program](#bringing-in-a-tree-from-another-program).)
 2. **Add yourself.** The Add person window opens. Type your full name, choose your sex, and fill in your birth date
    and birthplace if you like. Only the name is needed; tick **Living** so your details stay private on paper.
-   Press **Add**. To make sure the charts always start from you, open the **Pedigree** tab and press **Make home
+   Press **Add**. To make sure the charts always start from you, open the **Trees** tab and press **Make home
    person** on its toolbar (it is greyed out if you already are).
 3. **Add your parents.** Open the **Family** tab and press **Add father** on its toolbar. Type his name and what you
    know, and press **Add**. Do the same with **Add mother**. They are linked to you, and to each other as a couple.
 4. **Keep going back.** Click your father's card, then **Add father** and **Add mother** again for his parents.
-   On the **Pedigree** tab, clicking an empty box also adds a father or mother there.
+   On the **Trees** tab, clicking an empty box also adds a father or mother there.
 5. **Add brothers, sisters and children.** On the Family tab, **Add brother or sister** and **Add child** do just
    that. **Add spouse** adds a husband, wife or partner.
-6. **Fill in the details.** Double-click anyone to open their **Individual** page. It is locked, so nothing changes
+6. **Fill in the details.** Double-click anyone to open their **Person** page. It is locked, so nothing changes
    by accident: press **Edit**, add dates, places, occupation and notes, then press **Save**. Dates can be written
    the way you know them: "12 Mar 1921", "about 1850", "before 1900".
-7. **Say where it came from.** Open the **Sources** tab on the Individual page. While editing,
+7. **Say where it came from.** Open the **Sources** tab on the Person page. While editing,
    press **Add source**, pick a source you have used before or add a new one (the census, the certificate, the
    family Bible), choose which fact it backs up, and type the page. See [Sources and citations](#sources-and-citations).
-8. **Add a photo or document.** On the Individual page press **Add files** and choose a photo, a scan or a PDF. It
+8. **Add a photo or document.** On the Person page press **Add files** and choose a photo, a scan or a PDF. It
    is copied into your tree's folder, so the original can stay where it is.
-9. **Print a chart.** Open the **Pedigree** tab and press **Print** on the toolbar. In the Print window, the pedigree
+9. **Print a chart.** Open the **Trees** tab and press **Print** on the toolbar. In the Print window, the pedigree
    chart is already chosen: press **Print or save as PDF...** and it opens in your web browser, ready to print or to
    save as a PDF.
 10. **Keep a copy safe.** Gilded Roots saves every change by itself and makes a backup each day. For a copy you can
@@ -183,14 +183,14 @@ standard form.
 # Everyday work
 
 ## Moving around the tree
-- **Click** a person in any chart to highlight them; **double-click** to open their Individual page.
+- **Click** a person in any chart to highlight them; **double-click** to open their Person page.
 - **Home person:** the **Home** button (or the Home key) goes back to the home person, the one the charts start
   from. To choose another, use **File → Home person...** (also in Tools); it is kept out of the way of everyday
   clicks on purpose. Each tree keeps its own home person; an imported tree brings its home person with it.
 - **Trail:** the line above the chart lists people you have visited. Click a name to return to it.
 - **Recent** (above the chart) lists the last 15 people you looked at.
 - **Bookmarks:** mark people you come back to often (**Bookmarks → Bookmark this person**, or right-click a box).
-  They are listed under Bookmarks, first in Quick jump, and in the People table's Show filter.
+  They are listed under Bookmarks, first in Quick jump, and in the Person list's Show filter.
 - **Relatives:** the panel under the main card on the pedigree lists spouses, children, brothers and sisters, and
   the Relationships panel on a person's page lists everyone close; right-click a box for its parents.
   Adoptive, step and foster parents and half-siblings are listed too.
@@ -208,7 +208,7 @@ command. A number on its own finds that ID first.
 
 ## The Home tab
 The program opens on the **Home** tab (untick **Open on this Home tab when the program starts** at the bottom of it to
-open on the Pedigree instead). It shows:
+open on the Trees tab instead). It shows:
 - the **home person**, with buttons to their pedigree, family, descendants and page;
 - **recent people** you looked at;
 - **On this day**: who in the family was born, married or died on today's date, and how many years ago;
@@ -246,11 +246,11 @@ the right; right-clicking a box opens the same menu:
 - **Show which parents** (when someone has more than one set, such as birth and adoptive parents)
 - **Centre chart on this person** and **Bookmark this person**
 
-**Pedigree, Descendants, Fan chart and Hourglass** are the four charts of the Pedigree tab: choose one at the start
+**Pedigree, Descendants, Fan chart and Hourglass** are the four charts of the Trees tab: choose one at the start
 of the row above the chart. **Descendants** shows the chosen person's children, grandchildren and so on, across the
 page.
 
-**Moving around a chart:** every chart on the Pedigree tab sits on a canvas that fills the window, as on the
+**Moving around a chart:** every chart on the Trees tab sits on a canvas that fills the window, as on the
 genealogy websites. The chart starts at the left, centred from top to bottom. Drag anywhere on the canvas to move
 it, or use the scroll wheel or trackpad; a click on a person still goes to them. It stays where you put it until you
 choose another person or change the zoom.
@@ -266,19 +266,19 @@ picture, and the last generation shown is a slim card so the chart stays compact
 descendants chart has the same right-click menu.
 
 ## Adding people
-Use the **Add** menu (Individual, Spouse, Father, Mother, Child, or **Another set of parents**), the **Add person**
+Use the **Add** menu (Person, Spouse, Father, Mother, Child, or **Another set of parents**), the **Add person**
 button, or the Family tab's toolbar (**Add father**, **Add mother**, **Add spouse**, **Add child**, **Add brother or
 sister**). The Add window asks for the name, sex, birth, death, burial, living status and notes, so you can fill a
 person in at once. Only the name is required. The new person is linked to the selected person straight away.
 
 ## Editing a person
-Click a name in any chart to select it. The **Individual** page opens **locked** so a stray keystroke cannot change
+Click a name in any chart to select it. The **Person** page opens **locked** so a stray keystroke cannot change
 your tree. Press **Edit** to unlock it, make your changes, then press **Save**. **Cancel** puts the person back
 exactly as they were. While locked, the page reads like a profile: portrait, name and dates at the top, then only the
 facts that are filled in, with relatives as clickable links. If you move to another person or tab with unsaved
 changes, you are asked to Save, Discard or Keep editing.
 
-![The Individual page while editing](images/guide/editing.png)
+![The Person page while editing](images/guide/editing.png)
 
 **Ditto (repeat the last date or place).** In any empty date or place box, press **Ctrl+D** (**Cmd+D** on a Mac)
 to fill in the last date or place you typed, for example the same town for a whole family of children. Hover over
@@ -291,19 +291,18 @@ can be pasted elsewhere. Tick **Capitals** for capital letters.
 **Undo and redo.** **Undo** (Ctrl+Z; Cmd+Z on a Mac) takes back the last change and **Redo** (Ctrl+Y) puts it back.
 See [History of changes (F12)](#history-of-changes-f12) to go back further.
 
-## Tabs on the Individual page
-At the top of the Individual page are the person's photo, name, years and ID. **Click the photo** (or the empty box
+## Tabs on the Person page
+At the top of the Person page are the person's photo, name, years and ID. **Click the photo** (or the empty box
 with **+ Add a picture**) to choose a picture from your computer; it is kept with their memories and becomes their
 profile photo in the charts. Right-click the photo to choose one of their memories instead.
 
 Under the name are the page's **tabs**, drawn like the tabs on folders in a file drawer: the open one joins the page
 below it, the others sit behind. Click a tab to open it.
 
-Below that are the tabs: **Facts**, **Timeline**, **Memories**, **Sources**, **Notes**, **Research** (the to-do list
-and the research journal and files). Each shows its part in a box. **Facts**, the tab the page opens on, has the vital
+Below that are the tabs: **Facts**, **Sources**, **Memories**, **Timeline**, **Notes**, **Research** (the to-do list
+and the research journal and files) and, when turned on, **Ordinances**. Each shows its part in a box. **Facts**, the tab the page opens on, has the vital
 facts and **Other names** on the left and **Events** on the right, side by side. **Contact details** are there too
-for living people (or whenever some are kept), and **LDS ordinances** when **Show LDS ordinances** (under the boxes)
-is ticked, or when some are recorded. **Timeline** shows **Their life** (with historical events) or **Family
+for living people (or whenever some are kept). **Timeline** shows **Their life** (with historical events) or **Family
 lifespans**: grandparents, parents, the person, brothers and sisters, partners and children as bars along a line of
 years, so you can see who was alive at the same time. The tab you used last is remembered.
 
@@ -313,7 +312,8 @@ Undo brings them back). They are kept in a menu because they are rarely needed a
 **Relationships** (parents, spouses and children, brothers and sisters) stay in the panel on the right; drag its edge
 to make it wider. In a narrow window Relationships becomes a tab too.
 
-**LDS ordinances** (under Facts) lists baptism, confirmation, initiatory, endowment, the sealing
+**Ordinances** is a tab of its own, turned on in **Settings → Names and dates → Ordinances tab on the Person page**.
+If it is off and someone has ordinances recorded, Facts says so, with a link that turns the tab on. It lists baptism, confirmation, initiatory, endowment, the sealing
 to each set of parents and the sealing to each spouse. Press **Edit**, then **Add** on a line to enter its date,
 temple and status. Choose the temple from the list (type part of the place or its code, such as "logan" or
 "SLAKE"); older two-letter codes from PAF files are shown by name too. Ordinances are kept in GEDCOM files the way
@@ -364,7 +364,7 @@ open it. The pictures go out in GEDCOM files with the citation and come back in.
 Every fact can carry a rating: **Confirmed by original records**, **Supported by several sources**, **Probable**,
 **Uncertain** or **Disputed**. Set it with the small drop-down beside Born, Christened, Died and Buried, and beside each
 event, while editing. Locked pages show it as a coloured label. The rating belongs to the fact, not the person: a birth
-can be confirmed while a death is disputed. The People table's **Show → Uncertain or disputed facts** lists everyone
+can be confirmed while a death is disputed. The Person list's **Show → Uncertain or disputed facts** lists everyone
 with doubtful facts, and the Report designer has a "Doubtful facts" column. Ratings are kept in GEDCOM exports as `_CONF`.
 
 ## Notes
@@ -375,7 +375,7 @@ families, events, shared notes, sources and repositories). It lists each match f
 untick any note to leave it alone, then press **Replace**. Undo puts everything back.
 
 ## Research to-do list
-Every person has a **Research to-do** panel on their Individual page. Type what you still want to find ("1880
+Every person has a **Research to-do** panel on their Person page. Type what you still want to find ("1880
 census", "marriage record") and press **Add task**. Tick a task when it is done. Tasks can be added and ticked even
 while the page is locked, because they do not change any facts. **Tools → Research to-do list** (or **F8**) shows
 every task in the tree; filter by words or names, and click a name to go to that person. Tasks are saved in GEDCOM
@@ -383,7 +383,7 @@ exports as `_TODO`, which RootsMagic and Legacy also read.
 
 ## Things to check
 If the data checker finds anything about the person on screen (for example "died before they were born", or no
-sources at all), an amber **things to check** bar appears at the top of their Individual page. Click it to see the list.
+sources at all), an amber **things to check** bar appears at the top of their Person page. Click it to see the list.
 
 See also: [Checking your data](#checking-your-data)
 
@@ -399,7 +399,7 @@ grid like the Memories tab, with photos of others they are tagged in after their
 (photos, PDFs, letters, certificates, sound or video) and works out what it is, or lets you **write a story** or
 **record a spoken story**. Click a card to open it (tag faces or choose the profile photo in a photo). To remove one,
 point at its card and click the **×** in its corner; you are asked first, and Undo (Ctrl+Z) brings it back.
-**Choose several...** ticks many to remove together. The Individual tab's toolbar has **Add files**, **Write a story**
+**Choose several...** ticks many to remove together. The Person tab's toolbar has **Add files**, **Write a story**
 and **Record a story** too. Research files are on the **Research** tab.
 
 **The Memories tab** (Ctrl/Cmd+5) shows everything in the tree with the same filters plus **Notes**. Choose
@@ -436,7 +436,7 @@ face tags from GEDCOM).
 ## Profile photo: crop and size
 Open a photo and press **Crop for profile photo**, drag a box around the part you want, then press **Use this part
 as the profile photo**. **Use as profile photo** uses the whole picture again. The photo is never stretched; it is
-trimmed to fit each frame. **Settings → Charts → Profile photo size** makes the photo at the top of the Individual page Small,
+trimmed to fit each frame. **Settings → Charts → Profile photo size** makes the photo at the top of the Person page Small,
 Normal, Large or Extra large.
 
 ## Reading PDFs
@@ -461,17 +461,19 @@ Undo, backups and archives keep working. **Stop keeping them sorted** in the sam
 # Charts, printing and reports
 
 ## Fan chart and hourglass
-The **Pedigree** tab has three views, chosen at the start of its toolbar row: **Pedigree**, **Fan chart** and
+The **Trees** tab has four views, chosen at the start of its toolbar row: **Pedigree**, **Descendants**, **Fan chart** and
 **Hourglass**.
 - **Fan chart:** the person in the centre, their father's side in blue and mother's side in rose, each ring one
   generation further back. Choose **Half**, **240°** or **Full circle**, and 3 to 8 generations. Empty slots show the
   gaps in your research: click one to add that father or mother. The top-left corner counts how many ancestors are found.
-- **Hourglass:** ancestors above, the person in the middle, children and grandchildren below.
+- **Hourglass:** ancestors above (3 to 8 generations, set with Generations), the person in the middle, children and
+  grandchildren below. Each ancestor takes only the room their own known ancestors need, so a big hourglass stays
+  compact.
 - **Family lifespans** are on a person's page, under **Timeline**.
 - In every chart: click to highlight, double-click to open a person, right-click for the full menu.
 - **Print** (on the floating toolbar) opens the Print window with this chart chosen.
 
-## The People tab (table)
+## The Person list
 Everyone in one table, like a spreadsheet: ID, name, sex, birth and death dates and places, and how many sources,
 photos and open tasks each person has. Click a column title to sort (click again to reverse). Filter with the search
 box, or **Show** only people with no birth date, no sources, open research tasks, living people, bookmarks or the
@@ -504,7 +506,7 @@ Firefox fit the page by themselves.
 **Reports** has ancestor, descendant, birthday and source reports, and:
 
 - **Family book**: one person's whole record on paper (facts, notes, sources, photos, documents and a timeline).
-  Also **Family book** on the Individual tab's toolbar.
+  Also **Family book** on the Person tab's toolbar.
 - **Ancestor book (with index)**: the selected person's ancestors written as paragraphs, generation by generation.
   Everyone is numbered the usual genealogy way: the person is 1, a father is twice his child's number and a mother
   twice plus one, so the parents of number 5 are 10 and 11. Someone who appears on two lines is written once, and the
@@ -604,7 +606,7 @@ The list on the right shows who is in the group; **x** takes one person out. Rig
 **Groups** to add them to a group or take them out. **How this group was made** lists the steps. Undo works as usual.
 
 With a group you can:
-- **Show in People tab** to see, sort and edit them in the table, or save them as a spreadsheet;
+- **Show in Person list** to see, sort and edit them in the table, or save them as a spreadsheet;
 - **Print list** of everyone in it, with dates, places and parents;
 - **Export GEDCOM...**, a file with only these people, their families, sources and photos (links to anyone left out
   are taken away);
@@ -624,7 +626,7 @@ With a group you can:
 ## Tombstone calculator
 **Tools → Tombstone calculator...** works out when someone was born from the death date and the age on their
 gravestone. It opens for the person you are looking at and fills in their death date (or burial date) and any age
-already recorded. On the Individual page, **Calculate birth from gravestone age...** under the burial place opens it
+already recorded. On the Person page, **Calculate birth from gravestone age...** under the burial place opens it
 for that person.
 
 - **Aged 72 years, 3 months, 14 days** gives one exact birth date, counted back years first, then months, then days.
@@ -875,11 +877,11 @@ Undo, Print (opens the Print window) and Back up now. Redo is in the Edit menu (
 people you have visited, use the Trail or Recent above the chart. Under the tab names, each tab has its own
 **tab toolbar**:
 - **Family:** add father, mother, spouse, child or brother or sister; family group sheet.
-- **Pedigree:** smaller, bigger and fit to the window, only while the floating toolbar is turned off (it has them
+- **Trees:** smaller, bigger and fit to the window, only while the floating toolbar is turned off (it has them
   otherwise).
-- **Individual:** Edit (or Done), add files, write a story, record a story, print a family book.
+- **Person:** Edit (or Done), add files, write a story, record a story, print a family book.
 - **Memories:** add files, write a story, record a story, select several items.
-- **People:** find, save as a spreadsheet. **Map:** fit to pins, world, this person's places.
+- **Person list:** find, save as a spreadsheet. **Map:** fit to pins, world, this person's places.
 
 Hover over a button to see its name and shortcut. Right-click a toolbar to show or hide words beside the pictures,
 use large buttons, choose which buttons it shows, or hide it. **View** has **Show main toolbar** and **Show tab
@@ -954,7 +956,7 @@ More languages are coming.
 - **F1** user guide · **F2** edit the selected person · **F3** find a person · **F4** quick jump
 - **F5** fit the chart to the window · **F6** next tab · **F7** data checker · **F8** research to-do list
 - **F9** places · **F11** full screen · **F12** history of changes
-- **Ctrl/Cmd+1 to 9** Family, Pedigree, Descendants, Individual, Memories, Fan chart, People, Map, DNA
+- **Ctrl/Cmd+1 to 9** Family, Trees, Descendants, Person, Memories, Fan chart, Person list, Map, DNA
 - **Ctrl/Cmd+K** quick jump · **Ctrl/Cmd+Z** undo · **Ctrl/Cmd+Y** redo (Mac: **Shift+Cmd+Z**) · **Ctrl/Cmd+D** repeat the last date or place
 - **Ctrl/Cmd+,** settings · **Ctrl/Cmd+P** the Print window · **Ctrl/Cmd+Q** quit (Mac and Linux)
 - **Arrow keys** move around the chart · **Home** goes to the home person · **Ctrl/Cmd + / -** zoom

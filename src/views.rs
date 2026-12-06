@@ -334,7 +334,7 @@ impl App {
             *act = Some(Action::SetZoom(zw.min(zh).clamp(0.25, 1.8)));
         }
         if nodes.len() == 1 {
-            ui.label(crate::i18n::tr("No children recorded yet. Open the Individual tab and use Add child."));
+            ui.label(crate::i18n::tr("No children recorded yet. Open the Person tab and use Add child."));
         }
         let (bw, bh, pitch, gap, top) = (250.0f32 * z, 40.0f32 * z, 46.0f32 * z, 34.0f32 * z, 10.0f32 * z);
         let tw = maxd as f32 * (bw + gap);
@@ -431,7 +431,7 @@ impl App {
 impl App {
     /// The actions for one person in a chart: open, view tree, quick edit, add a relative.
     pub(crate) fn person_menu(&self, ui: &mut egui::Ui, id: u32, act: &mut Option<Action>) {
-        if ui.button(crate::i18n::tr("Open individual page")).clicked() {
+        if ui.button(crate::i18n::tr("Open their page")).clicked() {
             *act = Some(Action::Open(id));
             ui.close_menu();
         }

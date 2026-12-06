@@ -1,4 +1,4 @@
-//! Memories: each person's photos, documents, stories and recordings on their Individual page,
+//! Memories: each person's photos, documents, stories and recordings on their Person page,
 //! and the family-wide Memories tab (which took over from the old Gallery tab).
 
 use super::*;
@@ -39,7 +39,7 @@ pub(crate) fn size_words(n: u64) -> String {
 }
 
 impl App {
-    /// The Memories section of the Individual page: everything kept for one person, with a
+    /// The Memories section of the Person page: everything kept for one person, with a
     /// filter, one Add button that takes any kind of file, and photos shown as pictures.
     /// `editing` adds captions to type into and Remove buttons.
     pub(crate) fn person_memories(&mut self, ui: &mut egui::Ui, act: &mut Option<Action>, id: u32, editing: bool, pdf_req: &mut Option<(PathBuf, String)>) {

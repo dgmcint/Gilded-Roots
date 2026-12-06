@@ -137,7 +137,7 @@ impl App {
                         Some(h) => {
                             self.mini_card(ui, h, "", false, act);
                             ui.horizontal_wrapped(|ui| {
-                                for (v, l) in [(View::Pedigree, "Pedigree"), (View::Family, "Family"), (View::Descendants, "Descendants"), (View::Person, "Individual")] {
+                                for (v, l) in [(View::Pedigree, "Trees"), (View::Family, "Family"), (View::Descendants, "Descendants"), (View::Person, "Person")] {
                                     if ui.button(crate::i18n::trv(l)).clicked() {
                                         *act = Some(Action::Select(h));
                                         self.view = v;

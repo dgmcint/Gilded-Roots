@@ -87,7 +87,7 @@ pub(crate) const LESSONS: &[Lesson] = &[
                 check: Some(|a, _| sel_named(a, "Robert Walter Harwood") || a.hl.and_then(|h| a.db.people.get(&h)).map_or(false, |p| p.name == "Robert Walter Harwood")),
             },
             Step {
-                text: "Now double-click Robert to open his Individual page, with everything recorded about him. (Clicking the Individual tab does the same.)",
+                text: "Now double-click Robert to open his Person page, with everything recorded about him. (Clicking the Person tab does the same.)",
                 targets: &["tab:Individual"],
                 check: Some(|a, _| a.view == View::Person),
             },
@@ -146,7 +146,7 @@ pub(crate) const LESSONS: &[Lesson] = &[
         about: "Unlock a page, change something, save it, and undo it.",
         steps: &[
             Step {
-                text: "Press Home to go to Emily, then open the Individual tab.",
+                text: "Press Home to go to Emily, then open the Person tab.",
                 targets: &["home", "tab:Individual"],
                 check: Some(|a, _| a.view == View::Person && a.sel.is_some() && a.sel == a.db.home),
             },
@@ -210,7 +210,7 @@ pub(crate) const LESSONS: &[Lesson] = &[
         about: "See the family as a fan or a timeline, and print a chart.",
         steps: &[
             Step {
-                text: "On the Pedigree tab, choose Fan chart. It puts the selected person in the middle; each ring is one generation further back.",
+                text: "On the Trees tab, choose Fan chart. It puts the selected person in the middle; each ring is one generation further back.",
                 targets: &["tab:Pedigree", "ped:Fan"],
                 check: Some(|a, _| a.view == View::Pedigree && a.settings.ped_mode == 1),
             },

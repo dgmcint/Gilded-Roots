@@ -144,7 +144,7 @@ pub(crate) struct Extra {
     pub(crate) sall_q: String,
     pub(crate) sall_key: Option<(String, u64, usize)>,
     pub(crate) sall_found: Vec<crate::searchall::Found>,
-    /// The People tab's toolbar asked for the rows to be saved as a spreadsheet.
+    /// The Person list's toolbar asked for the rows to be saved as a spreadsheet.
     pub(crate) csv_req: bool,
     /// A file read for importing, waiting in the Import options window, and the choices there.
     pub(crate) import: Option<ImportPending>,
@@ -167,7 +167,7 @@ pub(crate) struct Extra {
     /// 2 and 3 the parents, and so on), so their memories come first, in that order.
     pub(crate) mem_rank: std::sync::Arc<HashMap<u32, usize>>,
     /// Goes up whenever the tree is noted as changed, so long lists worked out from it (the
-    /// People table, the map's pins, Memories) are kept until then instead of rebuilt each frame.
+    /// Person list, the map's pins, Memories) are kept until then instead of rebuilt each frame.
     pub(crate) data_ver: u64,
     pub(crate) table_cache: Option<(table::TableKey, std::sync::Arc<Vec<table::Row>>)>,
     pub(crate) sorted_cache: HashMap<String, (u64, std::sync::Arc<Vec<u32>>)>,
@@ -181,7 +181,7 @@ pub(crate) struct Extra {
     pub(crate) renum_open: bool,
     /// LDS ordinances panel: the text typed into a temple list's search box
     pub(crate) temple_search: String,
-    /// Find Individual: how to search (0 name or place, 1 ID number, 2 a couple), and the
+    /// Find a person: how to search (0 name or place, 1 ID number, 2 a couple), and the
     /// ID number and the two names typed for the other ways
     pub(crate) find_mode: u8,
     /// Ditto: the last date and the last place typed, for Ctrl+D (Cmd+D) in an empty box
@@ -224,7 +224,7 @@ pub(crate) struct Extra {
     pub(crate) group_print: Option<usize>,
     pub(crate) group_export: Option<usize>,
     pub(crate) group_split: Option<(usize, String)>,
-    /// The People tab's "Group" filter: which group
+    /// The Person list's "Group" filter: which group
     pub(crate) table_group: usize,
     pub(crate) letters_caps: bool,
     pub(crate) last_text_focus: Option<egui::Id>,
@@ -381,7 +381,7 @@ pub(crate) enum Jump {
     Window(&'static str),
 }
 
-/// The person being edited on the Individual page, and how they looked before Edit was pressed.
+/// The person being edited on the Person page, and how they looked before Edit was pressed.
 pub(crate) struct EditSession {
     pub(crate) id: u32,
     pub(crate) snapshot: String,
@@ -408,7 +408,7 @@ pub(crate) enum Action {
     SetGens(usize),
     /// The pedigree's style and colours
     PedStyle(u8, u8),
-    /// The Pedigree tab shows the pedigree (0), the fan chart (1) or the hourglass (2).
+    /// The Trees tab shows the pedigree (0), the fan chart (1) or the hourglass (2).
     PedMode(u8),
     /// Turn the coloured band on pedigree cards on or off.
     PedBand(bool),

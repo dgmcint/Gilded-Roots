@@ -98,7 +98,7 @@ impl App {
         }
     }
 
-    /// Pedigree, Fan chart or Hourglass: the views of the Pedigree tab (as on the genealogy websites).
+    /// Pedigree, Fan chart or Hourglass: the views of the Trees tab (as on the genealogy websites).
     pub(crate) fn ped_mode_switch(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
         let m = self.settings.ped_mode;
         // 0 pedigree, 3 descendants, 1 fan chart, 2 hourglass (the numbers kept from before)

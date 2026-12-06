@@ -42,7 +42,7 @@ pub(crate) struct Settings {
     pub(crate) box_places: bool,
     #[serde(default)]
     pub(crate) box_ids: bool,
-    /// Profile photo size on the Individual page: 0 small, 1 normal, 2 large, 3 extra large.
+    /// Profile photo size on the Person page: 0 small, 1 normal, 2 large, 3 extra large.
     #[serde(default = "default_photo_size")]
     pub(crate) photo_size: u8,
     /// Backups: 0 daily, 1 every hour while open, 2 weekly. How many to keep. A second folder
@@ -115,16 +115,16 @@ pub(crate) struct Settings {
     /// The floating toolbar down the left of the charts.
     #[serde(default = "default_true")]
     pub(crate) float_tb: bool,
-    /// The tab open on the Individual page.
+    /// The tab open on the Person page.
     #[serde(default = "default_person_tab")]
     pub(crate) person_tab: String,
-    /// LDS ordinances shown under Facts on the Individual page (they show anyway when recorded).
+    /// LDS ordinances shown under Facts on the Person page (they show anyway when recorded).
     #[serde(default)]
     pub(crate) show_lds: bool,
-    /// What the Pedigree tab shows: 0 the pedigree, 1 the fan chart, 2 the hourglass.
+    /// What the Trees tab shows: 0 the pedigree, 1 the fan chart, 2 the hourglass.
     #[serde(default)]
     pub(crate) ped_mode: u8,
-    /// The Timeline tab of the Individual page: 0 the person's life, 1 the family's lifespans.
+    /// The Timeline tab of the Person page: 0 the person's life, 1 the family's lifespans.
     #[serde(default)]
     pub(crate) tl_mode: u8,
     /// Draw with the second graphics mode (wgpu: DirectX 12 on Windows), set by itself when the
@@ -134,7 +134,7 @@ pub(crate) struct Settings {
     /// The last choices in the Import options window.
     #[serde(default)]
     pub(crate) import: ImportChoices,
-    /// The filter in the Memories section of the Individual page.
+    /// The filter in the Memories section of the Person page.
     #[serde(default)]
     pub(crate) pmem_kind: u8,
     /// The tree that was open last ("" = the main tree).
@@ -182,14 +182,17 @@ pub(crate) struct Layout {
 }
 
 /// Ready-made layouts: (name, panels to show).
-/// The tabs of the Individual page, in order (Relationships stay on the right).
-pub(crate) const PERSON_TABS: [&str; 6] = ["facts", "timeline", "media", "sources", "notes", "research"];
+/// The tabs of the Person page, in order (Relationships stay on the right).
+/// The tabs of the Person page, in order. "ordinances" (LDS ordinances) shows only when turned
+/// on in Settings > Names and dates.
+pub(crate) const PERSON_TABS: [&str; 7] = ["facts", "sources", "media", "timeline", "notes", "research", "ordinances"];
 
 pub(crate) fn person_tab_title(sec: &str) -> &'static str {
     match sec {
         "facts" => "Facts",
         "timeline" => "Timeline",
         "research" => "Research",
+        "ordinances" => "Ordinances",
         other => dock_title(other),
     }
 }
