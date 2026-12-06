@@ -1083,7 +1083,7 @@ mod edit_tests {
         egui_extras::install_image_loaders(&ctx);
         for sel in [root, deep] {
             app.sel = Some(sel);
-            for v in [View::Pedigree, View::Family, View::Descendants, View::Person, View::Gallery, View::Charts, View::Table, View::Map, View::Memories, View::Dna, View::Research, View::Home] {
+            for v in [View::Pedigree, View::Family, View::Descendants, View::Person, View::Gallery, View::Charts, View::Table, View::Map, View::Memories, View::Dna, View::Research, View::Home, View::Recent] {
                 for chart in [ChartKind::Fan, ChartKind::Hourglass, ChartKind::Lifespans] {
                     app.view = v;
                     app.x.chart = chart;
@@ -1103,6 +1103,7 @@ mod edit_tests {
                             View::Dna => app.dna_view(ui, &mut act),
                             View::Research => app.research_view(ui, &mut act),
                             View::Home => app.home_view(ui, &mut act),
+                            View::Recent => app.recent_view(ui, &mut act),
                         });
                         app.jump_window(ctx, &mut act);
                         app.todo_window(ctx, &mut act);
@@ -1920,6 +1921,31 @@ mod one_chart_tab {
         names.sort();
         names.dedup();
         assert_eq!(names.len(), n);
+    }
+}
+
+#[cfg(test)]
+mod home_glance {
+    /// The Home tab's "tree at a glance" counts the sample family right, and the generations
+    /// count stops even if a person were their own ancestor.
+    #[test]
+    fn the_sample_family_at_a_glance() {
+        let db = crate::sample::sample_family();
+        let g = crate::homepage::glance(&db, db.home);
+        assert_eq!(g.people, db.people.len());
+        assert_eq!(g.families, db.fams.len());
+        assert!(g.generations >= 6, "{} generations", g.generations);
+        assert!(g.places > 5 && g.memories > 0);
+        // a loop in the data (someone as their own father) must not run forever
+        let mut db2 = db.clone();
+        let home = db2.home.unwrap();
+        if let Some(f) = db2.famc(home) {
+            if let Some(fam) = db2.fams.get_mut(&f) {
+                fam.h = Some(home);
+            }
+        }
+        let g2 = crate::homepage::glance(&db2, db2.home);
+        assert!(g2.generations <= 200);
     }
 }
 

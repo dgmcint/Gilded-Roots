@@ -10,6 +10,14 @@ Major work so far, in the order it was done.
   known ancestors need, so it stays compact. Its printout lists every ancestor shown.
 - **Person tabs in a new order:** Facts, Sources, Memories, Timeline, Notes, Research, and **Ordinances**, a tab of its
   own for LDS ordinances, turned on in Settings > Names and dates.
+- **A Recent tab** next to Home: the people you looked at, newest first, and your bookmarks. The trail line above
+  the chart and the Recent and Bookmarks buttons are gone; the chart gets their room.
+- **A Research menu** with everything for research: research files, theories and evidence, letters, the to-do list,
+  journal and notepad, sources, historical events and website searches (moved from Tools).
+- **The Print window has the paper** (US Letter or A4) beside Keep living people private; File > Print opens it, and
+  the Reports menu no longer repeats them.
+- **The Home tab** adds "Your tree at a glance" (people, families, places, sources, photos, generations back) and
+  "Things to check" (what the data checker finds, people with no source yet).
 - **Tidier code, nothing you'll see:** the file that drew every menu, window and action (update.rs, 2,360 lines)
   is split into a dozen files by job, and the Person page's into six. A few places that could stop the program
   (a person or photo removed by Undo while still open) now carry on quietly instead.

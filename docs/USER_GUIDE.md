@@ -80,11 +80,11 @@ practice mode. Try anything: nothing is saved, and your own tree is not touched.
 1. **Menus:** File, Edit, Add, View, Search, Reports, Tools and Help. Everything the program does is in a menu.
 2. **Main toolbar:** Home, Add person, Edit, Find, Quick jump, Notepad, Undo, Print and Back up now. It is the same
    on every tab.
-3. **Tabs:** Home, Family, Trees, Person, Memories, Person list, Map, Research and DNA. Each shows your
+3. **Tabs:** Home, Recent, Family, Trees, Person, Memories, Person list, Map, Research and DNA. Each shows your
    tree a different way (Ctrl+1 to Ctrl+9; Cmd on a Mac).
 4. **Tab toolbar:** buttons for the tab that is open, such as **Add father** on the Family tab. The Trees
    tab's choices are in the row above the chart: **Pedigree**, **Descendants**, **Fan chart** or **Hourglass**.
-5. **Getting around:** the trail of people you have visited (on the Trees tab), **Recent** and **Bookmarks**.
+5. **Getting around:** the **Recent** tab lists the people you looked at and your bookmarks.
 6. **The chart or page itself.** Click a person to highlight them; double-click to open their page. Drag an empty
    part of a chart, or scroll, to move it.
 7. **Status bar:** what just happened, and whether your changes are saved.
@@ -187,10 +187,10 @@ standard form.
 - **Home person:** the **Home** button (or the Home key) goes back to the home person, the one the charts start
   from. To choose another, use **File → Home person...** (also in Tools); it is kept out of the way of everyday
   clicks on purpose. Each tree keeps its own home person; an imported tree brings its home person with it.
-- **Trail:** the line above the chart lists people you have visited. Click a name to return to it.
-- **Recent** (above the chart) lists the last 15 people you looked at.
-- **Bookmarks:** mark people you come back to often (**Bookmarks → Bookmark this person**, or right-click a box).
-  They are listed under Bookmarks, first in Quick jump, and in the Person list's Show filter.
+- **The Recent tab** (next to Home) lists the people you looked at, newest first, on the left, and your
+  **bookmarks** on the right. Click a name to go to them; double-click to open their page.
+- **Bookmarks:** mark people you come back to often (the **Bookmark** button on the Recent tab, or right-click a box).
+  They are listed on the Recent tab, first in Quick jump, and in the Person list's Show filter.
 - **Relatives:** the panel under the main card on the pedigree lists spouses, children, brothers and sisters, and
   the Relationships panel on a person's page lists everyone close; right-click a box for its parents.
   Adoptive, step and foster parents and half-siblings are listed too.
@@ -206,15 +206,25 @@ part of a name, a year, an ID (`#123`) or what you want to do ("add spouse", "pl
 to choose and **Enter** to go; **Esc** closes it. With nothing typed it shows your bookmarked people and every
 command. A number on its own finds that ID first.
 
+## The Research menu
+The **Research** menu gathers the tools for research in one place: **Research files**, **Theories and evidence** and
+**Letters and correspondence** (the three parts of the Research tab), the **research to-do list** (F8), the
+**research journal** and the **research notepad** (F10), **Sources and repositories**, **Historical events**, and
+**Search websites for this person**.
+
 ## The Home tab
 The program opens on the **Home** tab (untick **Open on this Home tab when the program starts** at the bottom of it to
 open on the Trees tab instead). It shows:
 - the **home person**, with buttons to their pedigree, family, descendants and page;
-- **recent people** you looked at;
+- **recent people** you looked at (with a link to the whole list on the Recent tab);
 - **On this day**: who in the family was born, married or died on today's date, and how many years ago;
 - the **research to-do list** (the newest items, and a button for the whole list);
 - **What to look for next**: ancestors of the home person with no parents entered yet (the ends of the line),
   and people with dates but no sources; click a name to go to them;
+- **Your tree at a glance**: how many people, families, places, sources and photos and documents, and how many
+  generations back from the home person the tree goes;
+- **Things to check**: how many things the data checker finds (such as dates that cannot be right) and how many
+  people have no source yet, with a button to open the data checker;
 - the **changes** made since the program opened;
 - when the last **backup** was made, with **Back up now**.
 
@@ -346,7 +356,7 @@ things back.
 - **Other relationships** records guardians, godparents, foster carers and similar links.
 
 ## Sources and citations
-**Tools → Sources and repositories…** manages sources (written once) and repositories (where they are kept).
+**Research → Sources and repositories…** manages sources (written once) and repositories (where they are kept).
 On a person, event or family, add a citation: choose the source, then enter the page, quality, transcription,
 web address and the date you looked. **Reports → Source list** prints a bibliography.
 
@@ -377,7 +387,7 @@ untick any note to leave it alone, then press **Replace**. Undo puts everything 
 ## Research to-do list
 Every person has a **Research to-do** panel on their Person page. Type what you still want to find ("1880
 census", "marriage record") and press **Add task**. Tick a task when it is done. Tasks can be added and ticked even
-while the page is locked, because they do not change any facts. **Tools → Research to-do list** (or **F8**) shows
+while the page is locked, because they do not change any facts. **Research → Research to-do list** (or **F8**) shows
 every task in the tree; filter by words or names, and click a name to go to that person. Tasks are saved in GEDCOM
 exports as `_TODO`, which RootsMagic and Legacy also read.
 
@@ -485,17 +495,16 @@ or Google Sheets.
 window**. It is about the person you are on (or the home person), and lists what you can print: the **Pedigree
 chart**, **Descendant chart**, **Fan chart** and **Hourglass**, and the **Family group sheet**, **Ancestors report**,
 **Descendants report** and **Family book**. What the tab you are on shows is chosen already. **Keep living people
-private** is there too. **Print or save as PDF...** opens the printout as a page in your web browser: print it from
-there, or choose **Save as PDF**. Pages are US Letter, or A4 if you
-choose **Reports → Paper: A4** (choose the same paper in the print window), with the title, the date and "Page n of
-N" at the bottom. Long web addresses in sources wrap instead of running off the paper. Dates are printed tidily ("25
+private** and the **Paper** (US Letter or A4) are there too. **Print or save as PDF...** opens the printout as a page
+in your web browser: print it from there, or choose **Save as PDF** (choose the same paper there). Pages have the
+title, the date and "Page n of N" at the bottom. Long web addresses in sources wrap instead of running off the paper. Dates are printed tidily ("25
 Jan 1975") in the style chosen under Settings → Names and dates.
 
 - The **family group sheet** shows each spouse's birth, christening, death and burial with date and place in
   separate columns, their parents, the marriage, and children with sex, dates, places and spouses, followed by notes
   and numbered sources (repeats removed).
 - The **pedigree chart** shows birth and death lines for up to five generations.
-- **Reports → Keep living people private** shows living people only as "Living" on paper.
+- **Keep living people private** (in the Print window) shows living people only as "Living" on paper.
 
 **Printing from Safari on a Mac:** Safari doesn't fit pages to the paper by itself. If the right side is cut off,
 lower **Scale** in the print window (try 85%), and choose Landscape for pedigree charts and census forms. To leave out
@@ -547,7 +556,7 @@ spreadsheet**, and **Save design** to use it again.
   every census from 1841 to 1921, with notes on what Scotland asked as well; 1891 and 1911 carry the original column
   numbers, and the top boxes take the National Archives piece (for example RG12/...), folio and page.
 
-All of them print on the paper chosen under Reports → Paper (US Letter or A4). If your browser prints a wide form
+All of them print on the paper chosen in the Print window (US Letter or A4). If your browser prints a wide form
 upright and it doesn't fit, choose Landscape in the print window; a page that is still too wide is shrunk to fit the
 paper.
 
@@ -619,7 +628,7 @@ With a group you can:
   between two dates, with the day of the week each fell on.
 - **Tools → Soundex**: the sound-alike code of a surname (used by US census indexes), and the surnames in your
   tree that share it.
-- **Tools → Search websites for this person** (or right-click a person → **Search websites**): opens FamilySearch,
+- **Research → Search websites for this person** (or right-click a person → **Search websites**): opens FamilySearch,
   Find a Grave, WikiTree, Ancestry or Google in your web browser, already searching for that person's name and years.
   Nothing is sent anywhere until you choose a site.
 
@@ -684,7 +693,7 @@ counted. Give a **Write again on** day (written like 2026-12-01) and the letter 
 day comes.
 
 ## Research notepad
-**Tools → Research notepad...** (or **F10**) opens a notepad that floats over the program, for jotting things down
+**Research → Research notepad...** (or **F10**) opens a notepad that floats over the program, for jotting things down
 while you research: what you looked at, names to follow up, call numbers. It is kept with your tree and saved as you
 type. **+ New page** starts a page named after today; click a page's name to go back to it, and give it a title of your
 own if you like. **Insert today's date** stamps the day where the cursor is.
@@ -693,7 +702,7 @@ Put the cursor on a line (or select some text) and click **Line to their notes**
 send it to the selected person. A page left empty is not kept when you close the notepad.
 
 ## Research journal
-**Tools → Research journal** keeps a dated record of each search: what you were looking for, where you looked (an
+**Research → Research journal** keeps a dated record of each search: what you were looking for, where you looked (an
 archive, a website, a book, a relative), which source, the result (Found, Partly, Nothing, Not finished) and what you
 learned. Record the searches that found nothing too; it saves looking twice. Each person's **Research journal** panel
 shows the entries about them and has **Add a journal entry**.
@@ -701,7 +710,7 @@ shows the entries about them and has **Add a journal entry**.
 ## Historical events in timelines
 A person's timeline shows world events (and regional ones for the places in their life) that happened while they were
 alive, with their age at the time, in grey italics: wars, pandemics, census years, migrations. Turn them off with the
-"with historical events" tick. **Tools → Historical events** lists the built-in events and lets you add your own
+"with historical events" tick. **Research → Historical events** lists the built-in events and lets you add your own
 (a local flood, a mine closing, the year the family moved).
 
 ## Family statistics
@@ -764,7 +773,7 @@ DNA results are saved with your tree and in Family Tree Archives, but are not pa
 ## Privacy
 Gilded Roots needs no account or subscription, shows no advertising, and never sends your family information
 anywhere. Everything is kept in your data folder on this computer. Printouts and reports can keep living people
-private (Reports → Keep living people private), and **File → GEDCOM → Living people private** leaves out their
+private (Keep living people private, in the Print window), and **File → GEDCOM → Living people private** leaves out their
 details when you share a file.
 
 ## Keeping your tree safe
@@ -874,7 +883,7 @@ never wait for a save.
 ## Toolbars
 The **main toolbar** under the menus is the same on every tab: Home, Add person, Edit, Find, Quick jump, Notepad,
 Undo, Print (opens the Print window) and Back up now. Redo is in the Edit menu (Ctrl/Cmd+Y). To step back through the
-people you have visited, use the Trail or Recent above the chart. Under the tab names, each tab has its own
+people you have visited, use the Recent tab. Under the tab names, each tab has its own
 **tab toolbar**:
 - **Family:** add father, mother, spouse, child or brother or sister; family group sheet.
 - **Trees:** smaller, bigger and fit to the window, only while the floating toolbar is turned off (it has them

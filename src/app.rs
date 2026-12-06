@@ -16,6 +16,8 @@ pub(crate) enum View {
     Dna,
     Research,
     Home,
+    /// The people looked at lately, and the bookmarks.
+    Recent,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -299,6 +301,9 @@ pub(crate) struct Extra {
     pub(crate) tree_rename: Option<(String, String)>,
     pub(crate) stats_open: bool,
     pub(crate) stats: Option<((usize, usize), stats::Stats)>,
+    /// The Home tab's "tree at a glance" and "things to check" counts, worked out again only
+    /// when the tree changes.
+    pub(crate) glance: Option<((usize, usize), crate::homepage::Glance)>,
     pub(crate) map_surname: String,
     pub(crate) journal_open: bool,
     pub(crate) journal_new: Option<Journal>,

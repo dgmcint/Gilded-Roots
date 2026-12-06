@@ -55,8 +55,9 @@ pub(crate) fn run_command(app: &mut App, ctx: &egui::Context, id: &str, act: &mu
 
 /// The tabs, as the View menu lists them.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-const TABS: [(&str, View); 9] = [
+const TABS: [(&str, View); 10] = [
     ("Home", View::Home),
+    ("Recent", View::Recent),
     ("Family", View::Family),
     ("Trees", View::Pedigree),
     ("Person", View::Person),

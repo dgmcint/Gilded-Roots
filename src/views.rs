@@ -635,100 +635,22 @@ impl App {
         }
     }
 
-    /// The people you have been looking at, oldest first, ending with the current one.
-    pub(crate) fn trail(&self) -> Vec<u32> {
-        let mut seen: Vec<u32> = Vec::new();
-        let cur = self.sel;
-        for p in self.back.iter().rev() {
-            if Some(*p) != cur && self.db.people.contains_key(p) && !seen.contains(p) {
-                seen.push(*p);
-                if seen.len() >= 6 {
-                    break;
-                }
-            }
-        }
-        seen.reverse();
-        if let Some(c) = cur {
-            seen.push(c);
-        }
-        seen
-    }
-
-    pub(crate) fn trail_bar(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
-        let t = self.trail();
-        if t.len() < 2 {
+    /// Back, Forward and Home above a chart or page, only while the main toolbar (which has
+    /// them) is hidden. Recent people and bookmarks have their own tab.
+    pub(crate) fn nav_bar(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
+        if self.settings.tb_main || self.sel.is_none() {
             return;
         }
-        let accent = Color32::from_rgb(self.settings.accent[0], self.settings.accent[1], self.settings.accent[2]);
-        let short = |s: &str| -> String {
-            let c: Vec<char> = s.chars().collect();
-            if c.len() > 22 { format!("{}...", c[..21].iter().collect::<String>()) } else { s.to_string() }
-        };
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(crate::i18n::tr("Trail")).small().weak());
-            let last = t.len() - 1;
-            for (n, id) in t.iter().enumerate() {
-                let name = short(&display_name(&self.db.people[id]));
-                if n == last {
-                    ui.label(RichText::new(name).strong().color(accent));
-                } else {
-                    if ui.link(name).on_hover_text(crate::i18n::tr("Go back to this person")).clicked() {
-                        *act = Some(Action::Select(*id));
-                    }
-                    ui.label(RichText::new(">").weak());
-                }
+            if ui.add_enabled(!self.back.is_empty(), egui::Button::new(crate::i18n::tr("< Back"))).clicked() {
+                *act = Some(Action::Back);
             }
-        });
-    }
-
-    /// Back, forward, home, and one-click moves to parents, siblings, partners and children.
-    pub(crate) fn nav_bar(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
-        let Some(sel) = self.sel else { return };
-        let pick = |ui: &mut egui::Ui, act: &mut Option<Action>, ids: &[u32]| {
-            for k in ids {
-                if ui.button(self.db.label(*k)).clicked() {
-                    *act = Some(Action::Select(*k));
-                    ui.close_menu();
-                }
+            if ui.add_enabled(!self.fwd.is_empty(), egui::Button::new(crate::i18n::tr("Forward >"))).clicked() {
+                *act = Some(Action::Forward);
             }
-        };
-        ui.horizontal_wrapped(|ui| {
-            // Back, Forward and Home are on the main toolbar when it is shown
-            if !self.settings.tb_main {
-                if ui.add_enabled(!self.back.is_empty(), egui::Button::new(crate::i18n::tr("< Back"))).clicked() {
-                    *act = Some(Action::Back);
-                }
-                if ui.add_enabled(!self.fwd.is_empty(), egui::Button::new(crate::i18n::tr("Forward >"))).clicked() {
-                    *act = Some(Action::Forward);
-                }
-                if ui.button(crate::i18n::tr("Home")).on_hover_text(crate::i18n::tr("Go to the home person")).clicked() {
-                    *act = Some(Action::GoHome);
-                }
+            if ui.button(crate::i18n::tr("Home")).on_hover_text(crate::i18n::tr("Go to the home person")).clicked() {
+                *act = Some(Action::GoHome);
             }
-            let mut recent: Vec<u32> = Vec::new();
-            for k in self.back.iter().rev() {
-                if *k != sel && self.db.people.contains_key(k) && !recent.contains(k) {
-                    recent.push(*k);
-                }
-                if recent.len() >= 15 {
-                    break;
-                }
-            }
-            ui.add_enabled_ui(!recent.is_empty(), |ui| {
-                ui.menu_button(crate::i18n::tr("Recent"), |ui| pick(ui, act, &recent));
-            });
-            let marked = self.db.bookmarks.contains(&sel);
-            ui.menu_button(if marked { crate::i18n::tr("Bookmarks \u{2605}") } else { crate::i18n::tr("Bookmarks") }, |ui| {
-                if ui.button(if marked { crate::i18n::tr("Remove bookmark for this person") } else { crate::i18n::tr("Bookmark this person") }).clicked() {
-                    *act = Some(Action::Bookmark(sel));
-                    ui.close_menu();
-                }
-                let list: Vec<u32> = self.db.bookmarks.iter().copied().filter(|k| self.db.people.contains_key(k)).collect();
-                if !list.is_empty() {
-                    ui.separator();
-                    pick(ui, act, &list);
-                }
-            });
         });
     }
 

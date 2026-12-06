@@ -110,13 +110,13 @@ impl App {
         }
         egui::TopBottomPanel::top("tabs").show(ctx, |ui| {
             ui.horizontal(|ui| {
-                for (v, l) in [(View::Home, "Home"), (View::Family, "Family"), (View::Pedigree, "Trees"), (View::Person, "Person"), (View::Memories, "Memories"), (View::Table, "Person list"), (View::Map, "Map"), (View::Research, "Research"), (View::Dna, "DNA")] {
+                for (v, l) in [(View::Home, "Home"), (View::Recent, "Recent"), (View::Family, "Family"), (View::Pedigree, "Trees"), (View::Person, "Person"), (View::Memories, "Memories"), (View::Table, "Person list"), (View::Map, "Map"), (View::Research, "Research"), (View::Dna, "DNA")] {
                     let mut t = RichText::new(crate::i18n::trv(l)).size(16.0);
                     if self.view == v {
                         t = t.strong();
                     }
                     let r = ui.selectable_label(self.view == v, t);
-                    crate::tour::mark(match v { View::Family => "tab:Family", View::Pedigree => "tab:Pedigree", View::Descendants => "tab:Descendants", View::Person => "tab:Individual", View::Memories => "tab:Memories", View::Charts => "tab:Charts", View::Table => "tab:People", View::Map => "tab:Map", View::Research => "tab:Research", View::Home => "tab:Home", _ => "tab:DNA" }, r.rect);
+                    crate::tour::mark(match v { View::Family => "tab:Family", View::Pedigree => "tab:Pedigree", View::Descendants => "tab:Descendants", View::Person => "tab:Individual", View::Memories => "tab:Memories", View::Charts => "tab:Charts", View::Table => "tab:People", View::Map => "tab:Map", View::Research => "tab:Research", View::Home => "tab:Home", View::Recent => "tab:Recent", _ => "tab:DNA" }, r.rect);
                     if r.clicked() {
                         self.view = v;
                     }
@@ -183,10 +183,6 @@ impl App {
                 self.welcome(ui, &mut act);
                 return;
             }
-            // the trail of people visited belongs with the pedigree
-            if self.sel.is_some() && self.view == View::Pedigree {
-                self.trail_bar(ui, &mut act);
-            }
             // the old Charts tab: the fan chart and hourglass are on the Trees tab now, and the
             // lifespans on a person's Timeline tab
             // the old Descendants tab is a choice on the Trees tab now
@@ -221,6 +217,7 @@ impl App {
                 View::Dna => self.dna_view(ui, &mut act),
                 View::Research => self.research_view(ui, &mut act),
                 View::Home => self.home_view(ui, &mut act),
+                View::Recent => self.recent_view(ui, &mut act),
             }
         });
 

@@ -163,12 +163,19 @@ impl App {
                         }
                     }
                     if !recent.is_empty() {
+                        let mut all = false;
                         card(ui, tr("Recent people").to_string(), &mut |ui| {
                             for k in &recent {
                                 self.mini_card(ui, *k, "", false, act);
                                 ui.add_space(3.0);
                             }
+                            if ui.link(tr("All recent people and bookmarks")).clicked() {
+                                all = true;
+                            }
                         });
+                        if all {
+                            self.view = View::Recent;
+                        }
                     }
                     // on this day
                     let (d, m, y) = today_dmy();
@@ -255,6 +262,43 @@ impl App {
                             ui.label(RichText::new(tr("Nothing stands out. Try the data checker (F7) for a closer look.")).weak());
                         }
                     });
+                    // the tree at a glance, and how many things the data checker would point out
+                    let key = (self.db.people.len(), self.last_json.len());
+                    if self.x.glance.as_ref().map(|g| g.0) != Some(key) {
+                        self.x.glance = Some((key, glance(&self.db, self.db.home)));
+                    }
+                    let g = self.x.glance.as_ref().map(|g| g.1.clone()).unwrap_or_default();
+                    card(ui, tr("Your tree at a glance").to_string(), &mut |ui| {
+                        egui::Grid::new("glance").num_columns(2).spacing([24.0, 4.0]).show(ui, |ui| {
+                            for (l, n) in [(tr("People"), g.people), (tr("Families"), g.families), (tr("Places"), g.places), (tr("Sources"), g.sources), (tr("Photos and documents"), g.memories)] {
+                                ui.label(l);
+                                ui.label(RichText::new(n.to_string()).strong());
+                                ui.end_row();
+                            }
+                            if g.generations > 1 {
+                                ui.label(tr("Generations"));
+                                ui.label(RichText::new(crate::i18n::trf("{} (from the home person back)", &["", " (from the home person back)"], &[g.generations.to_string()])).strong());
+                                ui.end_row();
+                            }
+                        });
+                    });
+                    let mut open_check = false;
+                    card(ui, tr("Things to check").to_string(), &mut |ui| {
+                        if g.to_check == 0 {
+                            ui.label(RichText::new(tr("The data checker finds nothing to look at.")).weak());
+                        } else {
+                            ui.label(crate::i18n::trf("The data checker finds {} things to look at, such as dates that cannot be right.", &["The data checker finds ", " things to look at, such as dates that cannot be right."], &[g.to_check.to_string()]));
+                        }
+                        if g.no_sources > 0 {
+                            ui.label(crate::i18n::trf("{} people have no source yet.", &["", " people have no source yet."], &[g.no_sources.to_string()]));
+                        }
+                        if g.to_check > 0 && ui.button(tr("Open the data checker")).clicked() {
+                            open_check = true;
+                        }
+                    });
+                    if open_check {
+                        self.check_open = true;
+                    }
                     // changes made today
                     let labels: Vec<(String, std::time::Instant)> = self.undo.iter().rev().take(6).map(|s| (s.label.clone(), s.at)).collect();
                     card(ui, tr("Changes since the program opened").to_string(), &mut |ui| {
@@ -325,3 +369,64 @@ mod tests {
         }
     }
 }
+
+/// The Home tab's summary of the tree: how big it is, how far back it goes, and how many
+/// things the data checker would point out.
+#[derive(Clone, Default)]
+pub(crate) struct Glance {
+    pub(crate) people: usize,
+    pub(crate) families: usize,
+    pub(crate) places: usize,
+    pub(crate) sources: usize,
+    pub(crate) memories: usize,
+    /// Generations from the home person back to the furthest ancestor (1 = just them).
+    pub(crate) generations: usize,
+    pub(crate) no_sources: usize,
+    pub(crate) to_check: usize,
+}
+
+pub(crate) fn glance(db: &Db, home: Option<u32>) -> Glance {
+    let mut places: std::collections::HashSet<&str> = std::collections::HashSet::new();
+    let mut memories = 0;
+    let mut no_sources = 0;
+    for p in db.people.values() {
+        for pl in [p.bp.as_str(), p.dp.as_str()].into_iter().chain(p.events.iter().map(|e| e.place.as_str())) {
+            if !pl.trim().is_empty() {
+                places.insert(pl.trim());
+            }
+        }
+        memories += p.media.len();
+        // the same test as Family statistics: a source on the person or on any of their events
+        if p.sources.is_empty() && p.events.iter().all(|e| e.cites.is_empty()) {
+            no_sources += 1;
+        }
+    }
+    for f in db.fams.values() {
+        if !f.mp.trim().is_empty() {
+            places.insert(f.mp.trim());
+        }
+        memories += f.media.len();
+    }
+    // generations back from the home person: the longest line of parents (each person counted
+    // once, so a loop in the data cannot run forever)
+    let mut generations = 0;
+    if let Some(h) = home.filter(|h| db.people.contains_key(h)) {
+        let mut level = vec![h];
+        let mut seen = std::collections::HashSet::new();
+        while !level.is_empty() && generations < 200 {
+            generations += 1;
+            let mut next = Vec::new();
+            for id in level {
+                if !seen.insert(id) {
+                    continue;
+                }
+                let (f, m) = db.parents(id);
+                next.extend(f);
+                next.extend(m);
+            }
+            level = next;
+        }
+    }
+    Glance { people: db.people.len(), families: db.fams.len(), places: places.len(), sources: db.sources.len(), memories, generations, no_sources, to_check: db.check().len() }
+}
+

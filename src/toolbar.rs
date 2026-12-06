@@ -416,7 +416,7 @@ impl App {
     pub(crate) fn has_tab_toolbar(&self) -> bool {
         match self.view {
             View::Pedigree | View::Descendants => !self.settings.float_tb,
-            View::Dna | View::Research | View::Home | View::Charts => false,
+            View::Dna | View::Research | View::Home | View::Recent | View::Charts => false,
             _ => true,
         }
     }
@@ -477,7 +477,7 @@ impl App {
                 Tool::new(GAP, Icon::Back, "", ""),
                 Tool::new("map_me", Icon::Pin, crate::i18n::tr("This person"), crate::i18n::tr("Show only the selected person's places")).enabled(has),
             ]),
-            View::Dna | View::Research | View::Home => return,
+            View::Dna | View::Research | View::Home | View::Recent => return,
         };
         match tool_row(ui, which, &tools, &mut self.settings) {
             Some("fam_father") => *act = Some(Action::Add(Kind::Father)),

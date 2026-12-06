@@ -464,6 +464,17 @@ impl App {
             if ui.checkbox(&mut self.settings.hide_living, tr("Keep living people private")).on_hover_text(tr("Living people show as \"Living\" with no dates or places")).changed() {
                 save_settings(&self.settings);
             }
+            ui.horizontal(|ui| {
+                ui.label(tr("Paper"));
+                for (v, l) in [(false, "US Letter (8.5 x 11 in)"), (true, "A4 (210 x 297 mm)")] {
+                    if ui.radio(self.settings.paper_a4 == v, crate::i18n::trv(l)).clicked() {
+                        self.settings.paper_a4 = v;
+                        PAPER_A4.store(v, Ordering::Relaxed);
+                        save_settings(&self.settings);
+                    }
+                }
+            });
+            ui.label(RichText::new(tr("Choose the same paper in your browser's print window.")).small().weak());
             ui.add_space(8.0);
             ui.separator();
             ui.label(RichText::new(tr("Opens in your web browser, ready to print. To make a PDF, choose Save as PDF there.")).small().weak());

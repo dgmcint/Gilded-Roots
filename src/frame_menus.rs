@@ -42,12 +42,8 @@ impl App {
                         }
                     }
                     ui.separator();
-                    if ui.add_enabled(self.sel.is_some(), menu_item(crate::i18n::tr("Print pedigree chart..."), if self.view == View::Pedigree { "Cmd+P" } else { "" })).clicked() {
-                        *act = Some(Action::PrintPedigree);
-                        ui.close_menu();
-                    }
-                    if ui.add_enabled(self.sel.is_some(), menu_item(crate::i18n::tr("Print family group sheet..."), if self.view == View::Family { "Cmd+P" } else { "" })).clicked() {
-                        *act = Some(Action::PrintFamily);
+                    if ui.add(menu_item(crate::i18n::tr("Print..."), if MAC { "Cmd+P" } else { "Ctrl+P" })).on_hover_text(crate::i18n::tr("The Print window: what to print, the paper, and keeping living people private")).clicked() {
+                        *act = Some(Action::PrintWindow);
                         ui.close_menu();
                     }
                     ui.separator();
@@ -124,7 +120,7 @@ impl App {
                         ui.close_menu();
                     }
                     ui.menu_button(crate::i18n::tr("Go to tab"), |ui| {
-                        for (v, l) in [(View::Home, "Home"), (View::Family, "Family"), (View::Pedigree, "Trees"), (View::Person, "Person"), (View::Memories, "Memories"), (View::Table, "Person list"), (View::Map, "Map"), (View::Research, "Research"), (View::Dna, "DNA")] {
+                        for (v, l) in [(View::Home, "Home"), (View::Recent, "Recent"), (View::Family, "Family"), (View::Pedigree, "Trees"), (View::Person, "Person"), (View::Memories, "Memories"), (View::Table, "Person list"), (View::Map, "Map"), (View::Research, "Research"), (View::Dna, "DNA")] {
                             if ui.selectable_label(self.view == v, crate::i18n::trv(l)).clicked() {
                                 self.view = v;
                                 ui.close_menu();
@@ -189,21 +185,8 @@ impl App {
                     }
                 });
                 let mr = ui.menu_button(crate::i18n::tr("Reports"), |ui| {
-                    if ui.checkbox(&mut self.settings.hide_living, crate::i18n::tr("Keep living people private")).on_hover_text(crate::i18n::tr("Printed charts, sheets and reports show living people as \"Living\" with no dates or places")).changed() {
-                        save_settings(&self.settings);
-                    }
-                    ui.menu_button(if self.settings.paper_a4 { crate::i18n::tr("Paper: A4") } else { crate::i18n::tr("Paper: US Letter") }, |ui| {
-                        for (v, l) in [(false, "US Letter (8.5 x 11 in)"), (true, "A4 (210 x 297 mm)")] {
-                            if ui.selectable_label(self.settings.paper_a4 == v, crate::i18n::trv(l)).clicked() {
-                                self.settings.paper_a4 = v;
-                                PAPER_A4.store(v, Ordering::Relaxed);
-                                save_settings(&self.settings);
-                                ui.close_menu();
-                            }
-                        }
-                        ui.label(RichText::new(crate::i18n::tr("Also choose the same paper in the print window.")).small().weak());
-                    });
-                    ui.separator();
+                    // privacy and paper are chosen in the Print window (File > Print), with everything
+                    // else about printing
                     if ui.button(crate::i18n::tr("Report designer (make your own)...")).clicked() {
                         self.x.designer_open = true;
                         ui.close_menu();
@@ -268,27 +251,35 @@ impl App {
                     }
                 });
                 crate::tour::mark("menu:Reports", mr.response.rect);
-                ui.menu_button(crate::i18n::tr("Tools"), |ui| {
+                // everything for research in one place
+                ui.menu_button(crate::i18n::tr("Research"), |ui| {
+                    for (i, l) in [crate::i18n::tr("Research files..."), crate::i18n::tr("Theories and evidence..."), crate::i18n::tr("Letters and correspondence...")].into_iter().enumerate() {
+                        if ui.button(l).clicked() {
+                            self.view = View::Research;
+                            self.x.research_tab = i as u8;
+                            ui.close_menu();
+                        }
+                    }
+                    ui.separator();
+                    if ui.add(menu_item(crate::i18n::tr("Research to-do list..."), "F8")).clicked() {
+                        self.x.todo_open = true;
+                        ui.close_menu();
+                    }
+                    if ui.button(crate::i18n::tr("Research journal...")).clicked() {
+                        self.x.journal_open = true;
+                        ui.close_menu();
+                    }
+                    if ui.add(menu_item(crate::i18n::tr("Research notepad..."), "F10")).clicked() {
+                        self.x.notepad_open = true;
+                        ui.close_menu();
+                    }
+                    ui.separator();
                     if ui.button(crate::i18n::tr("Sources and repositories...")).clicked() {
                         self.src_open = true;
                         ui.close_menu();
                     }
-                    if ui.button(crate::i18n::tr("Date calculator...")).on_hover_text(crate::i18n::tr("Age on a date, birth year from an age, days between dates, day of the week")).clicked() {
-                        self.x.calc_open = true;
-                        ui.close_menu();
-                    }
-                    if ui.button(crate::i18n::tr("Sort media into person folders...")).on_hover_text(crate::i18n::tr("Put each person's photos, documents and recordings in a folder named after them, inside the media folder")).clicked() {
-                        self.x.folders_open = true;
-                        self.x.folders_plan = None;
-                        ui.close_menu();
-                    }
-                    if ui.button(crate::i18n::tr("Soundex...")).on_hover_text(crate::i18n::tr("The sound-alike code of a surname, and the surnames in this tree that share it")).clicked() {
-                        self.x.soundex_open = true;
-                        if self.x.soundex_q.is_empty() {
-                            if let Some(p) = self.sel.and_then(|i| self.db.people.get(&i)) {
-                                self.x.soundex_q = p.surname.clone();
-                            }
-                        }
+                    if ui.button(crate::i18n::tr("Historical events...")).clicked() {
+                        self.x.hist_open = true;
                         ui.close_menu();
                     }
                     let who = self.sel.and_then(|i| self.db.people.get(&i)).cloned();
@@ -308,6 +299,26 @@ impl App {
                             }
                         });
                     });
+                });
+                ui.menu_button(crate::i18n::tr("Tools"), |ui| {
+                    if ui.button(crate::i18n::tr("Date calculator...")).on_hover_text(crate::i18n::tr("Age on a date, birth year from an age, days between dates, day of the week")).clicked() {
+                        self.x.calc_open = true;
+                        ui.close_menu();
+                    }
+                    if ui.button(crate::i18n::tr("Sort media into person folders...")).on_hover_text(crate::i18n::tr("Put each person's photos, documents and recordings in a folder named after them, inside the media folder")).clicked() {
+                        self.x.folders_open = true;
+                        self.x.folders_plan = None;
+                        ui.close_menu();
+                    }
+                    if ui.button(crate::i18n::tr("Soundex...")).on_hover_text(crate::i18n::tr("The sound-alike code of a surname, and the surnames in this tree that share it")).clicked() {
+                        self.x.soundex_open = true;
+                        if self.x.soundex_q.is_empty() {
+                            if let Some(p) = self.sel.and_then(|i| self.db.people.get(&i)) {
+                                self.x.soundex_q = p.surname.clone();
+                            }
+                        }
+                        ui.close_menu();
+                    }
                     ui.separator();
                     if ui.button(crate::i18n::tr("Home person...")).on_hover_text(crate::i18n::tr("Choose who the Home button and Home key go back to")).clicked() {
                         self.home_pick = Some(String::new());
@@ -324,24 +335,8 @@ impl App {
                         ui.close_menu();
                     }
                     ui.separator();
-                    if ui.add(menu_item(crate::i18n::tr("Research to-do list..."), "F8")).clicked() {
-                        self.x.todo_open = true;
-                        ui.close_menu();
-                    }
-                    if ui.add(menu_item(crate::i18n::tr("Research notepad..."), "F10")).clicked() {
-                        self.x.notepad_open = true;
-                        ui.close_menu();
-                    }
-                    if ui.button(crate::i18n::tr("Research journal...")).clicked() {
-                        self.x.journal_open = true;
-                        ui.close_menu();
-                    }
                     if ui.button(crate::i18n::tr("Family statistics...")).clicked() {
                         self.x.stats_open = true;
-                        ui.close_menu();
-                    }
-                    if ui.button(crate::i18n::tr("Historical events...")).clicked() {
-                        self.x.hist_open = true;
                         ui.close_menu();
                     }
                     if ui.button(crate::i18n::tr("Places...")).clicked() {
