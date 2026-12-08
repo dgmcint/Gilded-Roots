@@ -64,8 +64,7 @@ impl App {
                         View::Map => View::Research,
                         View::Research => View::Dna,
                         View::Dna => View::Home,
-                        View::Home => View::Recent,
-                        View::Recent => View::Family,
+                        View::Home => View::Family,
                     }
                 }
                 7 => self.check_open = true,

@@ -71,7 +71,6 @@ mod person_read;
 mod person_header;
 mod person_lds;
 mod update;
-mod recent;
 mod frame_sources;
 mod frame_files;
 mod frame_people;

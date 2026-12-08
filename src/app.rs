@@ -16,8 +16,6 @@ pub(crate) enum View {
     Dna,
     Research,
     Home,
-    /// The people looked at lately, and the bookmarks.
-    Recent,
 }
 
 #[derive(Clone, Copy, PartialEq)]

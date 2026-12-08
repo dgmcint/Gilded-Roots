@@ -152,31 +152,44 @@ impl App {
                             ui.label(RichText::new(tr("No home person yet. Choose one with File > Home person...")).weak());
                         }
                     });
-                    // recent people
-                    let mut recent: Vec<u32> = Vec::new();
-                    for k in self.sel.iter().chain(self.back.iter().rev()) {
-                        if self.db.people.contains_key(k) && !recent.contains(k) && Some(*k) != home {
-                            recent.push(*k);
-                        }
-                        if recent.len() >= 6 {
-                            break;
-                        }
-                    }
+                    // recent people, newest first (6, or up to 30 with Show more)
+                    let more = ui.ctx().data(|d| d.get_temp::<bool>(egui::Id::new("home_recent_more"))).unwrap_or(false);
+                    let all: Vec<u32> = self.recent_people(31).into_iter().filter(|k| Some(*k) != home).collect();
+                    let recent: Vec<u32> = all.iter().copied().take(if more { 30 } else { 6 }).collect();
                     if !recent.is_empty() {
-                        let mut all = false;
+                        let mut flip = false;
                         card(ui, tr("Recent people").to_string(), &mut |ui| {
                             for k in &recent {
                                 self.mini_card(ui, *k, "", false, act);
                                 ui.add_space(3.0);
                             }
-                            if ui.link(tr("All recent people and bookmarks")).clicked() {
-                                all = true;
+                            if all.len() > 6 && ui.link(if more { tr("Show fewer") } else { tr("Show more") }).clicked() {
+                                flip = true;
                             }
                         });
-                        if all {
-                            self.view = View::Recent;
+                        if flip {
+                            ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("home_recent_more"), !more));
                         }
                     }
+                    // bookmarks: the people you want to come back to
+                    let marks: Vec<u32> = self.db.bookmarks.iter().copied().filter(|k| self.db.people.contains_key(k)).collect();
+                    let sel = self.sel.filter(|s| self.db.people.contains_key(s));
+                    card(ui, tr("Bookmarks").to_string(), &mut |ui| {
+                        if marks.is_empty() {
+                            ui.label(RichText::new(tr("People you want to come back to. Right-click anyone in a chart to bookmark them.")).weak());
+                        }
+                        for k in &marks {
+                            self.mini_card(ui, *k, "", false, act);
+                            ui.add_space(3.0);
+                        }
+                        if let Some(s) = sel {
+                            let who = self.db.label(s);
+                            let l = if self.db.bookmarks.contains(&s) { crate::i18n::trf("Remove the bookmark for {}", &["Remove the bookmark for ", ""], &[who]) } else { crate::i18n::trf("Bookmark {}", &["Bookmark ", ""], &[who]) };
+                            if ui.small_button(l).clicked() {
+                                *act = Some(Action::Bookmark(s));
+                            }
+                        }
+                    });
                     // on this day
                     let (d, m, y) = today_dmy();
                     let days = on_this_day(&self.db, d, m);
@@ -430,3 +443,18 @@ pub(crate) fn glance(db: &Db, home: Option<u32>) -> Glance {
     Glance { people: db.people.len(), families: db.fams.len(), places: places.len(), sources: db.sources.len(), memories, generations, no_sources, to_check: db.check().len() }
 }
 
+impl App {
+    /// The people looked at lately, newest first (the one selected now first of all).
+    pub(crate) fn recent_people(&self, max: usize) -> Vec<u32> {
+        let mut out: Vec<u32> = Vec::new();
+        for k in self.sel.iter().chain(self.back.iter().rev()) {
+            if self.db.people.contains_key(k) && !out.contains(k) {
+                out.push(*k);
+            }
+            if out.len() >= max {
+                break;
+            }
+        }
+        out
+    }
+}

@@ -10,8 +10,11 @@ Major work so far, in the order it was done.
   known ancestors need, so it stays compact. Its printout lists every ancestor shown.
 - **Person tabs in a new order:** Facts, Sources, Memories, Timeline, Notes, Research, and **Ordinances**, a tab of its
   own for LDS ordinances, turned on in Settings > Names and dates.
-- **A Recent tab** next to Home: the people you looked at, newest first, and your bookmarks. The trail line above
-  the chart and the Recent and Bookmarks buttons are gone; the chart gets their room.
+- **Recent people and bookmarks on the Home tab**: the people you looked at, newest first (Show more for up to 30),
+  and a Bookmarks card. The trail line above the chart and the Recent and Bookmarks buttons are gone; the chart gets
+  their room.
+- **A picture behind the charts** (Settings > Charts): a family home, a landscape or an old document, faded softly
+  behind every chart on the Trees tab, as faint or strong as you like.
 - **A Research menu** with everything for research: research files, theories and evidence, letters, the to-do list,
   journal and notepad, sources, historical events and website searches (moved from Tools).
 - **The Print window has the paper** (US Letter or A4) beside Keep living people private; File > Print opens it, and

@@ -131,6 +131,12 @@ pub(crate) struct Settings {
     /// usual one (OpenGL) could not open a window on this computer.
     #[serde(default)]
     pub(crate) gfx_wgpu: bool,
+    /// A picture shown softly behind the charts (a file in the backgrounds folder beside the
+    /// tree), and how strongly it shows (0.05 faint to 0.6 strong).
+    #[serde(default)]
+    pub(crate) tree_bg: String,
+    #[serde(default = "default_bg_strength")]
+    pub(crate) tree_bg_strength: f32,
     /// The last choices in the Import options window.
     #[serde(default)]
     pub(crate) import: ImportChoices,
@@ -260,7 +266,7 @@ pub(crate) fn default_bg() -> [u8; 3] {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { dark: true, accent: DEFAULT_ACCENT, bg: default_bg(), gens: default_gens(), hide_living: true, mic: String::new(), zoom: 1.0, home: None, dock: default_dock(), dock_w: default_dock_w(), ui_scale: 1.0, name_style: 0, date_style: 0, paper_a4: false, box_photos: true, box_places: false, box_ids: false, photo_size: 1, show_history: true, current_tree: String::new(), backup_every: 0, backup_keep: 14, backup_extra: String::new(), win: None, win_max: false, layouts: Vec::new(), reports: Vec::new(), map_style: 0, light_bg: default_light_bg(), ink: None, mem_kind: 0, mem_by_person: false, pmem_kind: 0, import: ImportChoices::default(), tb_main: true, tb_tab: true, tb_words: true, tb_large: false, tb_hidden: Vec::new(), language: String::new(), tour_done: Vec::new(), system_font: true, auto_log: true, ped_style: 1, ped_colours: 0, ped_band: false, high_contrast: false, cb_colours: false, focus_ring: true, glass: String::new(), start_home: true, accent_gold: true, auto_dark: false, glass_splash: false, see_through: false, glass_frost: default_frost(), float_tb: true, person_tab: default_person_tab(), show_lds: false, ped_mode: 0, tl_mode: 0, gfx_wgpu: false }
+        Settings { dark: true, accent: DEFAULT_ACCENT, bg: default_bg(), gens: default_gens(), hide_living: true, mic: String::new(), zoom: 1.0, home: None, dock: default_dock(), dock_w: default_dock_w(), ui_scale: 1.0, name_style: 0, date_style: 0, paper_a4: false, box_photos: true, box_places: false, box_ids: false, photo_size: 1, show_history: true, current_tree: String::new(), backup_every: 0, backup_keep: 14, backup_extra: String::new(), win: None, win_max: false, layouts: Vec::new(), reports: Vec::new(), map_style: 0, light_bg: default_light_bg(), ink: None, mem_kind: 0, mem_by_person: false, pmem_kind: 0, import: ImportChoices::default(), tb_main: true, tb_tab: true, tb_words: true, tb_large: false, tb_hidden: Vec::new(), language: String::new(), tour_done: Vec::new(), system_font: true, auto_log: true, ped_style: 1, ped_colours: 0, ped_band: false, high_contrast: false, cb_colours: false, focus_ring: true, glass: String::new(), start_home: true, accent_gold: true, auto_dark: false, glass_splash: false, see_through: false, glass_frost: default_frost(), float_tb: true, person_tab: default_person_tab(), show_lds: false, ped_mode: 0, tl_mode: 0, gfx_wgpu: false, tree_bg: String::new(), tree_bg_strength: 0.2 }
     }
 }
 
@@ -872,4 +878,8 @@ pub(crate) fn paint_glass_backdrop(ctx: &egui::Context, settings: &Settings) {
         }
         painter.add(egui::Shape::mesh(m));
     }
+}
+
+fn default_bg_strength() -> f32 {
+    0.2
 }

@@ -120,7 +120,7 @@ impl App {
                         ui.close_menu();
                     }
                     ui.menu_button(crate::i18n::tr("Go to tab"), |ui| {
-                        for (v, l) in [(View::Home, "Home"), (View::Recent, "Recent"), (View::Family, "Family"), (View::Pedigree, "Trees"), (View::Person, "Person"), (View::Memories, "Memories"), (View::Table, "Person list"), (View::Map, "Map"), (View::Research, "Research"), (View::Dna, "DNA")] {
+                        for (v, l) in [(View::Home, "Home"), (View::Family, "Family"), (View::Pedigree, "Trees"), (View::Person, "Person"), (View::Memories, "Memories"), (View::Table, "Person list"), (View::Map, "Map"), (View::Research, "Research"), (View::Dna, "DNA")] {
                             if ui.selectable_label(self.view == v, crate::i18n::trv(l)).clicked() {
                                 self.view = v;
                                 ui.close_menu();

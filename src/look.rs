@@ -563,6 +563,33 @@ impl App {
                 });
             }
             5 => {
+                section(ui, tr("A picture behind the charts"), &mut |ui| {
+                    ui.horizontal(|ui| {
+                        if ui.button(if self.settings.tree_bg.is_empty() { tr("Choose a picture...") } else { tr("Choose another picture...") }).clicked() {
+                            if let Some(path) = rfd::FileDialog::new().set_title(tr("Choose a picture")).add_filter(tr("Pictures"), &["jpg", "jpeg", "png", "webp", "bmp", "gif"]).pick_file() {
+                                let name = path.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
+                                if std::fs::copy(&path, crate::storage::backgrounds_dir().join(&name)).is_ok() {
+                                    self.settings.tree_bg = name;
+                                    changed = true;
+                                } else {
+                                    self.status = tr("That picture could not be added.").to_string();
+                                }
+                            }
+                        }
+                        if !self.settings.tree_bg.is_empty() && ui.button(tr("Remove the picture")).clicked() {
+                            self.settings.tree_bg.clear();
+                            changed = true;
+                        }
+                    });
+                    if !self.settings.tree_bg.is_empty() {
+                        ui.horizontal(|ui| {
+                            ui.label(tr("Faint"));
+                            changed |= ui.add(egui::Slider::new(&mut self.settings.tree_bg_strength, 0.05..=0.6).show_value(false)).changed();
+                            ui.label(tr("Strong"));
+                        });
+                    }
+                    ui.label(RichText::new(tr("A family home, a landscape or an old document, softly behind every chart on the Trees tab.")).small().weak());
+                });
                 section(ui, tr("Generations"), &mut |ui| {
                     ui.horizontal_wrapped(|ui| {
                         for n in 3..=8usize {

@@ -80,11 +80,11 @@ practice mode. Try anything: nothing is saved, and your own tree is not touched.
 1. **Menus:** File, Edit, Add, View, Search, Reports, Tools and Help. Everything the program does is in a menu.
 2. **Main toolbar:** Home, Add person, Edit, Find, Quick jump, Notepad, Undo, Print and Back up now. It is the same
    on every tab.
-3. **Tabs:** Home, Recent, Family, Trees, Person, Memories, Person list, Map, Research and DNA. Each shows your
+3. **Tabs:** Home, Family, Trees, Person, Memories, Person list, Map, Research and DNA. Each shows your
    tree a different way (Ctrl+1 to Ctrl+9; Cmd on a Mac).
 4. **Tab toolbar:** buttons for the tab that is open, such as **Add father** on the Family tab. The Trees
    tab's choices are in the row above the chart: **Pedigree**, **Descendants**, **Fan chart** or **Hourglass**.
-5. **Getting around:** the **Recent** tab lists the people you looked at and your bookmarks.
+5. **Getting around:** the **Home** tab lists the people you looked at and your bookmarks.
 6. **The chart or page itself.** Click a person to highlight them; double-click to open their page. Drag an empty
    part of a chart, or scroll, to move it.
 7. **Status bar:** what just happened, and whether your changes are saved.
@@ -187,10 +187,10 @@ standard form.
 - **Home person:** the **Home** button (or the Home key) goes back to the home person, the one the charts start
   from. To choose another, use **File → Home person...** (also in Tools); it is kept out of the way of everyday
   clicks on purpose. Each tree keeps its own home person; an imported tree brings its home person with it.
-- **The Recent tab** (next to Home) lists the people you looked at, newest first, on the left, and your
-  **bookmarks** on the right. Click a name to go to them; double-click to open their page.
-- **Bookmarks:** mark people you come back to often (the **Bookmark** button on the Recent tab, or right-click a box).
-  They are listed on the Recent tab, first in Quick jump, and in the Person list's Show filter.
+- **Recent people** on the Home tab lists the people you looked at, newest first (**Show more** for up to 30). Click a
+  name to go to them; double-click to open their page.
+- **Bookmarks:** mark people you come back to often (the **Bookmark** button on the Home tab, or right-click a box).
+  They are listed on the Home tab, first in Quick jump, and in the Person list's Show filter.
 - **Relatives:** the panel under the main card on the pedigree lists spouses, children, brothers and sisters, and
   the Relationships panel on a person's page lists everyone close; right-click a box for its parents.
   Adoptive, step and foster parents and half-siblings are listed too.
@@ -216,7 +216,8 @@ The **Research** menu gathers the tools for research in one place: **Research fi
 The program opens on the **Home** tab (untick **Open on this Home tab when the program starts** at the bottom of it to
 open on the Trees tab instead). It shows:
 - the **home person**, with buttons to their pedigree, family, descendants and page;
-- **recent people** you looked at (with a link to the whole list on the Recent tab);
+- **recent people** you looked at (Show more for the longer list), and your **bookmarks**, with a button to bookmark
+  whoever is selected;
 - **On this day**: who in the family was born, married or died on today's date, and how many years ago;
 - the **research to-do list** (the newest items, and a button for the whole list);
 - **What to look for next**: ancestors of the home person with no parents entered yet (the ends of the line),
@@ -227,6 +228,12 @@ open on the Trees tab instead). It shows:
   people have no source yet, with a button to open the data checker;
 - the **changes** made since the program opened;
 - when the last **backup** was made, with **Back up now**.
+
+## A picture behind the charts
+**Settings → Charts → A picture behind the charts → Choose a picture...** puts a photo (a family home, a landscape, an
+old document) softly behind every chart on the Trees tab. It fills the backdrop, cut to fit rather than stretched.
+The **Faint ... Strong** slider sets how much it shows; **Remove the picture** takes it away. A copy is kept in the
+**backgrounds** folder beside your tree, so it goes with your backups.
 
 ## Pedigree styles
 The **Style** list above the pedigree changes how the chart looks; your choice is remembered.
@@ -883,7 +890,7 @@ never wait for a save.
 ## Toolbars
 The **main toolbar** under the menus is the same on every tab: Home, Add person, Edit, Find, Quick jump, Notepad,
 Undo, Print (opens the Print window) and Back up now. Redo is in the Edit menu (Ctrl/Cmd+Y). To step back through the
-people you have visited, use the Recent tab. Under the tab names, each tab has its own
+people you have visited, use Recent people on the Home tab. Under the tab names, each tab has its own
 **tab toolbar**:
 - **Family:** add father, mother, spouse, child or brother or sister; family group sheet.
 - **Trees:** smaller, bigger and fit to the window, only while the floating toolbar is turned off (it has them

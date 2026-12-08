@@ -301,7 +301,30 @@ impl App {
         let a = ui.available_rect_before_wrap();
         let r = Rect::from_min_max(pos2(a.min.x - 8.0, a.min.y + 4.0), pos2(a.max.x + 8.0, a.max.y + 8.0));
         ui.painter().rect_filled(r, 0.0, self.chart_stage(ui));
+        self.paint_tree_picture(ui, r);
         ui.add_space(8.0);
+    }
+
+    /// The picture chosen in Settings > Charts, faded behind the chart and filling the backdrop
+    /// (cut to fit, never stretched).
+    pub(crate) fn paint_tree_picture(&self, ui: &egui::Ui, r: Rect) {
+        if self.settings.tree_bg.is_empty() {
+            return;
+        }
+        let path = crate::storage::backgrounds_dir().join(&self.settings.tree_bg);
+        let uri = crate::storage::img_uri(&path);
+        let Ok(egui::load::TexturePoll::Ready { texture }) = ui.ctx().try_load_texture(&uri, egui::TextureOptions::LINEAR, egui::SizeHint::default()) else { return };
+        let (iw, ih) = (texture.size.x.max(1.0), texture.size.y.max(1.0));
+        let (ra, ia) = (r.width() / r.height().max(1.0), iw / ih);
+        let uv = if ia > ra {
+            let w = ra / ia;
+            Rect::from_min_max(pos2((1.0 - w) / 2.0, 0.0), pos2((1.0 + w) / 2.0, 1.0))
+        } else {
+            let h = ia / ra;
+            Rect::from_min_max(pos2(0.0, (1.0 - h) / 2.0), pos2(1.0, (1.0 + h) / 2.0))
+        };
+        let a = (self.settings.tree_bg_strength.clamp(0.05, 0.6) * 255.0) as u8;
+        ui.painter().image(texture.id, r, uv, Color32::from_white_alpha(a));
     }
 
     pub(crate) fn descendants(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {

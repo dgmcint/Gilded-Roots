@@ -213,6 +213,14 @@ pub(crate) fn stamp() -> String {
     format!("{}-{}", ms, N.fetch_add(1, Ordering::Relaxed))
 }
 
+/// Pictures chosen to sit behind the charts, kept beside the tree (and so in its backups and
+/// when it is moved), apart from the photos so the media tidy-up never takes them for unused.
+pub(crate) fn backgrounds_dir() -> PathBuf {
+    let d = store_path().with_file_name("backgrounds");
+    let _ = std::fs::create_dir_all(&d);
+    d
+}
+
 pub(crate) fn media_dir() -> PathBuf {
     let d = store_path().with_file_name("media");
     let _ = std::fs::create_dir_all(&d);
