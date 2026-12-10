@@ -15,10 +15,10 @@ Major work so far, in the order it was done.
   their room.
 - **A picture behind the charts** (Settings > Charts): a family home, a landscape or an old document, faded softly
   behind every chart on the Trees tab, as faint or strong as you like.
-- **A Research menu** with everything for research: research files, theories and evidence, letters, the to-do list,
-  journal and notepad, sources, historical events and website searches (moved from Tools).
-- **The Print window has the paper** (US Letter or A4) beside Keep living people private; File > Print opens it, and
-  the Reports menu no longer repeats them.
+- **One Tools window instead of three menus.** Tools on the menu bar opens a window with four pages, Research,
+  Reports, Calculators and checks, and Tree and backups, that can stay open while you work. The Research and Reports
+  menus are gone; everything in them is on those pages.
+- **The Print window has the paper** (US Letter or A4) beside Keep living people private; File > Print opens it.
 - **The Home tab** adds "Your tree at a glance" (people, families, places, sources, photos, generations back) and
   "Things to check" (what the data checker finds, people with no source yet).
 - **Tidier code, nothing you'll see:** the file that drew every menu, window and action (update.rs, 2,360 lines)

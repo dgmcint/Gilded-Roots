@@ -206,11 +206,21 @@ part of a name, a year, an ID (`#123`) or what you want to do ("add spouse", "pl
 to choose and **Enter** to go; **Esc** closes it. With nothing typed it shows your bookmarked people and every
 command. A number on its own finds that ID first.
 
-## The Research menu
-The **Research** menu gathers the tools for research in one place: **Research files**, **Theories and evidence** and
-**Letters and correspondence** (the three parts of the Research tab), the **research to-do list** (F8), the
-**research journal** and the **research notepad** (F10), **Sources and repositories**, **Historical events**, and
-**Search websites for this person**.
+## The Tools window
+**Tools** on the menu bar opens one window with four pages down the side, like Settings. It can stay open while you
+work, so you can keep going back to it. Elsewhere in this guide, **Tools → Research → ...** means the Research page of
+this window, and so on.
+- **Research:** **Research files**, **Theories and evidence** and **Letters and correspondence** (the three parts of
+  the Research tab), the **research to-do list** (F8), the **research journal** and the **research notepad** (F10),
+  **Sources and repositories**, **Historical events**, and **Search websites for this person**.
+- **Reports:** the report designer, blank forms, lists, ancestor and descendant lists and books, the family book,
+  birthdays and anniversaries, and the source list.
+- **Calculators and checks:** the date and tombstone calculators, Soundex, family statistics, places, the data
+  checker (F7) and finding duplicates.
+- **Tree and backups:** the home person, renumbering, sorting media, the history of changes, saved versions, backups
+  and restoring, moving your data folder and making the program portable.
+
+Entries ending in **>** open a short list to choose from. To print what is on screen, use **File → Print...**.
 
 ## The Home tab
 The program opens on the **Home** tab (untick **Open on this Home tab when the program starts** at the bottom of it to
@@ -363,9 +373,9 @@ things back.
 - **Other relationships** records guardians, godparents, foster carers and similar links.
 
 ## Sources and citations
-**Research → Sources and repositories…** manages sources (written once) and repositories (where they are kept).
+**Tools → Research → Sources and repositories…** manages sources (written once) and repositories (where they are kept).
 On a person, event or family, add a citation: choose the source, then enter the page, quality, transcription,
-web address and the date you looked. **Reports → Source list** prints a bibliography.
+web address and the date you looked. **Tools → Reports → Source list** prints a bibliography.
 
 **Source templates.** In the source window, open **Fill in from a template** and choose the kind of record: census,
 certificate, church register, newspaper item, book, website, gravestone, military record, passenger list, family
@@ -394,7 +404,7 @@ untick any note to leave it alone, then press **Replace**. Undo puts everything 
 ## Research to-do list
 Every person has a **Research to-do** panel on their Person page. Type what you still want to find ("1880
 census", "marriage record") and press **Add task**. Tick a task when it is done. Tasks can be added and ticked even
-while the page is locked, because they do not change any facts. **Research → Research to-do list** (or **F8**) shows
+while the page is locked, because they do not change any facts. **Tools → Research → Research to-do list** (or **F8**) shows
 every task in the tree; filter by words or names, and click a name to go to that person. Tasks are saved in GEDCOM
 exports as `_TODO`, which RootsMagic and Legacy also read.
 
@@ -536,14 +546,14 @@ Firefox fit the page by themselves.
   possible duplicates.
 
 ## Report designer
-**Reports → Report designer** makes your own report: choose who (everyone, ancestors or descendants of the selected
+**Tools → Reports → Report designer** makes your own report: choose who (everyone, ancestors or descendants of the selected
 person, bookmarked people, or one surname), tick the columns (dates and places, parents, spouses, children,
 occupation, sources, doubtful facts, open tasks, notes and more), the order, grouping by surname, page direction and
 whether living people stay private. The preview updates as you choose. **Print or save as PDF** or **Save as
 spreadsheet**, and **Save design** to use it again.
 
 ## Blank forms
-**Reports → Forms** prints blank paper forms to take to a library, archive or a relative's house and fill in by hand:
+**Tools → Reports → Forms** prints blank paper forms to take to a library, archive or a relative's house and fill in by hand:
 
 - **Family group sheet:** husband and wife (birth, christening, marriage, death, burial, parents, other spouses,
   occupation), ten children, and a box for sources and notes. One page.
@@ -635,7 +645,7 @@ With a group you can:
   between two dates, with the day of the week each fell on.
 - **Tools → Soundex**: the sound-alike code of a surname (used by US census indexes), and the surnames in your
   tree that share it.
-- **Research → Search websites for this person** (or right-click a person → **Search websites**): opens FamilySearch,
+- **Tools → Research → Search websites for this person** (or right-click a person → **Search websites**): opens FamilySearch,
   Find a Grave, WikiTree, Ancestry or Google in your web browser, already searching for that person's name and years.
   Nothing is sent anywhere until you choose a site.
 
@@ -700,7 +710,7 @@ counted. Give a **Write again on** day (written like 2026-12-01) and the letter 
 day comes.
 
 ## Research notepad
-**Research → Research notepad...** (or **F10**) opens a notepad that floats over the program, for jotting things down
+**Tools → Research → Research notepad...** (or **F10**) opens a notepad that floats over the program, for jotting things down
 while you research: what you looked at, names to follow up, call numbers. It is kept with your tree and saved as you
 type. **+ New page** starts a page named after today; click a page's name to go back to it, and give it a title of your
 own if you like. **Insert today's date** stamps the day where the cursor is.
@@ -709,7 +719,7 @@ Put the cursor on a line (or select some text) and click **Line to their notes**
 send it to the selected person. A page left empty is not kept when you close the notepad.
 
 ## Research journal
-**Research → Research journal** keeps a dated record of each search: what you were looking for, where you looked (an
+**Tools → Research → Research journal** keeps a dated record of each search: what you were looking for, where you looked (an
 archive, a website, a book, a relative), which source, the result (Found, Partly, Nothing, Not finished) and what you
 learned. Record the searches that found nothing too; it saves looking twice. Each person's **Research journal** panel
 shows the entries about them and has **Add a journal entry**.
@@ -717,7 +727,7 @@ shows the entries about them and has **Add a journal entry**.
 ## Historical events in timelines
 A person's timeline shows world events (and regional ones for the places in their life) that happened while they were
 alive, with their age at the time, in grey italics: wars, pandemics, census years, migrations. Turn them off with the
-"with historical events" tick. **Research → Historical events** lists the built-in events and lets you add your own
+"with historical events" tick. **Tools → Research → Historical events** lists the built-in events and lets you add your own
 (a local flood, a mine closing, the year the family moved).
 
 ## Family statistics
@@ -787,7 +797,7 @@ details when you share a file.
 Gilded Roots saves your tree in the background a moment after each change; the status bar says when it was last
 saved. Each day you use it, a checked backup is made, and the last 14 days are kept. On top of that:
 
-- **Back up now** on the main toolbar (or **Tools → Back up now**) makes a backup straight away, photos and
+- **Back up now** on the main toolbar (or **Tools → Tree and backups → Back up now**) makes a backup straight away, photos and
   recordings included. **Check backups…** re-verifies them.
 - **Restore from a dated backup…** and **Restore previous tree** recover earlier states.
 - A **Family Tree Archive** (File → Save Family Tree Archive) is one file you can keep anywhere: see below.

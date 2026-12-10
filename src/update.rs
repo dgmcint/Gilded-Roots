@@ -304,6 +304,7 @@ impl App {
         self.web_window(ctx);
         self.gedcom_window(ctx);
         self.print_window(ctx, &mut act);
+        self.tools_window(ctx, &mut act);
         self.focus_ring(ctx);
         self.journal_window(ctx, &mut act);
         self.history_events_window(ctx);

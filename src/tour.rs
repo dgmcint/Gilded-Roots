@@ -225,7 +225,7 @@ pub(crate) const LESSONS: &[Lesson] = &[
                 check: Some(|a, b| tour_count(a, |t| t.prints) > b.prints),
             },
             Step {
-                text: "Every tab prints what it shows with Print on the main toolbar. The Reports menu has family group sheets, books and lists, and Reports > Forms prints blank forms to fill in by hand.",
+                text: "Every tab prints what it shows with Print on the main toolbar. Tools on the menu bar opens the Tools window: its Reports page has family group sheets, books and lists, and blank forms to fill in by hand.",
                 targets: &["print", "menu:Reports"],
                 check: None,
             },

@@ -1,0 +1,288 @@
+//! The Tools window: Research, Reports and the other tools in one window of their own, with
+//! the pages down the left as in Settings. It can stay open while you work.
+
+use super::*;
+
+/// The pages of the Tools window.
+pub(crate) const TOOL_PAGES: [&str; 4] = ["Research", "Reports", "Calculators and checks", "Tree and backups"];
+
+impl App {
+    pub(crate) fn tools_window(&mut self, ctx: &egui::Context, act: &mut Option<Action>) {
+        if !self.x.tools_open {
+            return;
+        }
+        let mut open = true;
+        let (w, h) = (760.0, 560.0);
+        crate::look::window(crate::look::wtitle(crate::i18n::tr("Tools")))
+            .id(egui::Id::new("tools_window"))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .fixed_size([w, h])
+            .show(ctx, |ui| {
+                ui.horizontal_top(|ui| {
+                    // the pages, down the left, as in Settings
+                    egui::Frame::none().fill(ui.visuals().faint_bg_color).rounding(6.0).inner_margin(6.0).show(ui, |ui| {
+                        ui.allocate_ui_with_layout(vec2(190.0, h - 12.0), egui::Layout::top_down_justified(egui::Align::LEFT), |ui| {
+                            ui.set_width(190.0);
+                            ui.set_min_height(h - 12.0);
+                            ui.spacing_mut().button_padding = vec2(10.0, 6.0);
+                            ui.spacing_mut().item_spacing.y = 2.0;
+                            for (i, p) in TOOL_PAGES.iter().enumerate() {
+                                if ui.selectable_label(self.x.tools_page == i, RichText::new(crate::i18n::trv(p)).size(15.0)).clicked() {
+                                    self.x.tools_page = i;
+                                }
+                            }
+                        });
+                    });
+                    ui.add_space(8.0);
+                    ui.vertical(|ui| {
+                        ui.set_width(w - 216.0);
+                        let page = self.x.tools_page.min(TOOL_PAGES.len() - 1);
+                        ui.label(RichText::new(crate::i18n::trv(TOOL_PAGES[page])).size(17.0).strong());
+                        ui.add_space(6.0);
+                        egui::ScrollArea::vertical().max_height(h - 40.0).auto_shrink([false, true]).show(ui, |ui| {
+                            // each tool a full-width row, like a menu that stays open
+                            ui.with_layout(egui::Layout::top_down_justified(egui::Align::LEFT), |ui| {
+                                ui.spacing_mut().button_padding = vec2(8.0, 5.0);
+                                match page {
+                                    0 => self.tools_research(ui, act),
+                                    1 => self.tools_reports(ui, act),
+                                    2 => self.tools_calc(ui, act),
+                                    _ => self.tools_tree(ui, act),
+                                }
+                            });
+                        });
+                    });
+                });
+            });
+        if !open {
+            self.x.tools_open = false;
+        }
+    }
+
+    /// Research: the Research tab's parts, the to-do list, journal and notepad, sources, history, websites.
+    fn tools_research(&mut self, ui: &mut egui::Ui, act: &mut Option<Action>) {
+        for (i, l) in [crate::i18n::tr("Research files..."), crate::i18n::tr("Theories and evidence..."), crate::i18n::tr("Letters and correspondence...")].into_iter().enumerate() {
+            if ui.button(l).clicked() {
+                self.view = View::Research;
+                self.x.research_tab = i as u8;
+                ui.close_menu();
+            }
+        }
+        ui.separator();
+        if ui.add(menu_item(crate::i18n::tr("Research to-do list..."), "F8")).clicked() {
+            self.x.todo_open = true;
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Research journal...")).clicked() {
+            self.x.journal_open = true;
+            ui.close_menu();
+        }
+        if ui.add(menu_item(crate::i18n::tr("Research notepad..."), "F10")).clicked() {
+            self.x.notepad_open = true;
+            ui.close_menu();
+        }
+        ui.separator();
+        if ui.button(crate::i18n::tr("Sources and repositories...")).clicked() {
+            self.src_open = true;
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Historical events...")).clicked() {
+            self.x.hist_open = true;
+            ui.close_menu();
+        }
+        let who = self.sel.and_then(|i| self.db.people.get(&i)).cloned();
+        ui.add_enabled_ui(who.is_some(), |ui| {
+            ui.menu_button(format!("{}  >", crate::i18n::tr("Search websites for this person")), |ui| {
+                if let Some(p) = &who {
+                    ui.label(RichText::new(crate::i18n::trf("{} — opens in your web browser", &["", " — opens in your web browser"], &[(display_name(p)).to_string()])).small().weak());
+                    for (site, url) in tools::search_links(p) {
+                        if ui.button(crate::i18n::trv(site)).clicked() {
+                            ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+                            if let Some(i) = self.sel {
+                                *act = Some(Action::Searched(site, i));
+                            }
+                            ui.close_menu();
+                        }
+                    }
+                }
+            });
+        });
+    }
+
+    /// Reports: printed lists, books, charts and forms.
+    fn tools_reports(&mut self, ui: &mut egui::Ui, act: &mut Option<Action>) {
+        // privacy and paper are chosen in the Print window (File > Print), with everything
+        // else about printing
+        if ui.button(crate::i18n::tr("Report designer (make your own)...")).clicked() {
+            self.x.designer_open = true;
+            ui.close_menu();
+        }
+        ui.menu_button(format!("{}  >", crate::i18n::tr("Forms (blank, to fill in by hand)")), |ui| {
+            if ui.button(crate::i18n::tr("Family group sheet")).clicked() {
+                self.open_print(forms::blank_family_group());
+                ui.close_menu();
+            }
+            if ui.button(crate::i18n::tr("Pedigree chart, 4 generations")).clicked() {
+                self.open_print(forms::blank_pedigree(4));
+                ui.close_menu();
+            }
+            if ui.button(crate::i18n::tr("Pedigree chart, 5 generations")).clicked() {
+                self.open_print(forms::blank_pedigree(5));
+                ui.close_menu();
+            }
+            ui.separator();
+            if ui.button(crate::i18n::tr("Family group sheet with LDS ordinances")).clicked() {
+                self.open_print(forms::blank_family_group_lds());
+                ui.close_menu();
+            }
+            if ui.button(crate::i18n::tr("Pedigree chart with LDS ordinances, 4 generations")).clicked() {
+                self.open_print(forms::blank_pedigree_lds(4));
+                ui.close_menu();
+            }
+            if ui.button(crate::i18n::tr("Pedigree chart with LDS ordinances, 5 generations")).clicked() {
+                self.open_print(forms::blank_pedigree_lds(5));
+                ui.close_menu();
+            }
+            ui.separator();
+            if ui.button(crate::i18n::tr("Census forms...")).on_hover_text(crate::i18n::tr("United States 1790-1950, Canada 1851-1931, United Kingdom 1841-1921")).clicked() {
+                self.x.census.open = true;
+                ui.close_menu();
+            }
+        });
+        ui.menu_button(format!("{}  >", crate::i18n::tr("Lists")), |ui| {
+            for (i, (l, tip)) in lists::LISTS.iter().enumerate() {
+                if ui.button(crate::i18n::trv(*l)).on_hover_text(crate::i18n::trv(*tip)).clicked() {
+                    let html = self.list_html(i);
+                    self.open_print(html);
+                    ui.close_menu();
+                }
+            }
+        });
+        ui.separator();
+        let has = self.sel.is_some();
+        for (label, k) in [
+            ("Ancestor list...", Action::ReportAncestors),
+            ("Descendant list...", Action::ReportDescendants),
+            ("Descendant chart...", Action::PrintDescendants),
+            ("Birthdays and anniversaries...", Action::ReportBirthdays),
+            ("Family book...", Action::ReportBook),
+            ("Ancestor book (with index)...", Action::ReportAncestorBook),
+            ("Descendant book (with index)...", Action::ReportDescendantBook),
+            ("Source list (bibliography)...", Action::ReportSources),
+        ] {
+            if ui.add_enabled(has, egui::Button::new(crate::i18n::trv(label))).clicked() {
+                *act = Some(k);
+                ui.close_menu();
+            }
+        }
+    }
+
+    /// Calculators and checks: dates, gravestones, Soundex, statistics, places, the data checker
+    /// and duplicates.
+    fn tools_calc(&mut self, ui: &mut egui::Ui, _act: &mut Option<Action>) {
+        if ui.button(crate::i18n::tr("Date calculator...")).on_hover_text(crate::i18n::tr("Age on a date, birth year from an age, days between dates, day of the week")).clicked() {
+            self.x.calc_open = true;
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Tombstone calculator...")).on_hover_text(crate::i18n::tr("Work out a birth date from the death date and the age on a gravestone")).clicked() {
+            self.open_tombstone(self.sel);
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Soundex...")).on_hover_text(crate::i18n::tr("The sound-alike code of a surname, and the surnames in this tree that share it")).clicked() {
+            self.x.soundex_open = true;
+            if self.x.soundex_q.is_empty() {
+                if let Some(p) = self.sel.and_then(|i| self.db.people.get(&i)) {
+                    self.x.soundex_q = p.surname.clone();
+                }
+            }
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Family statistics...")).clicked() {
+            self.x.stats_open = true;
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Places...")).clicked() {
+            self.x.places_open = true;
+            ui.close_menu();
+        }
+        ui.separator();
+        if ui.add(menu_item(crate::i18n::tr("Data checker..."), "F7")).clicked() {
+            self.check_open = true;
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Find duplicates...")).clicked() {
+            self.dups = self.db.duplicate_pairs().into_iter().filter(|x| !self.dup_ignore.contains(&(x.0, x.1))).collect();
+            self.dup_open = true;
+            ui.close_menu();
+        }
+    }
+
+    /// The tree and its backups: the home person, numbering, media folders, history, saved
+    /// versions, backups and where the tree is kept.
+    fn tools_tree(&mut self, ui: &mut egui::Ui, _act: &mut Option<Action>) {
+        if ui.button(crate::i18n::tr("Home person...")).on_hover_text(crate::i18n::tr("Choose who the Home button and Home key go back to")).clicked() {
+            self.home_pick = Some(String::new());
+            ui.close_menu();
+        }
+        if ui.add_enabled(!self.db.people.is_empty(), egui::Button::new(crate::i18n::tr("Renumber people..."))).on_hover_text(crate::i18n::tr("Give everyone new ID numbers 1, 2, 3..., starting with the home person")).clicked() {
+            self.x.renum_open = true;
+            self.x.renum_preview = None;
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Sort media into person folders...")).on_hover_text(crate::i18n::tr("Put each person's photos, documents and recordings in a folder named after them, inside the media folder")).clicked() {
+            self.x.folders_open = true;
+            self.x.folders_plan = None;
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("History of changes...")).clicked() {
+            self.x.history_open = true;
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Saved versions (daily copies)...")).clicked() {
+            self.x.ver_open = true;
+            ui.close_menu();
+        }
+        if ui.add_enabled(backup_path().exists(), egui::Button::new(crate::i18n::tr("Restore previous tree"))).clicked() {
+            self.request_wipe(Wipe::Restore);
+            ui.close_menu();
+        }
+        ui.separator();
+        if ui.button(crate::i18n::tr("Back up now (data and photos)")).clicked() {
+            self.backup_now(true);
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Backup settings...")).clicked() {
+            self.x.backup_open = true;
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Check backups...")).clicked() {
+            self.run_verify();
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Restore from a dated backup...")).clicked() {
+            self.restore_from_file();
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Restore missing photos and recordings")).clicked() {
+            self.spawn_media_job(true);
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Open backups folder")).clicked() {
+            open_folder(&data_dir().join("backups").join("x"));
+            ui.close_menu();
+        }
+        if !is_portable() && self.settings.current_tree.is_empty() && ui.button(crate::i18n::tr("Move my data folder...")).on_hover_text(crate::i18n::tr("Keep your tree somewhere other than Documents")).clicked() {
+            self.move_data = true;
+            ui.close_menu();
+        }
+        ui.separator();
+        if is_portable() {
+            ui.add_enabled(false, egui::Button::new(crate::i18n::tr("Portable mode is on")));
+        } else if ui.button(crate::i18n::tr("Make portable (keep data next to the app)")).clicked() {
+            self.make_portable();
+            ui.close_menu();
+        }
+    }
+}

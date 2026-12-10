@@ -302,6 +302,9 @@ pub(crate) struct Extra {
     /// The Home tab's "tree at a glance" and "things to check" counts, worked out again only
     /// when the tree changes.
     pub(crate) glance: Option<((usize, usize), crate::homepage::Glance)>,
+    /// The Tools window (Research, Reports, Tools) and its page.
+    pub(crate) tools_open: bool,
+    pub(crate) tools_page: usize,
     pub(crate) map_surname: String,
     pub(crate) journal_open: bool,
     pub(crate) journal_new: Option<Journal>,
