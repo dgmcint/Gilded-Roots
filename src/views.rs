@@ -64,6 +64,11 @@ impl App {
     /// and Siblings, each opening and closing with a click (both open at first) and staying as
     /// they are from person to person.
     pub(crate) fn family_panel(&self, ui: &mut egui::Ui, card: Rect, w: f32, id: u32, label_sc: String, label_sib: String, act: &mut Option<Action>) {
+        // either part can be turned off in the floating toolbar's options
+        let (show_sc, show_sib) = (self.settings.ped_family, self.settings.ped_siblings);
+        if !show_sc && !show_sib {
+            return;
+        }
         let r = Rect::from_min_size(pos2(card.min.x, card.max.y + 2.0), vec2(w, 4000.0));
         ui.allocate_new_ui(egui::UiBuilder::new().max_rect(r), |ui| {
             egui::Frame::popup(ui.style()).rounding(egui::Rounding { nw: 2.0, ne: 2.0, sw: 8.0, se: 8.0 }).inner_margin(8.0).show(ui, |ui| {
@@ -82,14 +87,18 @@ impl App {
                 let mut all = ui.ctx().data(|d| d.get_temp::<bool>(all_id)).unwrap_or(false);
                 let (h_sc, h_sib) = if all { (f32::INFINITY, f32::INFINITY) } else { (190.0, 150.0) };
                 let mut long = false;
-                egui::CollapsingHeader::new(RichText::new(label_sc).strong()).id_salt("ped_sc").default_open(true).show(ui, |ui| {
-                    let o = egui::ScrollArea::vertical().id_salt("ped_sc_list").max_height(h_sc).show(ui, |ui| ui.with_layout(egui::Layout::top_down_justified(egui::Align::LEFT), |ui| self.spouse_children_menu(ui, id, act)));
-                    long |= o.content_size.y > 190.0;
-                });
-                egui::CollapsingHeader::new(RichText::new(label_sib).strong()).id_salt("ped_sib").default_open(true).show(ui, |ui| {
-                    let o = egui::ScrollArea::vertical().id_salt("ped_sib_list").max_height(h_sib).show(ui, |ui| ui.with_layout(egui::Layout::top_down_justified(egui::Align::LEFT), |ui| self.siblings_menu(ui, id, act)));
-                    long |= o.content_size.y > 150.0;
-                });
+                if show_sc {
+                    egui::CollapsingHeader::new(RichText::new(label_sc).strong()).id_salt("ped_sc").default_open(true).show(ui, |ui| {
+                        let o = egui::ScrollArea::vertical().id_salt("ped_sc_list").max_height(h_sc).show(ui, |ui| ui.with_layout(egui::Layout::top_down_justified(egui::Align::LEFT), |ui| self.spouse_children_menu(ui, id, act)));
+                        long |= o.content_size.y > 190.0;
+                    });
+                }
+                if show_sib {
+                    egui::CollapsingHeader::new(RichText::new(label_sib).strong()).id_salt("ped_sib").default_open(true).show(ui, |ui| {
+                        let o = egui::ScrollArea::vertical().id_salt("ped_sib_list").max_height(h_sib).show(ui, |ui| ui.with_layout(egui::Layout::top_down_justified(egui::Align::LEFT), |ui| self.siblings_menu(ui, id, act)));
+                        long |= o.content_size.y > 150.0;
+                    });
+                }
                 if long || all {
                     if ui.link(RichText::new(if all { crate::i18n::tr("Show fewer") } else { crate::i18n::tr("Show all") }).small()).clicked() {
                         all = !all;
@@ -112,7 +121,9 @@ impl App {
         use crate::toolbar::{paint_icon, Icon};
         let z = self.settings.zoom;
         let tr = crate::i18n::tr;
-        let items: [(Option<Icon>, bool, String); 8] = [
+        let opts_id = egui::Id::new("float_bar_options");
+        let opts_open = ui.memory(|m| m.is_popup_open(opts_id));
+        let items: [(Option<Icon>, bool, String); 10] = [
             (Some(Icon::Centre), false, tr("Put the chart back in its place").to_string()),
             (Some(Icon::Home), false, tr("Go to the home person").to_string()),
             (None, false, String::new()),
@@ -121,6 +132,8 @@ impl App {
             (Some(Icon::Fit), false, tr("Fit the whole chart in the window").to_string()),
             (None, false, String::new()),
             (Some(Icon::Print), false, tr("Print this chart, or save it as a PDF").to_string()),
+            (None, false, String::new()),
+            (Some(Icon::Options), opts_open, tr("What the chart shows, light or dark, full screen").to_string()),
         ];
         let size = 34.0;
         let h: f32 = items.iter().map(|(i, _, _)| if i.is_some() { size } else { 9.0 }).sum::<f32>() + 12.0;
@@ -154,6 +167,10 @@ impl App {
                     Icon::Fit => Some(Action::Fit),
                     Icon::Home => Some(Action::GoHome),
                     Icon::Print => Some(Action::PrintWindow),
+                    Icon::Options => {
+                        ui.memory_mut(|m| m.toggle_popup(opts_id));
+                        None
+                    }
                     Icon::Centre => {
                         let id = egui::Id::new("recentre");
                         ui.ctx().data_mut(|d| {
@@ -165,7 +182,122 @@ impl App {
                     _ => None,
                 };
             }
+            if *icon == Icon::Options {
+                let mut a = None;
+                egui::popup::popup_above_or_below_widget(ui, opts_id, &resp, egui::AboveOrBelow::Below, egui::PopupCloseBehavior::CloseOnClickOutside, |ui| {
+                    ui.set_min_width(260.0);
+                    self.chart_options(ui, &mut a);
+                });
+                if a.is_some() {
+                    *act = a;
+                }
+            }
             y += size;
+        }
+    }
+
+    /// A person's sets of parents (birth, adoptive, step...), the one the charts show picked;
+    /// choosing another shows that one instead.
+    pub(crate) fn which_parents(&self, ui: &mut egui::Ui, id: u32, act: &mut Option<Action>) {
+        let shown = self.db.famc(id);
+        for f in self.db.parent_families(id) {
+            let Some(fm) = self.db.fams.get(&f) else { continue };
+            let bio = rel_is_bio(&fm.rel_to(id, true)) && rel_is_bio(&fm.rel_to(id, false));
+            let names: Vec<String> = [fm.h, fm.w].into_iter().flatten().filter(|x| self.db.people.contains_key(x)).map(|x| self.db.label(x)).collect();
+            let who = if names.is_empty() { crate::i18n::tr("(no names)").to_string() } else { names.join(" & ") };
+            let label = format!("{}: {}", if bio { crate::i18n::tr("Birth parents") } else { crate::i18n::tr("Other parents") }, who);
+            if ui.selectable_label(shown == Some(f), label).clicked() {
+                *act = Some(Action::ShowParentsFor(id, f));
+                ui.close_menu();
+                ui.memory_mut(|m| m.close_popup());
+            }
+        }
+    }
+
+    /// The small marks on a pedigree card, sitting on its top edge: two rings when the person
+    /// married more than once, a fork when they have other parents (adoptive, step...). Pointing
+    /// at one says what it means; clicking the fork chooses which parents the chart shows.
+    pub(crate) fn card_marks(&self, ui: &mut egui::Ui, painter: &egui::Painter, rect: Rect, id: u32, ix: &crate::model::Idx, act: &mut Option<Action>) {
+        if !self.settings.ped_marks {
+            return;
+        }
+        let n_par = self.db.parent_families_ix(ix, id).len();
+        let n_sp = self.db.fams_of_ix(ix, id).len();
+        if n_par < 2 && n_sp < 2 {
+            return;
+        }
+        let v = ui.visuals().clone();
+        let (fill, ink) = (v.widgets.inactive.bg_fill, v.text_color());
+        let edge = v.widgets.noninteractive.bg_stroke;
+        let mut x = rect.min.x + 12.0;
+        for (k, on) in [(0u8, n_sp >= 2), (1, n_par >= 2)] {
+            if !on {
+                continue;
+            }
+            let pill = Rect::from_min_size(pos2(x, rect.min.y - 8.0), vec2(28.0, 16.0));
+            x += 32.0;
+            let r = ui.interact(pill, egui::Id::new(("card_mark", id, k)), Sense::click());
+            painter.rect(pill, 8.0, if r.hovered() { v.widgets.hovered.weak_bg_fill } else { fill }, edge);
+            let c = pill.center();
+            let st = Stroke::new(1.5_f32, ink);
+            if k == 0 {
+                painter.circle_stroke(c - vec2(3.2, 0.0), 4.4, st);
+                painter.circle_stroke(c + vec2(3.2, 0.0), 4.4, st);
+                r.on_hover_text(crate::i18n::trf("Married more than once ({} marriages)", &["Married more than once (", " marriages)"], &[n_sp.to_string()]));
+            } else {
+                painter.add(egui::Shape::line(vec![c + vec2(-8.0, 0.0), c + vec2(-1.5, 0.0), c + vec2(6.5, -4.5)], st));
+                painter.line_segment([c + vec2(-1.5, 0.0), c + vec2(6.5, 4.5)], st);
+                let pid = egui::Id::new(("card_mark_pop", id));
+                let r = r.on_hover_text(crate::i18n::tr("Has other parents (adoptive, step...). Click to choose which the chart shows"));
+                if r.clicked() {
+                    ui.memory_mut(|m| m.toggle_popup(pid));
+                }
+                egui::popup_below_widget(ui, pid, &r, egui::PopupCloseBehavior::CloseOnClickOutside, |ui| {
+                    ui.set_min_width(260.0);
+                    self.which_parents(ui, id, act);
+                });
+            }
+        }
+    }
+
+    /// The floating toolbar's options: what the pedigree shows under the main person and on its
+    /// cards, light or dark, full screen with only the chart, the tree at a glance and Settings.
+    fn chart_options(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
+        let tr = crate::i18n::tr;
+        let s = &self.settings;
+        ui.label(RichText::new(tr("Show on the pedigree")).strong());
+        for (k, on, label, tip) in [
+            (0u8, s.ped_family, tr("Spouses and children"), tr("Under the main person: their marriages and children")),
+            (1, s.ped_siblings, tr("Brothers and sisters"), tr("Under the main person: their brothers and sisters")),
+            (2, s.ped_marks, tr("Other parents and marriages"), tr("A small mark on a card when the person has adoptive or other parents, or more than one marriage")),
+        ] {
+            let mut v = on;
+            if ui.checkbox(&mut v, label).on_hover_text(tip).changed() {
+                *act = Some(Action::ChartShow(k, v));
+            }
+        }
+        ui.separator();
+        ui.horizontal(|ui| {
+            if ui.selectable_label(!s.dark, tr("Light")).clicked() {
+                *act = Some(Action::Dark(false));
+            }
+            if ui.selectable_label(s.dark, tr("Dark")).clicked() {
+                *act = Some(Action::Dark(true));
+            }
+        });
+        let fs = self.x.chart_only;
+        if ui.selectable_label(fs, if fs { tr("Leave full screen (Esc)") } else { tr("Full screen, just the chart") }).on_hover_text(tr("Fills the screen and hides the toolbars, so the chart has all the room")).clicked() {
+            *act = Some(Action::ChartOnly(!fs));
+            ui.memory_mut(|m| m.close_popup());
+        }
+        ui.separator();
+        if ui.button(tr("Your tree at a glance (Home tab)")).clicked() {
+            *act = Some(Action::HomeTab);
+            ui.memory_mut(|m| m.close_popup());
+        }
+        if ui.button(tr("Chart settings...")).clicked() {
+            *act = Some(Action::OpenSettings(5));
+            ui.memory_mut(|m| m.close_popup());
         }
     }
 }
@@ -518,19 +650,7 @@ impl App {
         });
         let sets = self.db.parent_families(id);
         if sets.len() > 1 {
-            ui.menu_button(crate::i18n::tr("Show which parents"), |ui| {
-                let shown = self.db.famc(id);
-                for f in &sets {
-                    let fm = &self.db.fams[f];
-                    let bio = rel_is_bio(&fm.rel_to(id, true)) && rel_is_bio(&fm.rel_to(id, false));
-                    let names: Vec<String> = [fm.h, fm.w].into_iter().flatten().filter(|x| self.db.people.contains_key(x)).map(|x| self.db.label(x)).collect();
-                    let label = format!("{}{}: {}", if shown == Some(*f) { "* " } else { "" }, if bio { "Biological" } else { "Other" }, if names.is_empty() { "(no names)".to_string() } else { names.join(" & ") });
-                    if ui.selectable_label(shown == Some(*f), label).clicked() {
-                        *act = Some(Action::ShowParentsFor(id, *f));
-                        ui.close_menu();
-                    }
-                }
-            });
+            ui.menu_button(crate::i18n::tr("Show which parents"), |ui| self.which_parents(ui, id, act));
         }
         ui.separator();
         if ui.button(crate::i18n::tr("Centre chart on this person")).clicked() {
@@ -840,6 +960,9 @@ impl App {
                             }
                             if is_sel {
                                 painter.rect_stroke(rect.expand(2.5), 10.0_f32, Stroke::new(2.5_f32, ink_c));
+                            }
+                            if !compact {
+                                self.card_marks(ui, &painter, rect, id, &ix, act);
                             }
                             let l = life(p);
                             let mut txt = if l.is_empty() || compact { styled_name(p) } else { format!("{}  {}", styled_name(p), l) };

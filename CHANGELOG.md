@@ -15,6 +15,9 @@ Major work so far, in the order it was done.
   their room.
 - **A picture behind the charts** (Settings > Charts): a family home, a landscape or an old document, faded softly
   behind every chart on the Trees tab, as faint or strong as you like.
+- **Options on the floating toolbar**: turn the spouses and children, and the brothers and sisters, under the main
+  person on or off; small marks on cards for **more than one marriage** and **other parents** (click to choose which
+  parents the chart shows); light or dark; and **full screen with just the chart** (Esc to come back).
 - **One Tools window instead of three menus.** Tools on the menu bar opens a window with four pages, Research,
   Reports, Calculators and checks, and Tree and backups, that can stay open while you work. The Research and Reports
   menus are gone; everything in them is on those pages.

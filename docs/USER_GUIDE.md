@@ -88,7 +88,7 @@ practice mode. Try anything: nothing is saved, and your own tree is not touched.
 6. **The chart or page itself.** Click a person to highlight them; double-click to open their page. Drag an empty
    part of a chart, or scroll, to move it.
 7. **Status bar:** what just happened, and whether your changes are saved.
-8. **Floating toolbar** beside the charts: Centre, Bigger, Smaller and Fit.
+8. **Floating toolbar** beside the charts: Centre, home person, Bigger, Smaller, Fit, Print and the chart options.
 
 Hover over any button to see what it does and its keyboard shortcut.
 
@@ -285,6 +285,16 @@ choose another person or change the zoom.
 **The floating toolbar** down the left of the charts has **Centre** (puts the chart back in its place), the **home
 person**, **Bigger**, **Smaller**, **Fit** and **Print** (this chart, or save it as a PDF). It is where the zoom lives: turn it off in **View** or **Settings → Toolbars**, and the zoom
 moves to the tab toolbar (or, with that hidden too, to the row above the chart).
+
+The **options** button at the bottom of the floating toolbar (three little sliders) opens a short list:
+- **Show on the pedigree:** **Spouses and children** and **Brothers and sisters** (the panel under the main person),
+  and **Other parents and marriages**: a small mark on the top edge of a card. Two rings mean the person married more
+  than once; a fork means they have other parents too (adoptive, step...). Point at a mark to see what it means, and
+  click the fork to choose which parents the chart shows.
+- **Light** or **Dark**.
+- **Full screen, just the chart:** fills the screen and hides the main toolbar, so the chart has the room. Press
+  **Esc**, or choose **Leave full screen** in the same list, to bring everything back.
+- **Your tree at a glance** (the Home tab) and **Chart settings...**.
 
 Fastened under the main person's card is a panel with **Spouse & children** and **Siblings**, both open at first.
 Click a heading to close or open it; it stays as it is, also as you move from person to person. Pick a name to move

@@ -42,6 +42,7 @@ pub(crate) enum Icon {
     Pin,
     Notepad,
     Centre,
+    Options,
 }
 
 /// Draws an icon in `r` with lines of colour `c`.
@@ -198,6 +199,13 @@ pub(crate) fn paint_icon(p: &egui::Painter, r: Rect, icon: Icon, c: Color32) {
             line(&[(0.25, -0.55), (0.25, 0.35)]);
             arc(0.12, 0.35, 0.13, 0.0, PI);
             line(&[(-0.01, 0.35), (-0.01, -0.2)]);
+        }
+        Icon::Options => {
+            // three sliders, their knobs at different places
+            for (y, k) in [(-0.55f32, 0.35f32), (0.0, -0.35), (0.55, 0.15)] {
+                line(&[(-0.8, y), (0.8, y)]);
+                head(k, y, 0.17);
+            }
         }
         Icon::Centre => {
             head(0.0, 0.0, 0.3);

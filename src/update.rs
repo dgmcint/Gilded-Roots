@@ -101,7 +101,22 @@ impl App {
                 self.end_practice();
             }
         }
-        if self.settings.tb_main {
+        if let Some(on) = self.x.fs_cmd.take() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(on));
+        }
+        if self.x.chart_only {
+            // left some other way (Esc, the green button, F11): the toolbars come back
+            let fs = ctx.input(|i| i.viewport().fullscreen.unwrap_or(false));
+            if fs {
+                self.x.chart_only_seen = true;
+            } else if self.x.chart_only_seen {
+                self.x.chart_only = false;
+            }
+            if ctx.input(|i| i.key_pressed(egui::Key::Escape)) && !self.find_open && !self.x.settings_open {
+                act = Some(Action::ChartOnly(false));
+            }
+        }
+        if self.settings.tb_main && !self.x.chart_only {
             egui::TopBottomPanel::top("main_toolbar").show(ctx, |ui| {
                 ui.add_space(2.0);
                 self.main_toolbar(ui, &mut act);
@@ -124,7 +139,7 @@ impl App {
             });
         });
 
-        if self.settings.tb_tab && self.has_tab_toolbar() {
+        if self.settings.tb_tab && self.has_tab_toolbar() && !self.x.chart_only {
             egui::TopBottomPanel::top("tab_toolbar").show(ctx, |ui| {
                 ui.add_space(1.0);
                 self.tab_toolbar(ui, &mut act);

@@ -305,6 +305,12 @@ pub(crate) struct Extra {
     /// The Tools window (Research, Reports, Tools) and its page.
     pub(crate) tools_open: bool,
     pub(crate) tools_page: usize,
+    /// Full screen with only the chart (from the floating toolbar's options), and whether the
+    /// window has been seen full screen since, so leaving it some other way ends it too.
+    pub(crate) chart_only: bool,
+    pub(crate) chart_only_seen: bool,
+    /// A full screen change waiting for the frame (where the window can be told).
+    pub(crate) fs_cmd: Option<bool>,
     pub(crate) map_surname: String,
     pub(crate) journal_open: bool,
     pub(crate) journal_new: Option<Journal>,
@@ -447,6 +453,17 @@ pub(crate) enum Action {
     GroupsOpen(u32),
     /// A website was searched for a person: (site, person), for the research journal
     Searched(&'static str, u32),
+    /// A choice in the floating toolbar's options: 0 spouse & children, 1 brothers and sisters,
+    /// 2 the marks for other parents and marriages; and whether it is on.
+    ChartShow(u8, bool),
+    /// Light (false) or dark (true).
+    Dark(bool),
+    /// Full screen with only the chart: the main and tab toolbars are hidden until it is left.
+    ChartOnly(bool),
+    /// Open Settings at this page.
+    OpenSettings(usize),
+    /// Go to the Home tab.
+    HomeTab,
 }
 
 pub(crate) struct App {

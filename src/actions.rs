@@ -57,6 +57,31 @@ impl App {
                 let who = self.db.label(i);
                 self.auto_log(&format!("Searched {} for {}", site, who), site, Some(i), "");
             }
+            Action::ChartShow(k, on) => {
+                match k {
+                    0 => self.settings.ped_family = on,
+                    1 => self.settings.ped_siblings = on,
+                    _ => self.settings.ped_marks = on,
+                }
+                save_settings(&self.settings);
+            }
+            Action::Dark(on) => {
+                self.settings.auto_dark = false;
+                self.settings.set_dark(on);
+                save_settings(&self.settings);
+            }
+            Action::ChartOnly(on) => {
+                self.x.chart_only = on;
+                self.x.chart_only_seen = false;
+                self.x.fs_cmd = Some(on);
+            }
+            Action::OpenSettings(page) => {
+                self.x.settings_page = page;
+                self.x.settings_open = true;
+            }
+            Action::HomeTab => {
+                self.view = View::Home;
+            }
             Action::Bookmark(i) => {
                 if let Some(k) = self.db.bookmarks.iter().position(|x| *x == i) {
                     self.db.bookmarks.remove(k);
