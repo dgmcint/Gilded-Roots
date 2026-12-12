@@ -2,7 +2,7 @@
 
 Major work so far, in the order it was done.
 
-## Next version (not released yet)
+## 1.1.0 (not released yet)
 
 - **New names:** the Individual tab is now **Person**, Pedigree is **Trees** (it holds Pedigree, Descendants, Fan
   chart and Hourglass) and People is **Person list**.
@@ -18,10 +18,17 @@ Major work so far, in the order it was done.
 - **Options on the floating toolbar**: turn the spouses and children, and the brothers and sisters, under the main
   person on or off; small marks on cards for **more than one marriage** and **other parents** (click to choose which
   parents the chart shows); light or dark; and **full screen with just the chart** (Esc to come back).
-- **A tidier Tools menu**: **Research** first (research files, theories and evidence, letters, the to-do list,
-  journal and notepad, sources, historical events and website searches, all in one list), then the calculators and
-  checks, then the tree, with the six backup items together under **Backups**. Tools and Reports can also open as a
-  window that stays open while you work.
+- **A tidier Tools menu**: **Research** as a list at the top (research files, theories and evidence, letters, the
+  to-do list, journal and notepad, sources, historical events and website searches), then the calculators and
+  checks, then the tree, with the six backup items together under **Backups**. Reports keeps its own menu. Both can
+  also open as a window that stays open while you work.
+- **Father's line, Mother's line and First ancestor** on the Trees tab. The lines show one generation per row, each
+  ancestor beside their partner, labelled Father, Father's father and so on. First ancestor starts from the furthest
+  back on the father's (or mother's) line and comes down to this person, with brothers and sisters at each step.
+- **Choose the tree** from the floating toolbar (its new top button) or **View > Tree**: pedigree across or upright,
+  fan chart, hourglass, descendants, first ancestor, father's or mother's line.
+- **A title for each tree** (File > Tree title): "McIntosh Family Tree" shows in the window's title bar
+  (Gilded Roots - McIntosh Family Tree) and on the Home tab.
 - **The Print window has the paper** (US Letter or A4) beside Keep living people private; File > Print opens it.
 - **The Home tab** adds "Your tree at a glance" (people, families, places, sources, photos, generations back) and
   "Things to check" (what the data checker finds, people with no source yet).

@@ -207,16 +207,15 @@ to choose and **Enter** to go; **Esc** closes it. With nothing typed it shows yo
 command. A number on its own finds that ID first.
 
 ## The Reports and Tools menus
-- **Tools → Research:** **Research files**, **Theories and evidence** and **Letters and correspondence** (the three parts of
-  the Research tab), the **research to-do list** (F8), the **research journal** and the **research notepad** (F10),
-  **Sources and repositories**, **Historical events**, and **Search websites for this person**.
 - **Reports:** the report designer, blank forms, lists, ancestor and descendant lists and books, the family book,
   birthdays and anniversaries, and the source list. To print what is on screen, use **File → Print...**.
-- **Tools:** after Research, the calculators and checks (the date and tombstone calculators, Soundex, family statistics,
-  places, the data checker (F7) and finding duplicates), then the tree and backups (the home person, renumbering,
-  sorting media, the history of changes, saved versions, a **Backups** list (back up now, settings, checking and
-  restoring), moving your data folder and making
-  the program portable).
+- **Tools:** first **Research**, a list with **Research files**, **Theories and evidence** and **Letters and
+  correspondence** (the three parts of the Research tab), the **research to-do list** (F8), the **research journal**
+  and the **research notepad** (F10), **Sources and repositories**, **Historical events**, and **Search websites for
+  this person**. Then the calculators and checks (the date and tombstone calculators, Soundex, family statistics,
+  places, the data checker (F7) and finding duplicates), then the tree: the home person, renumbering, sorting media,
+  the history of changes, saved versions, a **Backups** list (back up now, settings, checking and restoring), moving
+  your data folder and making the program portable.
 
 Both menus end with **Open in a window that stays open**: the same things in one window with Research,
 Reports, Calculators and checks, and Tree and backups as pages down the side, like Settings, for when you want them
@@ -244,6 +243,22 @@ open on the Trees tab instead). It shows:
 old document) softly behind every chart on the Trees tab. It fills the backdrop, cut to fit rather than stretched.
 The **Faint ... Strong** slider sets how much it shows; **Remove the picture** takes it away. A copy is kept in the
 **backgrounds** folder beside your tree, so it goes with your backups.
+
+## More trees: lines and the first ancestor
+Besides Pedigree, Descendants, Fan chart and Hourglass, the Trees tab has:
+- **Father's line:** this person, their father, his father and so on, one row for each generation with the furthest
+  back at the top. Each ancestor sits beside the partner they had the next one down with, and the row says who they
+  are (Father, Father's father, Great-grandfather...).
+- **Mother's line:** the same up through the mothers.
+- **First ancestor:** starts from the furthest-back person on the father's line (or the mother's: choose above the
+  chart) and comes down to this person, with the brothers and sisters at each step. The line itself is outlined.
+
+The top button of the floating toolbar, and **View → Tree**, list every tree, including the pedigree across
+(landscape) or upright (portrait).
+
+## A title for your tree
+**File → Tree title...** gives the tree a name, such as "McIntosh Family Tree". It shows in the window's title bar
+(Gilded Roots - McIntosh Family Tree) and at the top of the Home tab. Each tree keeps its own title.
 
 ## Pedigree styles
 The **Style** list above the pedigree changes how the chart looks; your choice is remembered.

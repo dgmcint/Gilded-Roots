@@ -309,6 +309,10 @@ pub(crate) struct Extra {
     /// window has been seen full screen since, so leaving it some other way ends it too.
     pub(crate) chart_only: bool,
     pub(crate) chart_only_seen: bool,
+    /// The Tree title window and the title being typed; the title last put in the window's bar.
+    pub(crate) title_open: bool,
+    pub(crate) title_edit: String,
+    pub(crate) win_title: String,
     /// A full screen change waiting for the frame (where the window can be told).
     pub(crate) fs_cmd: Option<bool>,
     pub(crate) map_surname: String,
@@ -464,6 +468,10 @@ pub(crate) enum Action {
     OpenSettings(usize),
     /// Go to the Home tab.
     HomeTab,
+    /// The First ancestor tree follows the mother's line (true) or the father's.
+    FirstLine(bool),
+    /// One of the trees, from the floating toolbar or View > Tree (see `TREE_VIEWS`).
+    TreeView(u8),
 }
 
 pub(crate) struct App {

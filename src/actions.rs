@@ -79,6 +79,17 @@ impl App {
                 self.x.settings_page = page;
                 self.x.settings_open = true;
             }
+            Action::FirstLine(m) => {
+                self.settings.first_line_mother = m;
+                save_settings(&self.settings);
+            }
+            Action::TreeView(k) => {
+                self.view = View::Pedigree;
+                let (mode, style) = crate::lines::tree_view_mode(k, self.settings.ped_style);
+                self.settings.ped_mode = mode;
+                self.settings.ped_style = style;
+                save_settings(&self.settings);
+            }
             Action::HomeTab => {
                 self.view = View::Home;
             }
@@ -225,7 +236,7 @@ impl App {
                 save_settings(&self.settings);
             }
             Action::PedMode(m) => {
-                self.settings.ped_mode = m.min(3);
+                self.settings.ped_mode = m.min(6);
                 save_settings(&self.settings);
             }
             Action::PedBand(on) => {

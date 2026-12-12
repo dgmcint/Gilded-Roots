@@ -101,10 +101,13 @@ impl App {
     /// Pedigree, Fan chart or Hourglass: the views of the Trees tab (as on the genealogy websites).
     pub(crate) fn ped_mode_switch(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
         let m = self.settings.ped_mode;
-        // 0 pedigree, 3 descendants, 1 fan chart, 2 hourglass (the numbers kept from before)
-        for (k, l) in [(0u8, crate::i18n::tr("Pedigree")), (3, crate::i18n::tr("Descendants")), (1, crate::i18n::tr("Fan chart")), (2, crate::i18n::tr("Hourglass"))] {
+        // 0 pedigree, 3 descendants, 1 fan chart, 2 hourglass, 6 first ancestor, 4 and 5 the
+        // father's and mother's lines (the numbers kept from before)
+        for (k, l) in [(0u8, crate::i18n::tr("Pedigree")), (3, crate::i18n::tr("Descendants")), (1, crate::i18n::tr("Fan chart")), (2, crate::i18n::tr("Hourglass")), (6, crate::i18n::tr("First ancestor")), (4, crate::i18n::tr("Father's line")), (5, crate::i18n::tr("Mother's line"))] {
             let r = ui.selectable_label(m == k, RichText::new(l).size(15.0).strong());
-            crate::tour::mark(["ped:Pedigree", "ped:Fan", "ped:Hourglass", "ped:Descendants"][k as usize], r.rect);
+            if let Some(t) = ["ped:Pedigree", "ped:Fan", "ped:Hourglass", "ped:Descendants"].get(k as usize) {
+                crate::tour::mark(t, r.rect);
+            }
             if r.clicked() && m != k {
                 *act = Some(Action::PedMode(k));
             }

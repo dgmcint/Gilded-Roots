@@ -105,6 +105,42 @@ pub(crate) fn desc_layout(db: &Db, ix: &Idx, id: u32, depth: usize, max: usize, 
     y
 }
 
+/// As `desc_layout`, but only the people in `only` have their children laid out: a line of
+/// descent from one ancestor, with the brothers and sisters at each step.
+pub(crate) fn desc_layout_only(db: &Db, ix: &Idx, id: u32, depth: usize, max: usize, parent: Option<usize>, nodes: &mut Vec<(u32, usize, f32, Option<usize>)>, leaf: &mut f32, seen: &mut HashSet<u32>, only: &HashSet<u32>) -> f32 {
+    let idx = nodes.len();
+    nodes.push((id, depth, 0.0, parent));
+    let mut kids: Vec<u32> = Vec::new();
+    if depth + 1 < max && only.contains(&id) {
+        for f in db.fams_of_ix(ix, id) {
+            for k in &db.fams[&f].kids {
+                if db.people.contains_key(k) && !seen.contains(k) && !kids.contains(k) {
+                    kids.push(*k);
+                }
+            }
+        }
+    }
+    let y = if kids.is_empty() {
+        let y = *leaf;
+        *leaf += 1.0;
+        y
+    } else {
+        seen.extend(kids.iter().cloned());
+        let mut first = 0.0f32;
+        let mut last = 0.0f32;
+        for (n, k) in kids.iter().enumerate() {
+            let ky = desc_layout_only(db, ix, *k, depth + 1, max, Some(idx), nodes, leaf, seen, only);
+            if n == 0 {
+                first = ky;
+            }
+            last = ky;
+        }
+        (first + last) / 2.0
+    };
+    nodes[idx].2 = y;
+    y
+}
+
 pub(crate) fn desc_ul(db: &Db, id: u32, depth: usize, max: usize, seen: &mut Vec<u32>, out: &mut String) {
     let p = &db.people[&id];
     let mut spouse = String::new();

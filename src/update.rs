@@ -101,6 +101,58 @@ impl App {
                 self.end_practice();
             }
         }
+        // the window's title bar: Gilded Roots, and the tree's title when it has one
+        {
+            let t = if !self.db.title.trim().is_empty() {
+                format!("Gilded Roots - {}", self.db.title.trim())
+            } else if !self.settings.current_tree.is_empty() {
+                format!("Gilded Roots - {}", self.settings.current_tree)
+            } else {
+                "Gilded Roots".to_string()
+            };
+            if t != self.x.win_title {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Title(t.clone()));
+                self.x.win_title = t;
+            }
+        }
+        if self.x.title_open {
+            let mut open = true;
+            let mut done = false;
+            crate::look::window(crate::look::wtitle(crate::i18n::tr("Tree title"))).id(egui::Id::new("tree_title_win")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
+                ui.label(crate::i18n::tr("A name for this tree, shown in the window's title bar and on the Home tab."));
+                let r = ui.add(egui::TextEdit::singleline(&mut self.x.title_edit).hint_text(crate::i18n::tr("e.g. McIntosh Family Tree")).desired_width(320.0));
+                // the typing goes straight into the box when the window opens
+                let fid = egui::Id::new("tree_title_focused");
+                if !ui.ctx().data(|d| d.get_temp::<bool>(fid).unwrap_or(false)) {
+                    r.request_focus();
+                    ui.ctx().data_mut(|d| d.insert_temp(fid, true));
+                }
+                let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    if ui.button(crate::i18n::tr("Save")).clicked() || enter {
+                        done = true;
+                    }
+                    if ui.button(crate::i18n::tr("Cancel")).clicked() {
+                        self.x.title_open = false;
+                    }
+                });
+            });
+            if done || !open || !self.x.title_open {
+                ctx.data_mut(|d| d.remove::<bool>(egui::Id::new("tree_title_focused")));
+            }
+            if done {
+                let t = self.x.title_edit.trim().to_string();
+                if t != self.db.title {
+                    self.db.title = t;
+                    self.dirty = true;
+                }
+                self.x.title_open = false;
+            }
+            if !open {
+                self.x.title_open = false;
+            }
+        }
         if let Some(on) = self.x.fs_cmd.take() {
             ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(on));
         }
@@ -212,13 +264,14 @@ impl App {
                     self.settings.tl_mode = 1;
                 } else {
                     self.view = View::Pedigree;
-                    if matches!(self.settings.ped_mode, 0 | 3) {
+                    if !matches!(self.settings.ped_mode, 1 | 2) {
                         self.settings.ped_mode = 1;
                     }
                 }
             }
             match self.view {
-                View::Pedigree if self.settings.ped_mode == 3 => self.descendants(ui, &mut act),
+                View::Pedigree if matches!(self.settings.ped_mode, 3 | 6) => self.descendants(ui, &mut act),
+                View::Pedigree if matches!(self.settings.ped_mode, 4 | 5) => self.line_chart(ui, &mut act),
                 View::Pedigree if self.settings.ped_mode != 0 => self.charts_view(ui, &mut act),
                 View::Pedigree => self.pedigree(ui, &mut act),
                 View::Family => self.family_view(ui, &mut act),

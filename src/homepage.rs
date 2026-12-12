@@ -112,7 +112,7 @@ impl App {
         };
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             ui.add_space(6.0);
-            let name = if self.settings.current_tree.is_empty() { tr("My family tree").to_string() } else { self.settings.current_tree.clone() };
+            let name = if !self.db.title.trim().is_empty() { self.db.title.trim().to_string() } else if self.settings.current_tree.is_empty() { tr("My family tree").to_string() } else { self.settings.current_tree.clone() };
             ui.horizontal(|ui| {
                 ui.heading(RichText::new(name).size(24.0));
                 ui.add_space(12.0);

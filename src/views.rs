@@ -123,7 +123,10 @@ impl App {
         let tr = crate::i18n::tr;
         let opts_id = egui::Id::new("float_bar_options");
         let opts_open = ui.memory(|m| m.is_popup_open(opts_id));
-        let items: [(Option<Icon>, bool, String); 10] = [
+        let trees_id = egui::Id::new("float_bar_trees");
+        let trees_open = ui.memory(|m| m.is_popup_open(trees_id));
+        let items: [(Option<Icon>, bool, String); 11] = [
+            (Some(Icon::Tree), trees_open, tr("Choose the tree: pedigree, fan chart, hourglass, descendants, first ancestor, father's or mother's line").to_string()),
             (Some(Icon::Centre), false, tr("Put the chart back in its place").to_string()),
             (Some(Icon::Home), false, tr("Go to the home person").to_string()),
             (None, false, String::new()),
@@ -171,6 +174,10 @@ impl App {
                         ui.memory_mut(|m| m.toggle_popup(opts_id));
                         None
                     }
+                    Icon::Tree => {
+                        ui.memory_mut(|m| m.toggle_popup(trees_id));
+                        None
+                    }
                     Icon::Centre => {
                         let id = egui::Id::new("recentre");
                         ui.ctx().data_mut(|d| {
@@ -181,6 +188,16 @@ impl App {
                     }
                     _ => None,
                 };
+            }
+            if *icon == Icon::Tree {
+                let mut a = None;
+                egui::popup::popup_above_or_below_widget(ui, trees_id, &resp, egui::AboveOrBelow::Below, egui::PopupCloseBehavior::CloseOnClickOutside, |ui| {
+                    ui.set_min_width(240.0);
+                    self.tree_view_list(ui, &mut a);
+                });
+                if a.is_some() {
+                    *act = a;
+                }
             }
             if *icon == Icon::Options {
                 let mut a = None;
@@ -462,25 +479,47 @@ impl App {
     pub(crate) fn descendants(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
         let Some(sel) = self.sel.filter(|s| self.db.people.contains_key(s)) else { return };
         let z = self.settings.zoom;
-        let maxd = self.settings.gens.clamp(3, 8);
+        // First ancestor: the descendants of the furthest-back ancestor on the father's (or
+        // mother's) line, opened only along the line that leads to this person
+        let first = self.settings.ped_mode == 6;
+        let line = if first { self.direct_line(sel, self.settings.first_line_mother) } else { vec![sel] };
+        let root = *line.last().unwrap_or(&sel);
+        let maxd = if first { (line.len() + 1).min(40) } else { self.settings.gens.clamp(3, 8) };
         self.nav_bar(ui, act);
         ui.horizontal_wrapped(|ui| {
             self.ped_mode_switch(ui, act);
-            ui.label(crate::i18n::tr("Generations:"));
-            if ui.add_enabled(maxd > 3, egui::Button::new("-")).clicked() {
-                *act = Some(Action::SetGens(maxd - 1));
-            }
-            ui.label(maxd.to_string());
-            if ui.add_enabled(maxd < 8, egui::Button::new("+")).clicked() {
-                *act = Some(Action::SetGens(maxd + 1));
+            if first {
+                let m = self.settings.first_line_mother;
+                if ui.selectable_label(!m, crate::i18n::tr("Father's line")).clicked() && m {
+                    *act = Some(Action::FirstLine(false));
+                }
+                if ui.selectable_label(m, crate::i18n::tr("Mother's line")).clicked() && !m {
+                    *act = Some(Action::FirstLine(true));
+                }
+                ui.separator();
+                ui.label(crate::i18n::trf("Starting from {}, {} generations back", &["Starting from ", ", ", " generations back"], &[self.db.label(root), (line.len() - 1).to_string()]));
+            } else {
+                ui.label(crate::i18n::tr("Generations:"));
+                if ui.add_enabled(maxd > 3, egui::Button::new("-")).clicked() {
+                    *act = Some(Action::SetGens(maxd - 1));
+                }
+                ui.label(maxd.to_string());
+                if ui.add_enabled(maxd < 8, egui::Button::new("+")).clicked() {
+                    *act = Some(Action::SetGens(maxd + 1));
+                }
             }
             self.row_zoom_and_print(ui, z, act);
         });
         let mut nodes: Vec<(u32, usize, f32, Option<usize>)> = Vec::new();
         let mut leaf = 0.0f32;
-        let mut seen: HashSet<u32> = HashSet::from([sel]);
+        let mut seen: HashSet<u32> = HashSet::from([root]);
         let ix = self.db.index();
-        desc_layout(&self.db, &ix, sel, 0, maxd, None, &mut nodes, &mut leaf, &mut seen);
+        let on_line: HashSet<u32> = line.iter().copied().collect();
+        if first {
+            desc_layout_only(&self.db, &ix, root, 0, maxd, None, &mut nodes, &mut leaf, &mut seen, &on_line);
+        } else {
+            desc_layout(&self.db, &ix, sel, 0, maxd, None, &mut nodes, &mut leaf, &mut seen);
+        }
         let rows = leaf.max(1.0);
         if self.fit_req {
             let av = ui.available_size();
@@ -488,7 +527,9 @@ impl App {
             let zh = (av.y - 20.0) / (rows * 46.0 + 20.0);
             *act = Some(Action::SetZoom(zw.min(zh).clamp(0.25, 1.8)));
         }
-        if nodes.len() == 1 {
+        if first && line.len() == 1 {
+            ui.label(if self.settings.first_line_mother { crate::i18n::tr("No mother recorded yet, so this person is the first on the line.") } else { crate::i18n::tr("No father recorded yet, so this person is the first on the line.") });
+        } else if nodes.len() == 1 {
             ui.label(crate::i18n::tr("No children recorded yet. Open the Person tab and use Add child."));
         }
         let (bw, bh, pitch, gap, top) = (250.0f32 * z, 40.0f32 * z, 46.0f32 * z, 34.0f32 * z, 10.0f32 * z);
@@ -497,7 +538,7 @@ impl App {
         let (line, edge, box_c, hover_c, ink_c, _head_c, accent) = self.chart_colors(ui);
         let dark = ui.visuals().dark_mode;
         self.paint_stage(ui);
-        let view = chart_canvas(ui, ("desc", sel, z.to_bits()), vec2(tw + 12.0, th), |ui| {
+        let view = chart_canvas(ui, ("desc", sel, first, z.to_bits()), vec2(tw + 12.0, th), |ui| {
             let (resp, mut painter) = ui.allocate_painter(vec2(tw + 12.0, th), Sense::hover());
             let o = resp.rect.min + vec2(6.0, 0.0);
             // the chart can be dragged past where it was laid out, so paint anywhere in sight
@@ -533,8 +574,10 @@ impl App {
                 }
                 let r2 = ui.interact(rect, egui::Id::new(("desc", i)), Sense::click());
                 speak_person(&r2, &self.db, n.0);
-                let is_root = i == 0;
+                let is_root = n.0 == sel;
                 let is_hl = self.hl == Some(n.0) && !is_root;
+                // the line down to this person, on the First ancestor tree
+                let on_path = first && !is_root && on_line.contains(&n.0);
                 let fill = if is_root {
                     accent
                 } else if is_hl {
@@ -549,8 +592,8 @@ impl App {
                 if is_root {
                     painter.rect_stroke(rect.expand(2.5), 10.0_f32, Stroke::new(2.5_f32, ink_c));
                 }
-                if is_hl {
-                    painter.rect_stroke(rect, 5.0_f32, Stroke::new(3.0_f32, accent));
+                if is_hl || on_path {
+                    painter.rect_stroke(rect, 5.0_f32, Stroke::new(if on_path && !is_hl { 2.0_f32 } else { 3.0_f32 }, accent));
                 }
                 let (l1, l2) = desc_lines(&self.db, n.0);
                 let clip = painter.with_clip_rect(rect.shrink(2.0));

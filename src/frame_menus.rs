@@ -13,6 +13,11 @@ impl App {
                         self.x.trees_open = true;
                         ui.close_menu();
                     }
+                    if ui.button(crate::i18n::tr("Tree title...")).on_hover_text(crate::i18n::tr("A name for this tree, shown in the window's title bar: Gilded Roots - McIntosh Family Tree")).clicked() {
+                        self.x.title_edit = self.db.title.clone();
+                        self.x.title_open = true;
+                        ui.close_menu();
+                    }
                     if ui.button(crate::i18n::tr("Open Family Tree Archive...")).on_hover_text(crate::i18n::tr("Restore everything from an archive file (tree, photos, documents, stories)")).clicked() {
                         self.open_archive_pick();
                         ui.close_menu();
@@ -119,6 +124,7 @@ impl App {
                         *act = Some(Action::Fit);
                         ui.close_menu();
                     }
+                    ui.menu_button(crate::i18n::tr("Tree"), |ui| self.tree_view_list(ui, act));
                     ui.menu_button(crate::i18n::tr("Go to tab"), |ui| {
                         for (v, l) in [(View::Home, "Home"), (View::Family, "Family"), (View::Pedigree, "Trees"), (View::Person, "Person"), (View::Memories, "Memories"), (View::Table, "Person list"), (View::Map, "Map"), (View::Research, "Research"), (View::Dna, "DNA")] {
                             if ui.selectable_label(self.view == v, crate::i18n::trv(l)).clicked() {
