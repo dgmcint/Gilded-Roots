@@ -319,7 +319,6 @@ impl App {
         self.web_window(ctx);
         self.gedcom_window(ctx);
         self.print_window(ctx, &mut act);
-        self.tools_window(ctx, &mut act);
         self.focus_ring(ctx);
         self.journal_window(ctx, &mut act);
         self.history_events_window(ctx);
@@ -342,6 +341,7 @@ impl App {
         self.import_merge_window(ctx);
         self.letters_window(ctx);
         self.groups_window(ctx, &mut act);
+        self.tools_window(ctx, &mut act);
         self.tools_windows(ctx);
         self.notes_replace_window(ctx, &mut act);
         self.source_windows(ctx, &mut act);

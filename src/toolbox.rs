@@ -1,5 +1,5 @@
-//! The Tools window: Research, Reports and the other tools in one window of their own, with
-//! the pages down the left as in Settings. It can stay open while you work.
+//! What is in the Research, Reports and Tools menus, and the same in a window of its own (the
+//! pages down the left as in Settings) for those who like it to stay open while they work.
 
 use super::*;
 
@@ -61,8 +61,20 @@ impl App {
         }
     }
 
+
+    /// The last entry of the Research, Reports and Tools menus: the same things in a window
+    /// that stays open, at this page.
+    pub(crate) fn tools_window_item(&mut self, ui: &mut egui::Ui, page: usize) {
+        ui.separator();
+        if ui.button(crate::i18n::tr("Open in a window that stays open")).clicked() {
+            self.x.tools_open = true;
+            self.x.tools_page = page;
+            ui.close_menu();
+        }
+    }
+
     /// Research: the Research tab's parts, the to-do list, journal and notepad, sources, history, websites.
-    fn tools_research(&mut self, ui: &mut egui::Ui, act: &mut Option<Action>) {
+    pub(crate) fn tools_research(&mut self, ui: &mut egui::Ui, act: &mut Option<Action>) {
         for (i, l) in [crate::i18n::tr("Research files..."), crate::i18n::tr("Theories and evidence..."), crate::i18n::tr("Letters and correspondence...")].into_iter().enumerate() {
             if ui.button(l).clicked() {
                 self.view = View::Research;
@@ -94,7 +106,7 @@ impl App {
         }
         let who = self.sel.and_then(|i| self.db.people.get(&i)).cloned();
         ui.add_enabled_ui(who.is_some(), |ui| {
-            ui.menu_button(format!("{}  >", crate::i18n::tr("Search websites for this person")), |ui| {
+            ui.menu_button(crate::i18n::tr("Search websites for this person"), |ui| {
                 if let Some(p) = &who {
                     ui.label(RichText::new(crate::i18n::trf("{} — opens in your web browser", &["", " — opens in your web browser"], &[(display_name(p)).to_string()])).small().weak());
                     for (site, url) in tools::search_links(p) {
@@ -112,14 +124,14 @@ impl App {
     }
 
     /// Reports: printed lists, books, charts and forms.
-    fn tools_reports(&mut self, ui: &mut egui::Ui, act: &mut Option<Action>) {
+    pub(crate) fn tools_reports(&mut self, ui: &mut egui::Ui, act: &mut Option<Action>) {
         // privacy and paper are chosen in the Print window (File > Print), with everything
         // else about printing
         if ui.button(crate::i18n::tr("Report designer (make your own)...")).clicked() {
             self.x.designer_open = true;
             ui.close_menu();
         }
-        ui.menu_button(format!("{}  >", crate::i18n::tr("Forms (blank, to fill in by hand)")), |ui| {
+        ui.menu_button(crate::i18n::tr("Forms (blank, to fill in by hand)"), |ui| {
             if ui.button(crate::i18n::tr("Family group sheet")).clicked() {
                 self.open_print(forms::blank_family_group());
                 ui.close_menu();
@@ -151,7 +163,7 @@ impl App {
                 ui.close_menu();
             }
         });
-        ui.menu_button(format!("{}  >", crate::i18n::tr("Lists")), |ui| {
+        ui.menu_button(crate::i18n::tr("Lists"), |ui| {
             for (i, (l, tip)) in lists::LISTS.iter().enumerate() {
                 if ui.button(crate::i18n::trv(*l)).on_hover_text(crate::i18n::trv(*tip)).clicked() {
                     let html = self.list_html(i);
@@ -181,7 +193,7 @@ impl App {
 
     /// Calculators and checks: dates, gravestones, Soundex, statistics, places, the data checker
     /// and duplicates.
-    fn tools_calc(&mut self, ui: &mut egui::Ui, _act: &mut Option<Action>) {
+    pub(crate) fn tools_calc(&mut self, ui: &mut egui::Ui, _act: &mut Option<Action>) {
         if ui.button(crate::i18n::tr("Date calculator...")).on_hover_text(crate::i18n::tr("Age on a date, birth year from an age, days between dates, day of the week")).clicked() {
             self.x.calc_open = true;
             ui.close_menu();
@@ -221,7 +233,7 @@ impl App {
 
     /// The tree and its backups: the home person, numbering, media folders, history, saved
     /// versions, backups and where the tree is kept.
-    fn tools_tree(&mut self, ui: &mut egui::Ui, _act: &mut Option<Action>) {
+    pub(crate) fn tools_tree(&mut self, ui: &mut egui::Ui, _act: &mut Option<Action>) {
         if ui.button(crate::i18n::tr("Home person...")).on_hover_text(crate::i18n::tr("Choose who the Home button and Home key go back to")).clicked() {
             self.home_pick = Some(String::new());
             ui.close_menu();
@@ -249,30 +261,32 @@ impl App {
             ui.close_menu();
         }
         ui.separator();
-        if ui.button(crate::i18n::tr("Back up now (data and photos)")).clicked() {
-            self.backup_now(true);
-            ui.close_menu();
-        }
-        if ui.button(crate::i18n::tr("Backup settings...")).clicked() {
-            self.x.backup_open = true;
-            ui.close_menu();
-        }
-        if ui.button(crate::i18n::tr("Check backups...")).clicked() {
-            self.run_verify();
-            ui.close_menu();
-        }
-        if ui.button(crate::i18n::tr("Restore from a dated backup...")).clicked() {
-            self.restore_from_file();
-            ui.close_menu();
-        }
-        if ui.button(crate::i18n::tr("Restore missing photos and recordings")).clicked() {
-            self.spawn_media_job(true);
-            ui.close_menu();
-        }
-        if ui.button(crate::i18n::tr("Open backups folder")).clicked() {
-            open_folder(&data_dir().join("backups").join("x"));
-            ui.close_menu();
-        }
+        ui.menu_button(crate::i18n::tr("Backups"), |ui| {
+            if ui.button(crate::i18n::tr("Back up now (data and photos)")).clicked() {
+                self.backup_now(true);
+                ui.close_menu();
+            }
+            if ui.button(crate::i18n::tr("Backup settings...")).clicked() {
+                self.x.backup_open = true;
+                ui.close_menu();
+            }
+            if ui.button(crate::i18n::tr("Check backups...")).clicked() {
+                self.run_verify();
+                ui.close_menu();
+            }
+            if ui.button(crate::i18n::tr("Restore from a dated backup...")).clicked() {
+                self.restore_from_file();
+                ui.close_menu();
+            }
+            if ui.button(crate::i18n::tr("Restore missing photos and recordings")).clicked() {
+                self.spawn_media_job(true);
+                ui.close_menu();
+            }
+            if ui.button(crate::i18n::tr("Open backups folder")).clicked() {
+                open_folder(&data_dir().join("backups").join("x"));
+                ui.close_menu();
+            }
+        });
         if !is_portable() && self.settings.current_tree.is_empty() && ui.button(crate::i18n::tr("Move my data folder...")).on_hover_text(crate::i18n::tr("Keep your tree somewhere other than Documents")).clicked() {
             self.move_data = true;
             ui.close_menu();

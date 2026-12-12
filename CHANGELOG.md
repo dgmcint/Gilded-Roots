@@ -18,9 +18,10 @@ Major work so far, in the order it was done.
 - **Options on the floating toolbar**: turn the spouses and children, and the brothers and sisters, under the main
   person on or off; small marks on cards for **more than one marriage** and **other parents** (click to choose which
   parents the chart shows); light or dark; and **full screen with just the chart** (Esc to come back).
-- **One Tools window instead of three menus.** Tools on the menu bar opens a window with four pages, Research,
-  Reports, Calculators and checks, and Tree and backups, that can stay open while you work. The Research and Reports
-  menus are gone; everything in them is on those pages.
+- **A tidier Tools menu**: **Research** first (research files, theories and evidence, letters, the to-do list,
+  journal and notepad, sources, historical events and website searches, all in one list), then the calculators and
+  checks, then the tree, with the six backup items together under **Backups**. Tools and Reports can also open as a
+  window that stays open while you work.
 - **The Print window has the paper** (US Letter or A4) beside Keep living people private; File > Print opens it.
 - **The Home tab** adds "Your tree at a glance" (people, families, places, sources, photos, generations back) and
   "Things to check" (what the data checker finds, people with no source yet).

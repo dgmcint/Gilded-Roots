@@ -206,21 +206,21 @@ part of a name, a year, an ID (`#123`) or what you want to do ("add spouse", "pl
 to choose and **Enter** to go; **Esc** closes it. With nothing typed it shows your bookmarked people and every
 command. A number on its own finds that ID first.
 
-## The Tools window
-**Tools** on the menu bar opens one window with four pages down the side, like Settings. It can stay open while you
-work, so you can keep going back to it. Elsewhere in this guide, **Tools → Research → ...** means the Research page of
-this window, and so on.
-- **Research:** **Research files**, **Theories and evidence** and **Letters and correspondence** (the three parts of
+## The Reports and Tools menus
+- **Tools → Research:** **Research files**, **Theories and evidence** and **Letters and correspondence** (the three parts of
   the Research tab), the **research to-do list** (F8), the **research journal** and the **research notepad** (F10),
   **Sources and repositories**, **Historical events**, and **Search websites for this person**.
 - **Reports:** the report designer, blank forms, lists, ancestor and descendant lists and books, the family book,
-  birthdays and anniversaries, and the source list.
-- **Calculators and checks:** the date and tombstone calculators, Soundex, family statistics, places, the data
-  checker (F7) and finding duplicates.
-- **Tree and backups:** the home person, renumbering, sorting media, the history of changes, saved versions, backups
-  and restoring, moving your data folder and making the program portable.
+  birthdays and anniversaries, and the source list. To print what is on screen, use **File → Print...**.
+- **Tools:** after Research, the calculators and checks (the date and tombstone calculators, Soundex, family statistics,
+  places, the data checker (F7) and finding duplicates), then the tree and backups (the home person, renumbering,
+  sorting media, the history of changes, saved versions, a **Backups** list (back up now, settings, checking and
+  restoring), moving your data folder and making
+  the program portable).
 
-Entries ending in **>** open a short list to choose from. To print what is on screen, use **File → Print...**.
+Both menus end with **Open in a window that stays open**: the same things in one window with Research,
+Reports, Calculators and checks, and Tree and backups as pages down the side, like Settings, for when you want them
+at hand while you work.
 
 ## The Home tab
 The program opens on the **Home** tab (untick **Open on this Home tab when the program starts** at the bottom of it to
@@ -385,7 +385,7 @@ things back.
 ## Sources and citations
 **Tools → Research → Sources and repositories…** manages sources (written once) and repositories (where they are kept).
 On a person, event or family, add a citation: choose the source, then enter the page, quality, transcription,
-web address and the date you looked. **Tools → Reports → Source list** prints a bibliography.
+web address and the date you looked. **Reports → Source list** prints a bibliography.
 
 **Source templates.** In the source window, open **Fill in from a template** and choose the kind of record: census,
 certificate, church register, newspaper item, book, website, gravestone, military record, passenger list, family
@@ -556,14 +556,14 @@ Firefox fit the page by themselves.
   possible duplicates.
 
 ## Report designer
-**Tools → Reports → Report designer** makes your own report: choose who (everyone, ancestors or descendants of the selected
+**Reports → Report designer** makes your own report: choose who (everyone, ancestors or descendants of the selected
 person, bookmarked people, or one surname), tick the columns (dates and places, parents, spouses, children,
 occupation, sources, doubtful facts, open tasks, notes and more), the order, grouping by surname, page direction and
 whether living people stay private. The preview updates as you choose. **Print or save as PDF** or **Save as
 spreadsheet**, and **Save design** to use it again.
 
 ## Blank forms
-**Tools → Reports → Forms** prints blank paper forms to take to a library, archive or a relative's house and fill in by hand:
+**Reports → Forms** prints blank paper forms to take to a library, archive or a relative's house and fill in by hand:
 
 - **Family group sheet:** husband and wife (birth, christening, marriage, death, burial, parents, other spouses,
   occupation), ten children, and a box for sources and notes. One page.
@@ -807,14 +807,14 @@ details when you share a file.
 Gilded Roots saves your tree in the background a moment after each change; the status bar says when it was last
 saved. Each day you use it, a checked backup is made, and the last 14 days are kept. On top of that:
 
-- **Back up now** on the main toolbar (or **Tools → Tree and backups → Back up now**) makes a backup straight away, photos and
+- **Back up now** on the main toolbar (or **Tools → Backups → Back up now**) makes a backup straight away, photos and
   recordings included. **Check backups…** re-verifies them.
 - **Restore from a dated backup…** and **Restore previous tree** recover earlier states.
 - A **Family Tree Archive** (File → Save Family Tree Archive) is one file you can keep anywhere: see below.
 - **Help → Open data folder** shows where your tree is.
 
 ## Backup settings
-**Tools → Backup settings** chooses how often backups are made (every hour, every day or every week), how many to keep,
+**Tools → Backups → Backup settings** chooses how often backups are made (every hour, every day or every week), how many to keep,
 and a **second copy** folder (a USB stick, external drive or another folder) where each backup also saves a complete
 Family Tree Archive. If that drive is not plugged in, you are told and the normal backup still happens.
 

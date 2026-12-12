@@ -302,7 +302,7 @@ pub(crate) struct Extra {
     /// The Home tab's "tree at a glance" and "things to check" counts, worked out again only
     /// when the tree changes.
     pub(crate) glance: Option<((usize, usize), crate::homepage::Glance)>,
-    /// The Tools window (Research, Reports, Tools) and its page.
+    /// The Tools window (Research, Reports and Tools in one window that stays open) and its page.
     pub(crate) tools_open: bool,
     pub(crate) tools_page: usize,
     /// Full screen with only the chart (from the floating toolbar's options), and whether the

@@ -184,14 +184,21 @@ impl App {
                         ui.close_menu();
                     }
                 });
-                // Research, Reports and Tools are one window of their own, like a panel in a
-                // design program, that can stay open while you work
-                let tr_ = ui.button(crate::i18n::tr("Tools"));
-                crate::tour::mark("menu:Reports", tr_.rect);
-                crate::tour::mark("menu:Tools", tr_.rect);
-                if tr_.clicked() {
-                    self.x.tools_open = !self.x.tools_open;
-                }
+                let r = ui.menu_button(crate::i18n::tr("Reports"), |ui| {
+                    self.tools_reports(ui, act);
+                    self.tools_window_item(ui, 1);
+                });
+                crate::tour::mark("menu:Reports", r.response.rect);
+                // Tools: research, calculators and checks, then the tree and backups
+                let r = ui.menu_button(crate::i18n::tr("Tools"), |ui| {
+                    ui.menu_button(crate::i18n::tr("Research"), |ui| self.tools_research(ui, act));
+                    ui.separator();
+                    self.tools_calc(ui, act);
+                    ui.separator();
+                    self.tools_tree(ui, act);
+                    self.tools_window_item(ui, 2);
+                });
+                crate::tour::mark("menu:Tools", r.response.rect);
                 ui.menu_button(crate::i18n::tr("Help"), |ui| {
                     if ui.button(crate::i18n::tr("About Gilded Roots")).clicked() {
                         self.show_about = true;
