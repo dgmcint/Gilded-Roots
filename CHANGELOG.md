@@ -6,6 +6,8 @@ Major work so far, in the order it was done.
 
 - **The Memories tab as a gallery**, like the genealogy websites: photos fill their tiles, **Group by person** can be
   turned off for one even grid, and **Size** picks small, medium or large tiles.
+- **No empty boxes on the Facts tab**: Other names and Contact details only appear when the person has some.
+  **+ Add to Facts** adds one when it's needed, and goes straight to it.
 - **Photos never show as broken** when their small preview copies are missing (after a restore or a move): the photo
   itself is shown instead.
 

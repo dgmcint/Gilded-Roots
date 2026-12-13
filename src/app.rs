@@ -305,6 +305,11 @@ pub(crate) struct Extra {
     /// The Tools window (Research, Reports and Tools in one window that stays open) and its page.
     pub(crate) tools_open: bool,
     pub(crate) tools_page: usize,
+    /// Facts-tab sections added to a person with "+ Add to Facts" this session, shown even while
+    /// still empty so they can be filled in (person, section).
+    pub(crate) facts_added: HashSet<(u32, String)>,
+    /// The section just added, for the page to scroll to once it is drawn.
+    pub(crate) facts_scroll: Option<(u32, String)>,
     /// Full screen with only the chart (from the floating toolbar's options), and whether the
     /// window has been seen full screen since, so leaving it some other way ends it too.
     pub(crate) chart_only: bool,

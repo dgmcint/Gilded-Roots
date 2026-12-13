@@ -353,8 +353,10 @@ below it, the others sit behind. Click a tab to open it.
 
 Below that are the tabs: **Facts**, **Sources**, **Memories**, **Timeline**, **Notes**, **Research** (the to-do list
 and the research journal and files) and, when turned on, **Ordinances**. Each shows its part in a box. **Facts**, the tab the page opens on, has the vital
-facts and **Other names** on the left and **Events** on the right, side by side. **Contact details** are there too
-for living people (or whenever some are kept). **Timeline** shows **Their life** (with historical events) or **Family
+facts on the left and **Events** on the right, side by side. **Other names** and **Contact details** only appear
+when the person has some, so empty boxes don't sit there: to add one, press **+ Add to Facts** under the boxes and
+choose it (contact details are offered for living people). The page switches to editing and goes straight to the
+new box. **Timeline** shows **Their life** (with historical events) or **Family
 lifespans**: grandparents, parents, the person, brothers and sisters, partners and children as bars along a line of
 years, so you can see who was alive at the same time. The tab you used last is remembered.
 

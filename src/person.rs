@@ -4,6 +4,33 @@ use super::*;
 use crate::person_lds::lds_note;
 
 impl App {
+    /// "+ Add to Facts": the sections this person does not have yet (other names; contact
+    /// details for the living). Choosing one shows its box and opens it for editing.
+    fn facts_add_row(&mut self, ui: &mut egui::Ui, act: &mut Option<Action>, id: u32, can_add: &[(&'static str, &'static str)], editing: bool) {
+        if can_add.is_empty() {
+            return;
+        }
+        ui.menu_button(crate::i18n::tr("+ Add to Facts"), |ui| {
+            for (sec, title) in can_add {
+                let tip = match *sec {
+                    "names" => crate::i18n::tr("A birth name, married name, nickname or other name they were known by"),
+                    _ => crate::i18n::tr("An address, phone, email or web page for a living relative"),
+                };
+                if ui.button(crate::i18n::trv(title)).on_hover_text(tip).clicked() {
+                    self.x.facts_added.insert((id, sec.to_string()));
+                    self.x.facts_scroll = Some((id, sec.to_string()));
+                    if !editing {
+                        self.sel = Some(id);
+                        *act = Some(Action::EditStart);
+                    }
+                    ui.close_menu();
+                }
+            }
+        })
+        .response
+        .on_hover_text(crate::i18n::tr("Add a section this person does not have yet, such as other names"));
+    }
+
 
     pub(crate) fn person_view(&mut self, ui: &mut egui::Ui, act: &mut Option<Action>) {
         let Some(id) = self.sel.filter(|s| self.db.people.contains_key(s)) else { return };
@@ -93,12 +120,24 @@ impl App {
                     add(ui);
                 });
             };
-            // the boxes under Facts: other names and events always; contact details for the living
-            // (or when some are kept). LDS ordinances have a tab of their own.
-            let mut extra: Vec<(&str, &'static str)> = vec![("names", "Other names"), ("events", "Events")];
+            // the boxes under Facts: events always; other names and contact details only when the
+            // person has some (or they were just added with "+ Add to Facts"), so empty boxes do
+            // not sit there. LDS ordinances have a tab of their own.
+            let mut extra: Vec<(&str, &'static str)> = Vec::new();
+            let mut can_add: Vec<(&'static str, &'static str)> = Vec::new();
             if let Some(p) = self.db.people.get(&id) {
-                if p.living || !p.contact.is_empty() {
+                let added = |s: &str| self.x.facts_added.contains(&(id, s.to_string()));
+                if !p.alt_names.is_empty() || added("names") {
+                    extra.push(("names", "Other names"));
+                } else {
+                    can_add.push(("names", "Other names"));
+                }
+                extra.push(("events", "Events"));
+                if !p.contact.is_empty() || added("contact") {
                     extra.push(("contact", "Contact details"));
+                } else if p.living {
+                    // contact details are for living relatives
+                    can_add.push(("contact", "Contact details"));
                 }
             }
             // with the Ordinances tab turned off, say so if this person has ordinances recorded,
@@ -144,11 +183,12 @@ impl App {
                     ui.columns(2, |c| {
                         boxed(&mut c[0], &mut |ui| self.person_read(ui, act, id, "facts"));
                         c[0].add_space(6.0);
-                        for (k, (sec, title)) in extra.iter().enumerate() {
-                            let col = if k == 0 { 0 } else { 1 };
+                        for (sec, title) in &extra {
+                            let col = if *sec == "names" { 0 } else { 1 };
                             titled(&mut c[col], title, &mut |ui| self.person_read(ui, act, id, sec));
                         }
                     });
+                    self.facts_add_row(ui, act, id, &can_add, editing);
                     if hidden_lds {
                         lds_note(ui, &mut self.settings);
                     }
@@ -157,8 +197,15 @@ impl App {
                     boxed(ui, &mut |ui| if editing { self.person_section(ui, act, id, "facts") } else { self.person_read(ui, act, id, "facts") });
                     ui.add_space(6.0);
                     for (sec, title) in &extra {
+                        let top = ui.cursor().min;
                         titled(ui, title, &mut |ui| if editing { self.person_section(ui, act, id, sec) } else { self.person_read(ui, act, id, sec) });
+                        // just added with "+ Add to Facts": bring it into view
+                        if self.x.facts_scroll.as_ref().is_some_and(|(p, s)| *p == id && s == sec) {
+                            ui.scroll_to_rect(Rect::from_two_pos(top, ui.cursor().min + vec2(0.0, 40.0)), Some(egui::Align::Center));
+                            self.x.facts_scroll = None;
+                        }
                     }
+                    self.facts_add_row(ui, act, id, &can_add, editing);
                     if hidden_lds {
                         lds_note(ui, &mut self.settings);
                     }
