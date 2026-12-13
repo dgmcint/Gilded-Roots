@@ -98,6 +98,9 @@ impl App {
     }
 
     pub(crate) fn home_view(&mut self, ui: &mut egui::Ui, act: &mut Option<Action>) {
+        if self.settings.bg_home {
+            self.paint_tab_picture(ui);
+        }
         let tr = crate::i18n::tr;
         let now = ui.input(|i| i.time);
         let (_, edge, box_c, _, _, head, _) = self.chart_colors(ui);

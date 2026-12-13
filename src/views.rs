@@ -456,6 +456,18 @@ impl App {
 
     /// The picture chosen in Settings > Charts, faded behind the chart and filling the backdrop
     /// (cut to fit, never stretched).
+    /// The picture behind the charts, behind a whole tab (Family, Home), when chosen in Settings.
+    pub(crate) fn paint_tab_picture(&self, ui: &egui::Ui) {
+        let a = ui.available_rect_before_wrap();
+        let r = Rect::from_min_max(pos2(a.min.x - 8.0, a.min.y), pos2(a.max.x + 8.0, a.max.y + 8.0));
+        self.paint_tree_picture(ui, r);
+        // a veil of the window's own colour over it: the tab's plain text sits straight on the
+        // picture (no chart backdrop as on the Trees tab), so it is kept softer to stay readable
+        if !self.settings.tree_bg.is_empty() {
+            ui.painter().rect_filled(r, 0.0, ui.visuals().panel_fill.gamma_multiply(0.55));
+        }
+    }
+
     pub(crate) fn paint_tree_picture(&self, ui: &egui::Ui, r: Rect) {
         if self.settings.tree_bg.is_empty() {
             return;
@@ -1410,6 +1422,9 @@ impl App {
     }
 
     pub(crate) fn family_view(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
+        if self.settings.bg_family {
+            self.paint_tab_picture(ui);
+        }
         let Some(id) = self.sel.filter(|s| self.db.people.contains_key(s)) else { return };
         self.nav_bar(ui, act);
         let mut ids = self.db.fams_of(id);

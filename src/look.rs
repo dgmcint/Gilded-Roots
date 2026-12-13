@@ -595,8 +595,13 @@ impl App {
                             changed |= ui.add(egui::Slider::new(&mut self.settings.tree_bg_strength, 0.05..=0.6).show_value(false)).changed();
                             ui.label(tr("Strong"));
                         });
+                        ui.horizontal(|ui| {
+                            ui.label(tr("Also behind:"));
+                            changed |= ui.checkbox(&mut self.settings.bg_family, tr("the Family tab")).changed();
+                            changed |= ui.checkbox(&mut self.settings.bg_home, tr("the Home tab")).changed();
+                        });
                     }
-                    ui.label(RichText::new(tr("A family home, a landscape or an old document, softly behind every chart on the Trees tab.")).small().weak());
+                    ui.label(RichText::new(tr("A family home, a landscape or an old document, softly behind every chart on the Trees tab, and on the Family and Home tabs if you like.")).small().weak());
                 });
                 section(ui, tr("Generations"), &mut |ui| {
                     ui.horizontal_wrapped(|ui| {

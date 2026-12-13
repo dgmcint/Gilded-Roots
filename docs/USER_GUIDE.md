@@ -255,6 +255,8 @@ open on the Trees tab instead). It shows:
 old document) softly behind every chart on the Trees tab. It fills the backdrop, cut to fit rather than stretched.
 The **Faint ... Strong** slider sets how much it shows; **Remove the picture** takes it away. A copy is kept in the
 **backgrounds** folder beside your tree, so it goes with your backups.
+**Also behind: the Family tab, the Home tab** puts the same picture behind those tabs too, a little softer so their
+text stays easy to read.
 
 ## More trees: lines and the first ancestor
 Besides Pedigree, Descendants, Fan chart and Hourglass, the Trees tab has:
