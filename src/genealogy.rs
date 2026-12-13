@@ -1134,6 +1134,72 @@ impl Db {
         m
     }
 
+    /// Everyone related to `root` by blood, with how: (person, nearest-common-ancestor distance
+    /// from root, distance from the person, half). Worked out by going down from each of root's
+    /// ancestors, nearest first, so a big tree takes one pass rather than a calculation per
+    /// person. Only birth links are followed, as for the Relationship calculator.
+    pub(crate) fn blood_kin(&self, root: u32) -> Vec<(u32, i32, i32, bool)> {
+        let ix = self.index();
+        let mut anc: Vec<(u32, u32)> = self.ancestors_by(root, true).into_iter().filter(|(a, _)| *a != root).collect();
+        anc.sort_by_key(|(a, d)| (*d, *a));
+        // person -> (sum, da, db, how many common ancestors give that)
+        let mut best: HashMap<u32, (u32, u32, u32, u32)> = HashMap::new();
+        best.insert(root, (0, 0, 0, 1));
+        for (a, da) in anc {
+            let mut q = std::collections::VecDeque::from([(a, 0u32)]);
+            let mut seen: HashSet<u32> = HashSet::new();
+            while let Some((n, dn)) = q.pop_front() {
+                if !seen.insert(n) || dn > 60 {
+                    continue;
+                }
+                let sum = da + dn;
+                match best.get_mut(&n) {
+                    // someone nearer already reached them, and so everyone below them
+                    Some(b) if b.0 < sum => continue,
+                    Some(b) if b.0 == sum => {
+                        b.3 += 1;
+                        continue;
+                    }
+                    _ => {
+                        best.insert(n, (sum, da, dn, 1));
+                    }
+                }
+                for fid in self.fams_of_ix(&ix, n) {
+                    let Some(f) = self.fams.get(&fid) else { continue };
+                    let father = f.h == Some(n);
+                    for k in &f.kids {
+                        if self.people.contains_key(k) && rel_is_bio(&f.rel_to(*k, father)) {
+                            q.push_back((*k, dn + 1));
+                        }
+                    }
+                }
+            }
+        }
+        // root's own descendants
+        let mut q = std::collections::VecDeque::from([(root, 0u32)]);
+        let mut seen: HashSet<u32> = HashSet::new();
+        while let Some((n, dn)) = q.pop_front() {
+            if !seen.insert(n) || dn > 60 {
+                continue;
+            }
+            if n != root {
+                best.entry(n).or_insert((dn, 0, dn, 1));
+            }
+            for fid in self.fams_of_ix(&ix, n) {
+                let Some(f) = self.fams.get(&fid) else { continue };
+                let father = f.h == Some(n);
+                for k in &f.kids {
+                    if self.people.contains_key(k) && rel_is_bio(&f.rel_to(*k, father)) {
+                        q.push_back((*k, dn + 1));
+                    }
+                }
+            }
+        }
+        best.remove(&root);
+        // siblings through one parent only are half-siblings
+        best.into_iter().map(|(id, (_, da, db, n))| (id, da as i32, db as i32, da == 1 && db == 1 && n < 2)).collect()
+    }
+
     pub(crate) fn relationship(&self, a: u32, b: u32) -> String {
         let (pa, pb) = (&self.people[&a], &self.people[&b]);
         let (na, nb) = (if pa.name.is_empty() { "Unnamed" } else { pa.name.as_str() }, if pb.name.is_empty() { "Unnamed" } else { pb.name.as_str() });

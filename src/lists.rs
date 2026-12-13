@@ -12,6 +12,7 @@ pub(crate) const LISTS: &[(&str, &str)] = &[
     ("Missing LDS ordinances", "People who have died, with the ordinances not yet recorded"),
     ("Contact details", "Addresses, phones and emails of living relatives"),
     ("Possible duplicates", "Pairs of people who may be the same person"),
+    ("Kinship list", "Everyone related to the home person, and exactly how: grandparents, cousins, in-laws and so on"),
 ];
 
 fn sort_key(p: &Person) -> (String, String, u32) {
@@ -43,6 +44,54 @@ fn recorded(e: &Option<Event>) -> bool {
 
 impl App {
     /// The list `kind` (an index into LISTS) as a page to print.
+    /// The kinship list's table: blood relatives nearest first (by generations apart, then
+    /// older generations first), then the partners of root and of those relatives.
+    fn kinship_table(&self, db: &Db, root: u32) -> String {
+        let mut kin = db.blood_kin(root);
+        kin.sort_by_key(|(id, da, dbb, _)| (da + dbb, -(da - dbb), db.people.get(id).map(sort_key)));
+        let related: HashSet<u32> = kin.iter().map(|k| k.0).collect();
+        let mut rows: Vec<Vec<String>> = Vec::new();
+        let row = |id: u32, rel: String| {
+            let p = &db.people[&id];
+            vec![esc(&rel), esc(&display_name(p)), dp(&p.bd, &p.bp), dp(&p.dd, &p.dp), id.to_string()]
+        };
+        let cap = |s: String| {
+            let mut c = s.chars();
+            c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+        };
+        // root's own partners first
+        let mut partners: Vec<(u32, String)> = Vec::new();
+        let mut done: HashSet<u32> = HashSet::from([root]);
+        for fid in db.fams_of(root) {
+            let f = &db.fams[&fid];
+            if let Some(s) = (if f.h == Some(root) { f.w } else { f.h }).filter(|s| db.people.contains_key(s)) {
+                if done.insert(s) {
+                    rows.push(row(s, cap(pick_sex(&db.people[&s].sex, "spouse", "husband", "wife").to_string())));
+                }
+            }
+        }
+        for (id, da, dbb, half) in &kin {
+            let p = &db.people[id];
+            let term = kin_term(*da, *dbb, &p.sex, *half);
+            rows.push(row(*id, cap(term.clone())));
+            done.insert(*id);
+            // their partners who are not blood relatives themselves: in-laws
+            for fid in db.fams_of(*id) {
+                let f = &db.fams[&fid];
+                if let Some(s) = (if f.h == Some(*id) { f.w } else { f.h }).filter(|s| db.people.contains_key(s) && !related.contains(s)) {
+                    let word = pick_sex(&db.people[&s].sex, "spouse", "husband", "wife");
+                    partners.push((s, format!("{} of {} ({})", cap(word.to_string()), display_name(p), term)));
+                }
+            }
+        }
+        for (s, rel) in partners {
+            if done.insert(s) {
+                rows.push(row(s, rel));
+            }
+        }
+        format!("<p>{} relatives.</p>{}", rows.len(), table(&["Relationship", "Name", "Born", "Died", "ID"], &rows))
+    }
+
     pub(crate) fn list_html(&self, kind: usize) -> String {
         let title = LISTS.get(kind).map(|l| l.0).unwrap_or("List");
         let db = self.print_db();
@@ -138,6 +187,12 @@ impl App {
                 }).collect();
                 (format!("{} people. Keep this list private: it holds living people's details.", rows.len()), table(&["Name", "Address", "Phone", "Email"], &rows))
             }
+            7 => {
+                let Some(root) = self.db.home.or(self.sel).filter(|r| db.people.contains_key(r)) else { return page(title, "<p>Choose a home person first (Search > Home person...).</p>", false) };
+                // a home person kept private shows as "Living": say "the home person" instead
+                let who = if db.people.get(&root).is_some_and(|p| p.living && display_name(p).starts_with("Living")) { "the home person".to_string() } else { name(root) };
+                (format!("Everyone related to {}, nearest first. Husbands and wives of relatives come last.", who), self.kinship_table(&db, root))
+            }
             _ => {
                 let pairs = self.db.duplicate_pairs();
                 let rows: Vec<Vec<String>> = pairs.iter().filter(|(a, b, _)| db.people.contains_key(a) && db.people.contains_key(b)).map(|(a, b, why)| {
@@ -158,6 +213,31 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn kinship_names_everyone_from_one_pass() {
+        let mut db = Db::default();
+        let mk = |g: &str, sex: &str| Person { given: g.into(), surname: "Lee".into(), sex: sex.into(), ..Default::default() };
+        for (id, g, sx) in [(1, "Gramps", "M"), (2, "Gran", "F"), (3, "Dad", "M"), (4, "Aunt", "F"), (5, "Mum", "F"), (6, "Me", "M"), (7, "Sis", "F"), (8, "Uncle", "M"), (9, "Cuz", "M"), (10, "Other", "F"), (11, "Halfbro", "M"), (12, "Son", "M")] {
+            db.people.insert(id, mk(g, sx));
+        }
+        db.fams.insert(100, Family { h: Some(1), w: Some(2), kids: vec![3, 4], ..Default::default() });
+        db.fams.insert(101, Family { h: Some(3), w: Some(5), kids: vec![6, 7], ..Default::default() });
+        db.fams.insert(102, Family { h: Some(8), w: Some(4), kids: vec![9], ..Default::default() });
+        db.fams.insert(103, Family { h: Some(3), w: Some(10), kids: vec![11], ..Default::default() });
+        db.fams.insert(104, Family { h: Some(6), kids: vec![12], ..Default::default() });
+        let kin: HashMap<u32, String> = db.blood_kin(6).into_iter().map(|(id, a, b, half)| (id, kin_term(a, b, &db.people[&id].sex, half))).collect();
+        assert_eq!(kin[&3], "father");
+        assert_eq!(kin[&5], "mother");
+        assert_eq!(kin[&1], "grandfather");
+        assert_eq!(kin[&7], "sister");
+        assert_eq!(kin[&11], "half-brother");
+        assert_eq!(kin[&4], "aunt");
+        assert_eq!(kin[&9], "1st cousin");
+        assert_eq!(kin[&12], "son");
+        // the aunt's husband and the father's other partner are not blood relatives
+        assert!(!kin.contains_key(&8) && !kin.contains_key(&10));
+    }
 
     #[test]
     fn every_list_prints() {

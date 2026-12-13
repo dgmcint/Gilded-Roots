@@ -242,6 +242,9 @@ fn time_big_tree() {
     t("Find: list everyone (empty search)", &mut || { std::hint::black_box(db.sorted("")); });
     t("ancestors of one person", &mut || { std::hint::black_box(db.ancestors(some)); });
     t("relationship between two people", &mut || { std::hint::black_box(db.relationship(some, other)); });
+    let mut nk = 0;
+    t("kinship list (everyone related to one person)", &mut || nk = db.blood_kin(some).len());
+    println!("           ({} relatives)", nk);
     t("export GEDCOM", &mut || { std::hint::black_box(gedcom::to_ged(&db)); });
     t("private copy (living left out)", &mut || { std::hint::black_box(db.sanitized()); });
     t("renumber: work out family order", &mut || { std::hint::black_box(gedcom::renumber_order(&db, gedcom::RenumberOrder::Family)); });

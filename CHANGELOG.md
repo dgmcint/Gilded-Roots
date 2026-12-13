@@ -12,6 +12,8 @@ Major work so far, in the order it was done.
 - **Double-click a person on a tree** to choose: start the tree with them (first generation) or open their page.
   "Always" choices skip the question; Settings > Charts brings it back.
 - **The GEDCOM window says plainly what is import and what is export**, in two halves.
+- **A Kinship list** (Reports > Kinship list): everyone related to the home person and exactly how, nearest
+  first, with in-laws at the end. Quick even for very big trees.
 - **The chart picture behind the Family and Home tabs too**, if you like (Settings > Charts > Also behind), a
   little softer so the text stays easy to read.
 - **The menus in the order other family history programs use:** File, Edit, View, Add, **Lists** (new: sources,

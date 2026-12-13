@@ -222,7 +222,10 @@ Tools, Help**.
 - **Search:** find a person, by ID number or as a couple, **Search everything**, go to or choose the **home
   person**, and **Back** and **Forward** (Alt+Left, Alt+Right).
 - **Reports:** the report designer, blank forms, lists, ancestor and descendant lists and books, the family book,
-  birthdays and anniversaries, and the source list.
+  birthdays and anniversaries, the source list, and the **Kinship list**: everyone related to the home person and
+  exactly how (Father, 2nd great-grandmother, 1st cousin once removed...), nearest first, with the husbands and
+  wives of relatives at the end ("Husband of Ruth Ellen Harwood (great-aunt)"). Living people stay private when
+  that is switched on.
 - **Tools:** first **Research**, a list with **Research files**, **Theories and evidence**, **Letters and
   correspondence**, the **research journal**, the **research notepad** (F10) and **Search websites for this
   person**. Then the calculators (date, tombstone, Soundex, **Relationship calculator**, family statistics), the
