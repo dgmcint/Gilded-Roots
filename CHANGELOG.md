@@ -2,7 +2,7 @@
 
 Major work so far, in the order it was done.
 
-## 1.1.0 (not released yet)
+## 1.1.0 (12 December 2026)
 
 - **New names:** the Individual tab is now **Person**, Pedigree is **Trees** (it holds Pedigree, Descendants, Fan
   chart and Hourglass) and People is **Person list**.
@@ -36,7 +36,7 @@ Major work so far, in the order it was done.
   is split into a dozen files by job, and the Person page's into six. A few places that could stop the program
   (a person or photo removed by Undo while still open) now carry on quietly instead.
 
-## 1.0.10 (4 December 2026)
+## 1.0.10 (4 December 2026, not released on its own: everything here is in 1.1.0)
 
 - **Windows: Gilded Roots opens on more PCs.** The Microsoft runtime it needs (VCRUNTIME140.dll) is built into the
   program, so nothing extra has to be installed. If a PC's graphics can't open the window the usual way (OpenGL),

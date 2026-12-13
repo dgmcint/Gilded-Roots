@@ -1019,7 +1019,7 @@ More languages are coming.
 # About
 
 ## If Gilded Roots won't open
-- **Windows says VCRUNTIME140.dll was not found:** this was fixed in 1.0.10; install the newest version.
+- **Windows says VCRUNTIME140.dll was not found:** this was fixed in 1.1.0; install the newest version.
 - **It opens and closes again, or shows "could not open its window":** Gilded Roots tries a second graphics mode
   (DirectX 12 on Windows) by itself, and keeps using it on that computer. If it still won't open, update the
   computer's graphics (display) driver.
