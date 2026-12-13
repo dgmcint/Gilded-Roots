@@ -153,6 +153,54 @@ impl App {
                 self.x.title_open = false;
             }
         }
+        if let Some(p) = ctx.input(|i| i.pointer.latest_pos()) {
+            self.x.last_pointer = p;
+        }
+        // a person double-clicked on a tree: start the tree with them, or open their page
+        if let Some((pid, at)) = self.x.dbl_pick {
+            let mut keep = true;
+            let mut choice: Option<Action> = None;
+            let area = egui::Area::new(egui::Id::new("tree_dbl_pick")).order(egui::Order::Foreground).fixed_pos(at + egui::vec2(8.0, 8.0)).show(ctx, |ui| {
+                egui::Frame::popup(ui.style()).show(ui, |ui| {
+                    ui.set_min_width(250.0);
+                    ui.label(egui::RichText::new(self.db.label(pid)).strong());
+                    ui.separator();
+                    if ui.button(crate::i18n::tr("Start the tree with them (first generation)")).clicked() {
+                        choice = Some(Action::Select(pid));
+                    }
+                    if ui.button(crate::i18n::tr("Open their page")).clicked() {
+                        choice = Some(Action::Open(pid));
+                    }
+                    ui.separator();
+                    let mut always = false;
+                    ui.horizontal(|ui| {
+                        ui.label(egui::RichText::new(crate::i18n::tr("Always:")).small().weak());
+                        if ui.small_button(crate::i18n::tr("start the tree")).on_hover_text(crate::i18n::tr("Double-click always starts the tree with the person. Change it in Settings > Charts")).clicked() {
+                            self.settings.tree_dbl = 1;
+                            always = true;
+                            choice = Some(Action::Select(pid));
+                        }
+                        if ui.small_button(crate::i18n::tr("open the page")).on_hover_text(crate::i18n::tr("Double-click always opens the person's page. Change it in Settings > Charts")).clicked() {
+                            self.settings.tree_dbl = 2;
+                            always = true;
+                            choice = Some(Action::Open(pid));
+                        }
+                    });
+                    if always {
+                        save_settings(&self.settings);
+                    }
+                });
+            });
+            if choice.is_some() {
+                act = choice;
+                keep = false;
+            } else if ctx.input(|i| i.key_pressed(egui::Key::Escape)) || (ctx.input(|i| i.pointer.any_pressed()) && !area.response.contains_pointer()) {
+                keep = false;
+            }
+            if !keep {
+                self.x.dbl_pick = None;
+            }
+        }
         if let Some(on) = self.x.fs_cmd.take() {
             ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(on));
         }

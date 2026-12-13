@@ -542,7 +542,7 @@ impl App {
         let tr = crate::i18n::tr;
         let mut open = true;
         let mut close = false;
-        crate::look::window(crate::look::wtitle(tr("GEDCOM"))).id(egui::Id::new("gedcom_window")).open(&mut open).collapsible(false).resizable(false).default_width(520.0).show(ctx, |ui| {
+        crate::look::window(crate::look::wtitle(tr("GEDCOM: import and export"))).id(egui::Id::new("gedcom_window")).open(&mut open).collapsible(false).resizable(false).default_width(520.0).show(ctx, |ui| {
             ui.label(RichText::new(tr("GEDCOM is the file every family history program and website can read and write.")).small().weak());
             ui.add_space(6.0);
             let section = |ui: &mut egui::Ui, title: &str, note: &str, add: &mut dyn FnMut(&mut egui::Ui)| {
@@ -557,38 +557,49 @@ impl App {
                 });
                 ui.add_space(6.0);
             };
-            section(ui, tr("Bring in a tree"), tr("From a GEDCOM file (5.5, 5.5.1 or 7), a GEDZIP, or another program's file."), &mut |ui| {
-                if ui.button(tr("Import tree...")).clicked() {
+            // two clearly separate halves: what comes in, and what goes out
+            let head = |ui: &mut egui::Ui, title: &str, note: &str| {
+                ui.add_space(4.0);
+                ui.label(RichText::new(title).size(19.0).strong().color(ui.visuals().hyperlink_color));
+                ui.label(RichText::new(note).small().weak());
+                ui.add_space(4.0);
+            };
+            head(ui, tr("Import: bring a tree in"), tr("Adds people from another program or website's file to Gilded Roots."));
+            section(ui, tr("From a file"), tr("A GEDCOM file (5.5, 5.5.1 or 7), a GEDZIP, or another program's file."), &mut |ui| {
+                if ui.button(tr("Import a tree...")).clicked() {
                     self.imp_open = true;
                     close = true;
                 }
             });
+            ui.add_space(4.0);
+            ui.separator();
+            head(ui, tr("Export: save your tree for another program"), tr("Makes a file of your tree to open in another program, upload to a website or send to family. Your tree here is not changed."));
             section(ui, tr("GEDCOM 5.5.1"), tr("Works with nearly every program and website. If in doubt, use this."), &mut |ui| {
-                if ui.button(tr("Everything...")).clicked() {
+                if ui.button(tr("Export everything...")).clicked() {
                     self.export(false);
                     close = true;
                 }
-                if ui.button(tr("Living people private...")).clicked() {
+                if ui.button(tr("Export, living people private...")).clicked() {
                     self.export(true);
                     close = true;
                 }
             });
             section(ui, tr("GEDCOM 7"), tr("The newer GEDCOM. Some programs can't read it yet."), &mut |ui| {
-                if ui.button(tr("Everything...")).clicked() {
+                if ui.button(tr("Export everything...")).clicked() {
                     self.export7(false, false);
                     close = true;
                 }
-                if ui.button(tr("Living people private...")).clicked() {
+                if ui.button(tr("Export, living people private...")).clicked() {
                     self.export7(true, false);
                     close = true;
                 }
             });
             section(ui, tr("GEDZIP with photos"), tr("One .gdz file holding the GEDCOM 7 file and every photo and document."), &mut |ui| {
-                if ui.button(tr("Everything...")).clicked() {
+                if ui.button(tr("Export everything...")).clicked() {
                     self.export7(false, true);
                     close = true;
                 }
-                if ui.button(tr("Living people private...")).clicked() {
+                if ui.button(tr("Export, living people private...")).clicked() {
                     self.export7(true, true);
                     close = true;
                 }

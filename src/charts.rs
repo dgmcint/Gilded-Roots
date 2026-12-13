@@ -279,7 +279,7 @@ impl App {
         }
         if resp.double_clicked() {
             if let Some((_, Some(id))) = who_at(hovered) {
-                *act = Some(Action::Open(id));
+                *act = Some(Action::TreeDouble(id));
             }
         } else if resp.clicked() {
             match who_at(hovered) {
@@ -425,7 +425,7 @@ impl App {
                 painter.with_clip_rect(clip).text(pos2(r.min.x + 6.0, r.min.y + bh * 0.72), Align2::LEFT_CENTER, life(p), FontId::proportional(11.0 * z), if *is_root { ink } else { head_c });
                 rr.context_menu(|ui| self.person_menu(ui, *id, act));
                 if rr.double_clicked() {
-                    *act = Some(Action::Open(*id));
+                    *act = Some(Action::TreeDouble(*id));
                 } else if rr.clicked() {
                     *act = Some(if *is_root { Action::Highlight(*id) } else { Action::Select(*id) });
                 }
@@ -537,7 +537,7 @@ impl App {
                 }
                 rr.context_menu(|ui| self.person_menu(ui, *id, act));
                 if rr.double_clicked() {
-                    *act = Some(Action::Open(*id));
+                    *act = Some(Action::TreeDouble(*id));
                 } else if rr.clicked() {
                     *act = Some(Action::Select(*id));
                 }

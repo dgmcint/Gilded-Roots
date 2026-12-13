@@ -984,7 +984,8 @@ mod edit_tests {
                 got.push(frame(&mut app, ev, t + dt));
             }
             t += 2.0;
-            assert!(got.iter().any(|a| matches!(a, Some(Action::Open(x)) if *x == who)), "box {:?} did not open", (g, i));
+            // a double-click asks whether to start the tree with them or open their page
+            assert!(got.iter().any(|a| matches!(a, Some(Action::TreeDouble(x)) if *x == who)), "box {:?} did not answer the double-click", (g, i));
         }
         let r = ctx.read_response(egui::Id::new(("ped", 0usize, 0usize))).expect("root box drawn");
         // click on the name, a little right of the portrait
@@ -996,8 +997,8 @@ mod edit_tests {
         let a3 = frame(&mut app, vec![press(true)], t + 0.3);
         let a4 = frame(&mut app, vec![press(false)], t + 0.35);
         let all = [a1, a2, a3, a4];
-        let names: Vec<String> = all.iter().map(|a| match a { Some(Action::Open(_)) => "open".into(), Some(Action::Highlight(_)) => "hl".into(), Some(_) => "other".into(), None => "-".into() }).collect();
-        assert!(all.iter().any(|a| matches!(a, Some(Action::Open(i)) if *i == root)), "got {:?}", names);
+        let names: Vec<String> = all.iter().map(|a| match a { Some(Action::TreeDouble(_)) => "double".into(), Some(Action::Highlight(_)) => "hl".into(), Some(_) => "other".into(), None => "-".into() }).collect();
+        assert!(all.iter().any(|a| matches!(a, Some(Action::TreeDouble(i)) if *i == root)), "got {:?}", names);
     }
 
     #[test]

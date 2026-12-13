@@ -85,7 +85,7 @@ practice mode. Try anything: nothing is saved, and your own tree is not touched.
 4. **Tab toolbar:** buttons for the tab that is open, such as **Add father** on the Family tab. The Trees
    tab's choices are in the row above the chart: **Pedigree**, **Descendants**, **Fan chart** or **Hourglass**.
 5. **Getting around:** the **Home** tab lists the people you looked at and your bookmarks.
-6. **The chart or page itself.** Click a person to highlight them; double-click to open their page. Drag an empty
+6. **The chart or page itself.** Click a person to highlight them; double-click to start the tree with them or open their page. Drag an empty
    part of a chart, or scroll, to move it.
 7. **Status bar:** what just happened, and whether your changes are saved.
 8. **Floating toolbar** beside the charts: Centre, home person, Bigger, Smaller, Fit, Print and the chart options.
@@ -109,7 +109,7 @@ This chapter starts a tree from nothing. It takes about half an hour, and every 
    On the **Trees** tab, clicking an empty box also adds a father or mother there.
 5. **Add brothers, sisters and children.** On the Family tab, **Add brother or sister** and **Add child** do just
    that. **Add spouse** adds a husband, wife or partner.
-6. **Fill in the details.** Double-click anyone to open their **Person** page. It is locked, so nothing changes
+6. **Fill in the details.** Double-click anyone and choose **Open their page** to see their **Person** page. It is locked, so nothing changes
    by accident: press **Edit**, add dates, places, occupation and notes, then press **Save**. Dates can be written
    the way you know them: "12 Mar 1921", "about 1850", "before 1900".
 7. **Say where it came from.** Open the **Sources** tab on the Person page. While editing,
@@ -129,7 +129,7 @@ Made a mistake? **Undo** (Ctrl+Z; Cmd+Z on a Mac) takes back the last change, as
 ![Adding a person: only the name is required](images/guide/add-person.png)
 
 ## Bringing in a tree from another program
-Choose **Import an existing family tree** on the welcome screen, or **File → GEDCOM: import and export... → Import tree...** at any time, and pick
+Choose **Import an existing family tree** on the welcome screen, or **File → GEDCOM: import and export... → Import a tree...** at any time, and pick
 the file.
 
 **From PAF.** PAF 5 files (.paf) can be imported directly, without PAF: names, sex, births, deaths, marriages,
@@ -183,7 +183,9 @@ standard form.
 # Everyday work
 
 ## Moving around the tree
-- **Click** a person in any chart to highlight them; **double-click** to open their Person page.
+- **Click** a person in any chart to highlight them. **Double-click** asks whether to **start the tree with them**
+  (they become the first generation) or **open their page**; the little menu also has **Always:** choices, and
+  Settings → Charts → **Double-clicking a person on a tree** changes it back to asking.
 - **Home person:** the **Home** button (or the Home key) goes back to the home person, the one the charts start
   from. To choose another, use **File → Home person...** (also in Tools); it is kept out of the way of everyday
   clicks on purpose. Each tree keeps its own home person; an imported tree brings its home person with it.
@@ -275,7 +277,7 @@ father's ancestors in one colour and mother's in another). Tick **Colour band** 
 top of each card instead: blue for men and pink for women, or the two sides when Colours is set to them. Every chart
 sits on its own backdrop (darker than the cards in dark mode, a soft grey behind white cards in light mode) so the
 people stand out. **Generations** and the zoom (on the floating toolbar)
-work in every style. Click a person to make them the centre, double-click to open their page, and right-click
+work in every style. Click a person to make them the centre, double-click to start the tree with them or open their page, and right-click
 for the usual menu. Printing the pedigree prints the classic chart.
 
 ## Pedigree box actions
@@ -352,11 +354,15 @@ Under the name are the page's **tabs**, drawn like the tabs on folders in a file
 below it, the others sit behind. Click a tab to open it.
 
 Below that are the tabs: **Facts**, **Sources**, **Memories**, **Timeline**, **Notes**, **Research** (the to-do list
-and the research journal and files) and, when turned on, **Ordinances**. Each shows its part in a box. **Facts**, the tab the page opens on, has the vital
-facts on the left and **Events** on the right, side by side. **Other names** and **Contact details** only appear
+and the research journal and files) and, when turned on, **Ordinances**. Each shows its part in a box. **Facts**, the tab the page opens on, lists the
+person's **life events** in date order, like Ancestry: the year and their age on the left; what happened, the date
+and place, and any note in the middle; how many sources and how sure on the right. Their marriages are there, and
+with **Show family events** ticked, so are their children's births and the deaths of a spouse, parent or child in
+their lifetime (in lighter text, with the name to click). Events with no date come last. **Other names** and **Contact details** only appear
 when the person has some, so empty boxes don't sit there: to add one, press **+ Add to Facts** under the boxes and
 choose it (contact details are offered for living people). The page switches to editing and goes straight to the
-new box. **Timeline** shows **Their life** (with historical events) or **Family
+new box. **Timeline** shows **Their life**, the same events down a line like FamilySearch's (a solid dot for
+their own, a hollow one for family events, and historical events in faint text between when ticked), or **Family
 lifespans**: grandparents, parents, the person, brothers and sisters, partners and children as bars along a line of
 years, so you can see who was alive at the same time. The tab you used last is remembered.
 
@@ -877,8 +883,10 @@ one person from that day (family links need re-adding for someone who was remove
 day** replaces everything; your current tree is kept as a backup first.
 
 ## Exporting
-**File → GEDCOM: import and export...** opens one window with every way in and out: **Import tree...**, and
-**GEDCOM 5.5.1**, **GEDCOM 7** and **GEDZIP with photos**, each as **Everything** or **Living people private**.
+**File → GEDCOM: import and export...** opens one window in two halves. **Import: bring a tree in** has
+**Import a tree...**. **Export: save your tree for another program** has **GEDCOM 5.5.1**, **GEDCOM 7** and
+**GEDZIP with photos**, each as **Export everything...** or **Export, living people private...**. Exporting makes a
+file and never changes your tree.
 
 **GEDCOM 5.5.1** works with nearly every program and website. Photos go in a `<file>-media` folder
 next to the `.ged` file; keep the two together. Every export is read back and checked.

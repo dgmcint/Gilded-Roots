@@ -563,6 +563,14 @@ impl App {
                 });
             }
             5 => {
+                section(ui, tr("Double-clicking a person on a tree"), &mut |ui| {
+                    for (k, l) in [(0u8, tr("Ask each time")), (1, tr("Start the tree with them")), (2, tr("Open their page"))] {
+                        if ui.radio(self.settings.tree_dbl == k, l).clicked() {
+                            self.settings.tree_dbl = k;
+                            save_settings(&self.settings);
+                        }
+                    }
+                });
                 section(ui, tr("A picture behind the charts"), &mut |ui| {
                     ui.horizontal(|ui| {
                         if ui.button(if self.settings.tree_bg.is_empty() { tr("Choose a picture...") } else { tr("Choose another picture...") }).clicked() {

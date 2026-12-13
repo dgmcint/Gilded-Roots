@@ -33,63 +33,12 @@ impl App {
         };
         match sec {
             "facts" => {
-                ui.label(RichText::new(crate::i18n::tr("Vital facts")).size(17.0).strong());
-                ui.separator();
-                let cf = |t: &str| p.fx.get(t).map(|e| e.conf.clone()).unwrap_or_default();
-                let rows: Vec<(&str, String, String)> = vec![
-                    ("Born", both(&p.bd, &p.bp), cf("BIRT")),
-                    (if p.chtag == "BAPM" { "Baptised" } else { "Christened" }, both(&p.chd, &p.chp), cf("CHR")),
-                    ("Died", both(&p.dd, &p.dp), cf("DEAT")),
-                    ("Buried", both(&p.bud, &p.bup), cf("BURI")),
-                    ("Maiden name", p.maiden.trim().to_string(), String::new()),
-                ];
-                let shown: Vec<_> = rows.into_iter().filter(|r| !r.1.is_empty()).collect();
-                if shown.is_empty() {
-                    none(ui, crate::i18n::tr("No dates or places yet. Press Edit to add them."));
-                } else {
-                    egui::Grid::new("read_facts").num_columns(3).spacing([24.0, 8.0]).show(ui, |ui| {
-                        for (k, v, c) in &shown {
-                            lab(ui, k);
-                            val(ui, v);
-                            conf_badge(ui, c);
-                            ui.end_row();
-                        }
-                    });
-                }
+                // the person's life as one dated list, like Ancestry's Facts
+                self.life_list(ui, act, id);
             }
             "timeline" => {
-                let tl = self.db.timeline(id);
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(crate::i18n::tr("Timeline")).size(17.0).strong());
-                    if ui.checkbox(&mut self.settings.show_history, crate::i18n::tr("with historical events")).changed() {
-                        save_settings(&self.settings);
-                    }
-                });
-                ui.separator();
-                if tl.is_empty() {
-                    none(ui, crate::i18n::tr("Add dates to see a timeline."));
-                } else {
-                    // the person's own events, with historical events slotted in by year
-                    let mut rows: Vec<(i32, bool, String, String)> = tl.iter().enumerate().map(|(i, (d, t))| (parse_date(d).0.unwrap_or(i32::MIN + i as i32), false, d.clone(), t.clone())).collect();
-                    if self.settings.show_history {
-                        for (y, t) in self.history_for(&p) {
-                            rows.push((y, true, String::new(), t));
-                        }
-                    }
-                    rows.sort_by_key(|r| (r.0, r.1));
-                    egui::Grid::new("read_tl").num_columns(2).striped(true).spacing([24.0, 6.0]).show(ui, |ui| {
-                        for (_, hist, d, t) in &rows {
-                            if *hist {
-                                ui.label("");
-                                ui.add(egui::Label::new(RichText::new(t.as_str()).italics().weak()).wrap());
-                            } else {
-                                ui.label(RichText::new(if d.is_empty() { "-".to_string() } else { show_date(d) }).size(14.0).strong());
-                                val(ui, t);
-                            }
-                            ui.end_row();
-                        }
-                    });
-                }
+                // their life down a line, like FamilySearch's timeline
+                self.life_line(ui, act, id);
             }
             "relationships" => {
                 let link = |ui: &mut egui::Ui, act: &mut Option<Action>, who: u32, extra: &str| {

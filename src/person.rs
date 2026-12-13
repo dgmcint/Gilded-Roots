@@ -132,7 +132,10 @@ impl App {
                 } else {
                     can_add.push(("names", "Other names"));
                 }
-                extra.push(("events", "Events"));
+                // events are in the list of life events when reading; their own box for editing
+                if editing {
+                    extra.push(("events", "Events"));
+                }
                 if !p.contact.is_empty() || added("contact") {
                     extra.push(("contact", "Contact details"));
                 } else if p.living {
@@ -179,13 +182,13 @@ impl App {
             egui::ScrollArea::vertical().id_salt(("person_tab", tab.as_str())).auto_shrink([false, false]).show(ui, |ui| match tab.as_str() {
                 // Facts: the vital facts and other names on the left, events (and contact details,
                 // LDS ordinances) on the right; the timeline has its own tab, as on FamilySearch
-                "facts" if !editing && ui.available_width() > 900.0 => {
+                "facts" if !editing && ui.available_width() > 900.0 && !extra.is_empty() => {
                     ui.columns(2, |c| {
                         boxed(&mut c[0], &mut |ui| self.person_read(ui, act, id, "facts"));
                         c[0].add_space(6.0);
+                        // other names and contact details beside the list of life events
                         for (sec, title) in &extra {
-                            let col = if *sec == "names" { 0 } else { 1 };
-                            titled(&mut c[col], title, &mut |ui| self.person_read(ui, act, id, sec));
+                            titled(&mut c[1], title, &mut |ui| self.person_read(ui, act, id, sec));
                         }
                     });
                     self.facts_add_row(ui, act, id, &can_add, editing);

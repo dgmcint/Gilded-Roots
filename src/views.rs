@@ -616,7 +616,7 @@ impl App {
                 let nid = n.0;
                 r2.context_menu(|ui| self.person_menu(ui, nid, act));
                 if r2.double_clicked() {
-                    *act = Some(Action::Open(nid));
+                    *act = Some(Action::TreeDouble(nid));
                 } else if r2.clicked() {
                     *act = Some(Action::Highlight(nid));
                 }
@@ -1112,7 +1112,7 @@ impl App {
                                 self.family_panel(ui, rect, w, id, label_sc, label_sib, act);
                             }
                             if r2.double_clicked() {
-                                *act = Some(Action::Open(id));
+                                *act = Some(Action::TreeDouble(id));
                             } else if r2.clicked() {
                                 *act = Some(Action::Highlight(id));
                             }

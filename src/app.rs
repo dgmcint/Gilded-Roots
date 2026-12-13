@@ -308,6 +308,10 @@ pub(crate) struct Extra {
     /// Facts-tab sections added to a person with "+ Add to Facts" this session, shown even while
     /// still empty so they can be filled in (person, section).
     pub(crate) facts_added: HashSet<(u32, String)>,
+    /// A person double-clicked on a tree, and where: the little "start the tree here or open
+    /// their page" choice.
+    pub(crate) dbl_pick: Option<(u32, egui::Pos2)>,
+    pub(crate) last_pointer: egui::Pos2,
     /// The section just added, for the page to scroll to once it is drawn.
     pub(crate) facts_scroll: Option<(u32, String)>,
     /// Full screen with only the chart (from the floating toolbar's options), and whether the
@@ -475,6 +479,9 @@ pub(crate) enum Action {
     HomeTab,
     /// The First ancestor tree follows the mother's line (true) or the father's.
     FirstLine(bool),
+    /// A person double-clicked on a tree: ask whether to put them at the start of the tree or
+    /// open their page (or do the one chosen to always do).
+    TreeDouble(u32),
     /// One of the trees, from the floating toolbar or View > Tree (see `TREE_VIEWS`).
     TreeView(u8),
 }

@@ -73,6 +73,7 @@ mod person_lds;
 mod update;
 mod toolbox;
 mod lines;
+mod lifeevents;
 mod frame_sources;
 mod frame_files;
 mod frame_people;

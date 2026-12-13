@@ -199,7 +199,7 @@ impl App {
         let resp = ui.interact(r, egui::Id::new(("pedp", key)), Sense::click());
         crate::views::speak_person(&resp, &self.db, id);
         if resp.double_clicked() {
-            *act = Some(Action::Open(id));
+            *act = Some(Action::TreeDouble(id));
         } else if resp.clicked() {
             *act = Some(Action::Select(id));
         }

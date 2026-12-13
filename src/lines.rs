@@ -181,7 +181,7 @@ impl App {
         }
         r.context_menu(|ui| self.person_menu(ui, id, act));
         if r.double_clicked() {
-            *act = Some(Action::Open(id));
+            *act = Some(Action::TreeDouble(id));
         } else if r.clicked() {
             *act = Some(Action::Highlight(id));
         }

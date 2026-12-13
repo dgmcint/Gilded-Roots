@@ -6,6 +6,12 @@ Major work so far, in the order it was done.
 
 - **The Memories tab as a gallery**, like the genealogy websites: photos fill their tiles, **Group by person** can be
   turned off for one even grid, and **Size** picks small, medium or large tiles.
+- **The Facts tab lists a person's life events in date order**, like Ancestry: year and age, what happened, date
+  and place, notes and sources, with their marriages, and (Show family events) children born and deaths in the
+  family. **The Timeline** shows the same down a line, like FamilySearch, with historical events between.
+- **Double-click a person on a tree** to choose: start the tree with them (first generation) or open their page.
+  "Always" choices skip the question; Settings > Charts brings it back.
+- **The GEDCOM window says plainly what is import and what is export**, in two halves.
 - **No empty boxes on the Facts tab**: Other names and Contact details only appear when the person has some.
   **+ Add to Facts** adds one when it's needed, and goes straight to it.
 - **Photos never show as broken** when their small preview copies are missing (after a restore or a move): the photo

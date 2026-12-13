@@ -79,6 +79,11 @@ impl App {
                 self.x.settings_page = page;
                 self.x.settings_open = true;
             }
+            Action::TreeDouble(i) => match self.settings.tree_dbl {
+                1 => self.apply_action(Action::Select(i)),
+                2 => self.apply_action(Action::Open(i)),
+                _ => self.x.dbl_pick = Some((i, self.x.last_pointer)),
+            },
             Action::FirstLine(m) => {
                 self.settings.first_line_mother = m;
                 save_settings(&self.settings);
