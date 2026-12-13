@@ -2,6 +2,13 @@
 
 Major work so far, in the order it was done.
 
+## Next version (not released yet)
+
+- **The Memories tab as a gallery**, like the genealogy websites: photos fill their tiles, **Group by person** can be
+  turned off for one even grid, and **Size** picks small, medium or large tiles.
+- **Photos never show as broken** when their small preview copies are missing (after a restore or a move): the photo
+  itself is shown instead.
+
 ## 1.1.0 (12 December 2026)
 
 - **New names:** the Individual tab is now **Person**, Pedigree is **Trees** (it holds Pedigree, Descendants, Fan

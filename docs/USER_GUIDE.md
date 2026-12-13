@@ -463,6 +463,9 @@ and **Record a story** too. Research files are on the **Research** tab.
 - Memories are listed **under each person's name**, the home person first, then their parents, grandparents and
   further back (each marked Father, Grandmother and so on), then everyone else by name. Click a name to open their
   page.
+- Untick **Group by person** for one even grid of everything, in the same order, like the photo galleries on the
+  genealogy websites. **Size: Small, Medium, Large** sets how big the tiles are. Photos fill their tiles, cut to fit
+  rather than squeezed; click one to see the whole picture.
 - **Only the selected person** shows just their memories (and photos they are tagged in). Filter by name or caption.
 - Click a story to read or edit it, a PDF to read it in the built-in viewer, a recording to play it, a photo to view
   it, a note to open the person's page, or the name under any item to open that person.

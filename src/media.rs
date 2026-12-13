@@ -849,6 +849,17 @@ impl App {
                     self.x.gal_sel.clear();
                 }
             }
+            ui.separator();
+            if ui.checkbox(&mut self.settings.mem_group, crate::i18n::tr("Group by person")).on_hover_text(crate::i18n::tr("Under each person's name, the home person's family first; untick for one even grid")).changed() {
+                save_settings(&self.settings);
+            }
+            ui.label(crate::i18n::tr("Size:"));
+            for (k, l) in [(0u8, crate::i18n::tr("Small")), (1, crate::i18n::tr("Medium")), (2, crate::i18n::tr("Large"))] {
+                if ui.selectable_label(self.settings.mem_tile == k, l).clicked() {
+                    self.settings.mem_tile = k;
+                    save_settings(&self.settings);
+                }
+            }
             let online = self.db.people.values().map(|p| p.media.iter().filter(|m| online_photo(m)).count()).sum::<usize>();
             if online > 0 && ui.button(crate::i18n::trf("Remove online links ({})...", &["Remove online links (", ")..."], &[(online).to_string()])).on_hover_text(crate::i18n::tr("Take off every link to a photo stored on a website (Ancestry, MyHeritage...). Nothing on your computer is deleted.")).clicked() {
                 self.x.gal_online_confirm = true;
@@ -875,8 +886,9 @@ impl App {
                 items
             }
         };
-        // always under each person's name, so the memories are not all jumbled together
-        self.memory_cards(ui, act, &items, true);
+        // under each person's name (the home person's family first), or one even grid
+        let group = self.settings.mem_group;
+        self.memory_cards(ui, act, &items, group);
     }
 
     /// Files in the media folder that are not on anyone yet, to add to the selected person.
@@ -1052,8 +1064,14 @@ impl App {
         // fill each row, so nothing runs off the right edge.
         let gap = 12.0;
         let avail = (ui.available_width() - 4.0 - ui.spacing().scroll.bar_width).max(130.0);
-        let cols = (((avail + gap) / (170.0 + gap)).floor() as usize).max(1);
-        let cw = ((avail - gap * (cols as f32 - 1.0)) / cols as f32).clamp(120.0, 260.0);
+        // Small, Medium or Large tiles (the Memories tab's Size)
+        let (want, most) = match self.settings.mem_tile {
+            0 => (125.0, 190.0),
+            2 => (250.0, 380.0),
+            _ => (170.0, 260.0),
+        };
+        let cols = (((avail + gap) / (want + gap)).floor() as usize).max(1);
+        let cw = ((avail - gap * (cols as f32 - 1.0)) / cols as f32).clamp(110.0, most);
         // every row is the same height (room for a two-line name), so only the rows in view
         // need drawing, however many memories there are
         let row_h = (cw * 0.76).round() + 64.0;
@@ -1269,9 +1287,14 @@ impl App {
                                 ui.ctx().open_url(egui::OpenUrl::new_tab(m.path.clone()));
                             }
                         }
-                    } else if *kind == 1 && !m.thumb.is_empty() && m.thumb != "-" {
-                        let uri = img_uri(&mprev(&m.thumb));
-                        let r = ui.add(egui::Image::new(uri).fit_to_exact_size(size).rounding(4.0).sense(Sense::click()));
+                    } else if let Some(uri) = photo_tile_src(m, *kind, cw > 200.0) {
+                        // the photo fills the tile, cut to fit rather than squeezed, as on the
+                        // genealogy websites
+                        let uv = match ui.ctx().try_load_texture(&uri, egui::TextureOptions::LINEAR, egui::SizeHint::default()) {
+                            Ok(egui::load::TexturePoll::Ready { texture }) => cover_uv(size, texture.size),
+                            _ => Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
+                        };
+                        let r = ui.add(egui::Image::new(uri).uv(uv).maintain_aspect_ratio(false).fit_to_exact_size(size).rounding(4.0).sense(Sense::click()));
                         if self.x.gal_sel.contains(&(*id, *i)) {
                             ui.painter().rect_stroke(r.rect.expand(2.0), 5.0_f32, Stroke::new(3.0_f32, ui.visuals().hyperlink_color));
                         }
@@ -1403,5 +1426,64 @@ impl App {
         } else if !open {
             self.x.story = None;
         }
+    }
+}
+
+/// The picture for a photo's tile: its small preview (the larger one for big tiles) when it is
+/// there, or the photo itself when the previews were lost (after a restore or a move), so a
+/// tile never shows a broken picture. None for anything that is not a photo on this computer.
+pub(crate) fn photo_tile_src(m: &Media, kind: u8, big: bool) -> Option<String> {
+    if kind != 1 || online_photo(m) || m.file.is_empty() {
+        return None;
+    }
+    let order = if big { [&m.mid, &m.thumb] } else { [&m.thumb, &m.mid] };
+    for f in order {
+        if !f.is_empty() && f != "-" {
+            let t = mprev(f);
+            if t.is_file() {
+                return Some(img_uri(&t));
+            }
+        }
+    }
+    let full = mfile(&m.file);
+    full.is_file().then(|| img_uri(&full))
+}
+
+/// The part of a picture of `img` size that fills a tile of `tile` size, cut evenly from both
+/// sides (the middle kept), as texture coordinates.
+pub(crate) fn cover_uv(tile: egui::Vec2, img: egui::Vec2) -> Rect {
+    let (ta, ia) = (tile.x / tile.y.max(1.0), img.x.max(1.0) / img.y.max(1.0));
+    if ia > ta {
+        let w = ta / ia;
+        Rect::from_min_max(pos2((1.0 - w) / 2.0, 0.0), pos2((1.0 + w) / 2.0, 1.0))
+    } else {
+        let h = ia / ta;
+        Rect::from_min_max(pos2(0.0, (1.0 - h) / 2.0), pos2(1.0, (1.0 + h) / 2.0))
+    }
+}
+
+#[cfg(test)]
+mod tile_tests {
+    use super::*;
+
+    #[test]
+    fn cover_cuts_the_long_side_evenly() {
+        // a wide picture in a square tile: the middle half across, all of it down
+        let uv = cover_uv(vec2(100.0, 100.0), vec2(200.0, 100.0));
+        assert!((uv.min.x - 0.25).abs() < 1e-5 && (uv.max.x - 0.75).abs() < 1e-5);
+        assert!(uv.min.y == 0.0 && uv.max.y == 1.0);
+        // a tall picture in a wide tile: all of it across, the middle down
+        let uv = cover_uv(vec2(200.0, 100.0), vec2(100.0, 200.0));
+        assert!(uv.min.x == 0.0 && uv.max.x == 1.0);
+        assert!((uv.min.y - 0.375).abs() < 1e-5 && (uv.max.y - 0.625).abs() < 1e-5);
+    }
+
+    #[test]
+    fn a_photo_without_previews_uses_itself_and_nothing_breaks() {
+        // no such file anywhere: no tile picture rather than a broken one
+        let m = Media { file: "no-such-photo-anywhere.jpg".into(), thumb: "gone-t.jpg".into(), ..Default::default() };
+        assert!(photo_tile_src(&m, 1, false).is_none());
+        // not a photo: never a tile picture
+        assert!(photo_tile_src(&m, 2, false).is_none());
     }
 }
