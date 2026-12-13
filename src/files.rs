@@ -48,7 +48,7 @@ impl App {
         self.media_gap = if gap == 0 {
             "Photos and recordings: every file is in the backup.".to_string()
         } else {
-            format!("Photos and recordings: {} file(s) are not in the backup yet. Use Tools > Back up now.", gap)
+            format!("Photos and recordings: {} file(s) are not in the backup yet. Use File > Back up now.", gap)
         };
         self.verify_open = true;
     }

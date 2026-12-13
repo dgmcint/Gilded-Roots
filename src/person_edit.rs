@@ -56,7 +56,7 @@ impl App {
                     ui.end_row();
                     if home == Some(id) {
                         ui.label(crate::i18n::tr("Home person"));
-                        ui.label(crate::i18n::tr("This is the home person (change it in Tools > Home person...)"));
+                        ui.label(crate::i18n::tr("This is the home person (change it in Search > Home person...)"));
                         ui.end_row();
                     }
                     ui.label(crate::i18n::tr("Living"));

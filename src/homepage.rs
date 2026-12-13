@@ -149,7 +149,7 @@ impl App {
                             });
                         }
                         None => {
-                            ui.label(RichText::new(tr("No home person yet. Choose one with File > Home person...")).weak());
+                            ui.label(RichText::new(tr("No home person yet. Choose one with Search > Home person...")).weak());
                         }
                     });
                     // recent people, newest first (6, or up to 30 with Show more)

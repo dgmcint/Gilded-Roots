@@ -12,6 +12,14 @@ Major work so far, in the order it was done.
 - **Double-click a person on a tree** to choose: start the tree with them (first generation) or open their page.
   "Always" choices skip the question; Settings > Charts brings it back.
 - **The GEDCOM window says plainly what is import and what is export**, in two halves.
+- **The menus in the order other family history programs use:** File, Edit, View, Add, **Lists** (new: sources,
+  places, memories, groups, historical events, the to-do list), Search, Reports, Tools, Help. Backups are on File,
+  Find duplicates and merge on Edit, the home person, Back and Forward on Search, and the Relationship calculator
+  with the other calculators. Add has Brother or sister.
+- **Relationships as cards** on the Person page, like the pedigree's (photo, name, years), and **children as cards**
+  on the Family tab like the couple, with the card text easier to read.
+- **More shortcuts, as in other family history programs:** Ctrl/Cmd+E edit; Ctrl/Cmd+Shift+C, S or P add a child,
+  spouse or parent; Alt+Left and Alt+Right back and forward; Space starts the tree with the highlighted person.
 - **No empty boxes on the Facts tab**: Other names and Contact details only appear when the person has some.
   **+ Add to Facts** adds one when it's needed, and goes straight to it.
 - **Photos never show as broken** when their small preview copies are missing (after a restore or a move): the photo

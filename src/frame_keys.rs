@@ -25,6 +25,38 @@ impl App {
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::N)) {
             *act = Some(Action::Add(Kind::Person));
         }
+        // the shortcuts other family history programs use: edit, add a child, spouse or parent,
+        // back and forward, and Space to start the tree with the highlighted person
+        if !ctx.wants_keyboard_input() && self.dlg.is_none() {
+            let cs = egui::Modifiers::COMMAND | egui::Modifiers::SHIFT;
+            if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::E)) && self.sel.is_some() {
+                *act = Some(Action::EditStart);
+            }
+            if ctx.input_mut(|i| i.consume_key(cs, egui::Key::C)) && self.sel.is_some() {
+                *act = Some(Action::Add(Kind::Child(None)));
+            }
+            if ctx.input_mut(|i| i.consume_key(cs, egui::Key::S)) && self.sel.is_some() {
+                *act = Some(Action::Add(Kind::Spouse));
+            }
+            if ctx.input_mut(|i| i.consume_key(cs, egui::Key::P)) {
+                if let Some(id) = self.sel {
+                    // the father first, then the mother
+                    let (f, _) = self.db.parents(id);
+                    *act = Some(Action::Add(if f.is_none() { Kind::Father } else { Kind::Mother }));
+                }
+            }
+            if ctx.input_mut(|i| i.consume_key(egui::Modifiers::ALT, egui::Key::ArrowLeft)) {
+                *act = Some(Action::Back);
+            }
+            if ctx.input_mut(|i| i.consume_key(egui::Modifiers::ALT, egui::Key::ArrowRight)) {
+                *act = Some(Action::Forward);
+            }
+            if matches!(self.view, View::Pedigree | View::Descendants | View::Family) && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Space)) {
+                if let Some(h) = self.hl.filter(|h| self.db.people.contains_key(h)) {
+                    *act = Some(Action::Select(h));
+                }
+            }
+        }
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Equals)) {
             *act = Some(Action::SetZoom(self.settings.zoom + 0.1));
         }

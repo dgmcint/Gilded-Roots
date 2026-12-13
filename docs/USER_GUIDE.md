@@ -187,7 +187,7 @@ standard form.
   (they become the first generation) or **open their page**; the little menu also has **Always:** choices, and
   Settings → Charts → **Double-clicking a person on a tree** changes it back to asking.
 - **Home person:** the **Home** button (or the Home key) goes back to the home person, the one the charts start
-  from. To choose another, use **File → Home person...** (also in Tools); it is kept out of the way of everyday
+  from. To choose another, use **Search → Home person...** (also in Tools); it is kept out of the way of everyday
   clicks on purpose. Each tree keeps its own home person; an imported tree brings its home person with it.
 - **Recent people** on the Home tab lists the people you looked at, newest first (**Show more** for up to 30). Click a
   name to go to them; double-click to open their page.
@@ -208,19 +208,29 @@ part of a name, a year, an ID (`#123`) or what you want to do ("add spouse", "pl
 to choose and **Enter** to go; **Esc** closes it. With nothing typed it shows your bookmarked people and every
 command. A number on its own finds that ID first.
 
-## The Reports and Tools menus
+## The menus
+The menu bar is laid out as in other family history programs: **File, Edit, View, Add, Lists, Search, Reports,
+Tools, Help**.
+- **File:** family trees, the tree title, archives, **Back up now** and **Backups**, GEDCOM import and export, the
+  family website, **Print...** and Quit.
+- **Edit:** Undo and Redo, **Edit person** (Ctrl/Cmd+E), find and replace in notes, special letters, **Find
+  duplicates and merge**, and Settings.
+- **View:** the **Tree** to show, **Go to tab**, fit the chart, the floating toolbar, and full screen.
+- **Add:** a person, father, mother, spouse, child, brother or sister, or another set of parents.
+- **Lists:** the things kept once and used by many people: **Sources and repositories**, **Places** (F9),
+  **Memories**, **Groups**, **Historical events** and the **Research to-do list** (F8).
+- **Search:** find a person, by ID number or as a couple, **Search everything**, go to or choose the **home
+  person**, and **Back** and **Forward** (Alt+Left, Alt+Right).
 - **Reports:** the report designer, blank forms, lists, ancestor and descendant lists and books, the family book,
-  birthdays and anniversaries, and the source list. To print what is on screen, use **File → Print...**.
-- **Tools:** first **Research**, a list with **Research files**, **Theories and evidence** and **Letters and
-  correspondence** (the three parts of the Research tab), the **research to-do list** (F8), the **research journal**
-  and the **research notepad** (F10), **Sources and repositories**, **Historical events**, and **Search websites for
-  this person**. Then the calculators and checks (the date and tombstone calculators, Soundex, family statistics,
-  places, the data checker (F7) and finding duplicates), then the tree: the home person, renumbering, sorting media,
-  the history of changes, saved versions, a **Backups** list (back up now, settings, checking and restoring), moving
-  your data folder and making the program portable.
+  birthdays and anniversaries, and the source list.
+- **Tools:** first **Research**, a list with **Research files**, **Theories and evidence**, **Letters and
+  correspondence**, the **research journal**, the **research notepad** (F10) and **Search websites for this
+  person**. Then the calculators (date, tombstone, Soundex, **Relationship calculator**, family statistics), the
+  **Data checker** (F7), and the tree's upkeep: renumbering, sorting media, the history of changes, saved versions,
+  moving your data folder and making the program portable.
 
-Both menus end with **Open in a window that stays open**: the same things in one window with Research,
-Reports, Calculators and checks, and Tree and backups as pages down the side, like Settings, for when you want them
+Reports and Tools end with **Open in a window that stays open**: the same things in one window with Research,
+Reports, Lists and Tools as pages down the side, like Settings, for when you want them
 at hand while you work.
 
 ## The Home tab
@@ -406,7 +416,7 @@ things back.
 - **Other relationships** records guardians, godparents, foster carers and similar links.
 
 ## Sources and citations
-**Tools → Research → Sources and repositories…** manages sources (written once) and repositories (where they are kept).
+**Lists → Sources and repositories…** manages sources (written once) and repositories (where they are kept).
 On a person, event or family, add a citation: choose the source, then enter the page, quality, transcription,
 web address and the date you looked. **Reports → Source list** prints a bibliography.
 
@@ -437,7 +447,7 @@ untick any note to leave it alone, then press **Replace**. Undo puts everything 
 ## Research to-do list
 Every person has a **Research to-do** panel on their Person page. Type what you still want to find ("1880
 census", "marriage record") and press **Add task**. Tick a task when it is done. Tasks can be added and ticked even
-while the page is locked, because they do not change any facts. **Tools → Research → Research to-do list** (or **F8**) shows
+while the page is locked, because they do not change any facts. **Lists → Research to-do list** (or **F8**) shows
 every task in the tree; filter by words or names, and click a name to go to that person. Tasks are saved in GEDCOM
 exports as `_TODO`, which RootsMagic and Legacy also read.
 
@@ -616,7 +626,7 @@ paper.
 # Research tools
 
 ## Search and relationships
-**Search → Find individual…** (or **F3**) and **Search → Relationship finder…**. The Find window has three ways to
+**Search → Find a person…** (or **F3**) and **Tools → Relationship calculator…**. The Find window has three ways to
 search: **Name or place**; **ID number** (finds someone by their ID, and also by their old number if the tree was
 renumbered); and **A couple** (type part of each partner's name, in either order, and click the couple to open
 their family). **Search → Find by ID number** and **Search → Find a couple** open it on those. The relationship
@@ -629,7 +639,7 @@ found, in any order. Results are grouped by person; click one to go there (a per
 a notepad page).
 
 ## Places
-**Tools → Places...** (or **F9**) lists every place in your tree and how often it is used. Pick one to see who was born,
+**Lists → Places...** (or **F9**) lists every place in your tree and how often it is used. Pick one to see who was born,
 married, died or buried there, oldest first. **Spelled more than one way** groups places that are probably the same
 ("Portland, Oregon, USA" and "portland, oregon"). Pick a spelling, type the one you want under **Change this spelling
 to**, and press **Change everywhere**. Edit → Undo puts it back. Everything here works without the internet.
@@ -653,7 +663,7 @@ or had other events (blue). It works without the internet: the world map and abo
 - Places are matched like "Town, County, State, Country"; "USA" can be left out. Fixing spellings in Tools > Places helps.
 
 ## Groups (focus and filter)
-**Search → Groups** picks out a set of people and keeps it with the tree under a name, such as "Harwood line" or
+**Lists → Groups** picks out a set of people and keeps it with the tree under a name, such as "Harwood line" or
 "Born in Idaho". Type a name and press **New group**, then fill it in either way, as often as you like:
 
 - **By relationship:** choose who to start from (the selected person or the home person), then just that person,
@@ -763,7 +773,7 @@ shows the entries about them and has **Add a journal entry**.
 ## Historical events in timelines
 A person's timeline shows world events (and regional ones for the places in their life) that happened while they were
 alive, with their age at the time, in grey italics: wars, pandemics, census years, migrations. Turn them off with the
-"with historical events" tick. **Tools → Research → Historical events** lists the built-in events and lets you add your own
+"with historical events" tick. **Lists → Historical events** lists the built-in events and lets you add your own
 (a local flood, a mine closing, the year the family moved).
 
 ## Family statistics
@@ -773,12 +783,12 @@ where people were born, the most common first names, and every surname with wher
 one surname's people on the Map; the Map also has a **Surname** choice.
 
 ## Finding duplicates
-**Tools → Find duplicates** compares people whose surnames sound alike (Smith and Smyth), women under their maiden
+**Edit → Find duplicates and merge** compares people whose surnames sound alike (Smith and Smyth), women under their maiden
 names too, and recognises nicknames (Bill and William, Peggy and Margaret) and one-letter typos (Jonathon, Jonathan).
 Each match lists its reasons; nothing is merged without your confirmation on the review screen.
 
 ## Merging duplicates
-- **Tools → Find duplicates** lists possible matches with reasons. Open one to see the review screen.
+- **Edit → Find duplicates and merge** lists possible matches with reasons. Open one to see the review screen.
 - Or use **Merge with another person…** on a person's page (people also have ID numbers, shown as `#123`).
 - Differing facts are marked; click the one to keep. Tick the confirmation box(es) to merge. **Edit → Undo** reverses it.
 - When importing a second file, choose **Add to my tree** in the Import options and confirm each suspected match as
@@ -833,14 +843,14 @@ details when you share a file.
 Gilded Roots saves your tree in the background a moment after each change; the status bar says when it was last
 saved. Each day you use it, a checked backup is made, and the last 14 days are kept. On top of that:
 
-- **Back up now** on the main toolbar (or **Tools → Backups → Back up now**) makes a backup straight away, photos and
+- **Back up now** on the main toolbar (or **File → Back up now**) makes a backup straight away, photos and
   recordings included. **Check backups…** re-verifies them.
 - **Restore from a dated backup…** and **Restore previous tree** recover earlier states.
 - A **Family Tree Archive** (File → Save Family Tree Archive) is one file you can keep anywhere: see below.
 - **Help → Open data folder** shows where your tree is.
 
 ## Backup settings
-**Tools → Backups → Backup settings** chooses how often backups are made (every hour, every day or every week), how many to keep,
+**File → Backups → Backup settings** chooses how often backups are made (every hour, every day or every week), how many to keep,
 and a **second copy** folder (a USB stick, external drive or another folder) where each backup also saves a complete
 Family Tree Archive. If that drive is not plugged in, you are told and the normal backup still happens.
 
@@ -895,7 +905,7 @@ next to the `.ged` file; keep the two together. Every export is read back and ch
 as above) or a **GEDZIP with photos**, one `.gdz` file holding the GEDCOM 7 file and every photo and document. Each
 comes as everything or with living people private. Not every program reads GEDCOM 7 yet; if the program you are
 sending to is older, use the ordinary export. GEDCOM 7 files and GEDZIP files can also be brought in with
-**File → Import tree...**, photos and all.
+**File → GEDCOM: import and export... → Import a tree...**, photos and all.
 
 ## Separate family trees
 **File → Family trees** keeps unrelated research apart: your own family, your spouse's, a client's or a one-name study.
@@ -1017,13 +1027,16 @@ census forms and a few printouts are still in English for now. Your own names, p
 More languages are coming.
 
 ## Keyboard shortcuts
-- **F1** user guide · **F2** edit the selected person · **F3** find a person · **F4** quick jump
+- **F1** user guide · **F2** or **Ctrl/Cmd+E** edit the selected person · **F3** find a person · **F4** quick jump
 - **F5** fit the chart to the window · **F6** next tab · **F7** data checker · **F8** research to-do list
 - **F9** places · **F11** full screen · **F12** history of changes
 - **Ctrl/Cmd+1 to 9** Family, Trees, Descendants, Person, Memories, Fan chart, Person list, Map, DNA
 - **Ctrl/Cmd+K** quick jump · **Ctrl/Cmd+Z** undo · **Ctrl/Cmd+Y** redo (Mac: **Shift+Cmd+Z**) · **Ctrl/Cmd+D** repeat the last date or place
 - **Ctrl/Cmd+,** settings · **Ctrl/Cmd+P** the Print window · **Ctrl/Cmd+Q** quit (Mac and Linux)
 - **Arrow keys** move around the chart · **Home** goes to the home person · **Ctrl/Cmd + / -** zoom
+- **Ctrl/Cmd+Shift+C / S / P** add a child, spouse or parent (the father first, then the mother)
+- **Alt+Left / Alt+Right** back and forward through the people you visited · **Space** starts the tree with the
+  highlighted person
 - On a Mac the top-row keys control brightness and volume. Hold **fn** to use them as F keys, or use
   **Cmd+?** for help and **Ctrl+Cmd+F** for full screen.
 

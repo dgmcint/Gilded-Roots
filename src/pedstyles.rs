@@ -181,7 +181,7 @@ impl App {
     }
 
     /// One person's photo, or their initial, in a rectangle (`round` for a circle).
-    fn ped_face(&self, ui: &mut egui::Ui, r: Rect, p: &Person, round: bool, back: Color32, ink: Color32) {
+    pub(crate) fn ped_face(&self, ui: &mut egui::Ui, r: Rect, p: &Person, round: bool, back: Color32, ink: Color32) {
         let rounding = if round { r.width() / 2.0 } else { 4.0 };
         match self.portrait_src(p).filter(|_| self.settings.box_photos) {
             Some((uri, fr)) => put_photo(ui, r, &uri, fr, rounding),

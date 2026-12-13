@@ -3,7 +3,8 @@
 use super::*;
 
 impl App {
-    /// The menu bar at the top of the window: File, Edit, Add, View, Search, Reports, Tools, Help.
+    /// The menu bar at the top of the window, in the order family history programs use: File, Edit,
+    /// View, Add, Lists, Search, Reports, Tools, Help.
     pub(crate) fn menu_bar(&mut self, ctx: &egui::Context, act: &mut Option<Action>) {
         let (has_f, has_m) = self.sel.map(|s| self.db.parents(s)).map(|(f, m)| (f.is_some(), m.is_some())).unwrap_or((false, false));
         egui::TopBottomPanel::top("top").show(ctx, |ui| {
@@ -27,10 +28,12 @@ impl App {
                         ui.close_menu();
                     }
                     ui.separator();
-                    if ui.button(crate::i18n::tr("Home person...")).on_hover_text(crate::i18n::tr("Choose who the Home button and Home key go back to")).clicked() {
-                        self.home_pick = Some(String::new());
+                    if ui.button(crate::i18n::tr("Back up now (data and photos)")).clicked() {
+                        self.backup_now(true);
                         ui.close_menu();
                     }
+                    ui.menu_button(crate::i18n::tr("Backups"), |ui| self.tools_backups(ui));
+                    ui.separator();
                     if ui.button(crate::i18n::tr("GEDCOM: import and export...")).on_hover_text(crate::i18n::tr("Bring in a tree from another program or website, or send yours out in every GEDCOM form")).clicked() {
                         self.x.ged_open = true;
                         ui.close_menu();
@@ -38,13 +41,6 @@ impl App {
                     if ui.button(crate::i18n::tr("Make a family website...")).on_hover_text(crate::i18n::tr("Web pages for every person, to put on a USB stick or send to relatives. Living people are left out.")).clicked() {
                         self.web_open();
                         ui.close_menu();
-                    }
-                    {
-                        let fs = ctx.input(|i| i.viewport().fullscreen.unwrap_or(false));
-                        if ui.add(menu_item(if fs { crate::i18n::tr("Leave full screen") } else { crate::i18n::tr("Full screen") }, if MAC { "Ctrl+Cmd+F" } else { "F11" })).clicked() {
-                            ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(!fs));
-                            ui.close_menu();
-                        }
                     }
                     ui.separator();
                     if ui.add(menu_item(crate::i18n::tr("Print..."), if MAC { "Cmd+P" } else { "Ctrl+P" })).on_hover_text(crate::i18n::tr("The Print window: what to print, the paper, and keeping living people private")).clicked() {
@@ -76,8 +72,14 @@ impl App {
                         ui.close_menu();
                     }
                     ui.separator();
-                    if ui.button(crate::i18n::tr("Edit person")).clicked() {
-                        self.view = View::Person;
+                    if ui.add_enabled(self.sel.is_some(), menu_item(crate::i18n::tr("Edit person"), "Cmd+E")).clicked() {
+                        *act = Some(Action::EditStart);
+                        ui.close_menu();
+                    }
+                    ui.separator();
+                    if ui.button(crate::i18n::tr("Find duplicates and merge...")).on_hover_text(crate::i18n::tr("People who may have been entered twice, side by side, to merge or leave")).clicked() {
+                        self.dups = self.db.duplicate_pairs().into_iter().filter(|x| !self.dup_ignore.contains(&(x.0, x.1))).collect();
+                        self.dup_open = true;
                         ui.close_menu();
                     }
                     // here on every computer (on a Mac it is in the Gilded Roots menu too, as Mac
@@ -88,38 +90,7 @@ impl App {
                         ui.close_menu();
                     }
                 });
-                ui.menu_button(crate::i18n::tr("Add"), |ui| {
-                    if ui.button(crate::i18n::tr("Person...")).clicked() {
-                        *act = Some(Action::Add(Kind::Person));
-                        ui.close_menu();
-                    }
-                    if ui.button(crate::i18n::tr("Spouse...")).clicked() {
-                        *act = Some(Action::Add(Kind::Spouse));
-                        ui.close_menu();
-                    }
-                    if ui.add_enabled(!has_f, egui::Button::new(crate::i18n::tr("Father..."))).clicked() {
-                        *act = Some(Action::Add(Kind::Father));
-                        ui.close_menu();
-                    }
-                    if ui.add_enabled(!has_m, egui::Button::new(crate::i18n::tr("Mother..."))).clicked() {
-                        *act = Some(Action::Add(Kind::Mother));
-                        ui.close_menu();
-                    }
-                    if ui.button(crate::i18n::tr("Child...")).clicked() {
-                        let fid = self.sel.and_then(|s| self.db.fams_of(s).first().copied());
-                        *act = Some(Action::Add(Kind::Child(fid)));
-                        ui.close_menu();
-                    }
-                    if ui.button(crate::i18n::tr("Another set of parents (adoptive, step...)...")).clicked() {
-                        *act = Some(Action::Add(Kind::NewParent(true)));
-                        ui.close_menu();
-                    }
-                });
                 ui.menu_button(crate::i18n::tr("View"), |ui| {
-                    if ui.add(menu_item(crate::i18n::tr("Go to home person"), "Home")).clicked() {
-                        *act = Some(Action::GoHome);
-                        ui.close_menu();
-                    }
                     if ui.add(menu_item(crate::i18n::tr("Fit chart to window"), "F5")).clicked() {
                         *act = Some(Action::Fit);
                         ui.close_menu();
@@ -156,6 +127,40 @@ impl App {
                         ui.close_menu();
                     }
                 });
+                ui.menu_button(crate::i18n::tr("Add"), |ui| {
+                    if ui.add(menu_item(crate::i18n::tr("Person..."), "Cmd+N")).clicked() {
+                        *act = Some(Action::Add(Kind::Person));
+                        ui.close_menu();
+                    }
+                    ui.separator();
+                    if ui.add_enabled(!has_f, menu_item(crate::i18n::tr("Father..."), "Cmd+Shift+P")).clicked() {
+                        *act = Some(Action::Add(Kind::Father));
+                        ui.close_menu();
+                    }
+                    if ui.add_enabled(!has_m, egui::Button::new(crate::i18n::tr("Mother..."))).clicked() {
+                        *act = Some(Action::Add(Kind::Mother));
+                        ui.close_menu();
+                    }
+                    if ui.add(menu_item(crate::i18n::tr("Spouse..."), "Cmd+Shift+S")).clicked() {
+                        *act = Some(Action::Add(Kind::Spouse));
+                        ui.close_menu();
+                    }
+                    if ui.add(menu_item(crate::i18n::tr("Child..."), "Cmd+Shift+C")).clicked() {
+                        let fid = self.sel.and_then(|s| self.db.fams_of(s).first().copied());
+                        *act = Some(Action::Add(Kind::Child(fid)));
+                        ui.close_menu();
+                    }
+                    if ui.add_enabled(self.sel.is_some(), egui::Button::new(crate::i18n::tr("Brother or sister..."))).clicked() {
+                        *act = Some(Action::Add(Kind::Sibling));
+                        ui.close_menu();
+                    }
+                    ui.separator();
+                    if ui.button(crate::i18n::tr("Another set of parents (adoptive, step...)...")).clicked() {
+                        *act = Some(Action::Add(Kind::NewParent(true)));
+                        ui.close_menu();
+                    }
+                });
+                ui.menu_button(crate::i18n::tr("Lists"), |ui| self.tools_lists(ui, act));
                 ui.menu_button(crate::i18n::tr("Search"), |ui| {
                     if ui.add(menu_item(crate::i18n::tr("Find a person..."), "F3")).clicked() {
                         self.find_open = true;
@@ -178,15 +183,20 @@ impl App {
                         ui.close_menu();
                     }
                     ui.separator();
-                    if ui.button(crate::i18n::tr("Groups (focus and filter)...")).on_hover_text(crate::i18n::tr("Pick out a set of people by relationship or by what is recorded, then show, print, export or split them off")).clicked() {
-                        self.x.groups_open = true;
+                    if ui.add(menu_item(crate::i18n::tr("Go to home person"), "Home")).clicked() {
+                        *act = Some(Action::GoHome);
                         ui.close_menu();
                     }
-                    if ui.button(crate::i18n::tr("Relationship finder...")).clicked() {
-                        self.rel_open = true;
-                        if self.rel_a.is_none() {
-                            self.rel_a = self.sel;
-                        }
+                    if ui.button(crate::i18n::tr("Home person...")).on_hover_text(crate::i18n::tr("Choose who the Home button and Home key go back to")).clicked() {
+                        self.home_pick = Some(String::new());
+                        ui.close_menu();
+                    }
+                    if ui.add(menu_item(crate::i18n::tr("Back"), "Alt+Left")).on_hover_text(crate::i18n::tr("The person you were on before")).clicked() {
+                        *act = Some(Action::Back);
+                        ui.close_menu();
+                    }
+                    if ui.add(menu_item(crate::i18n::tr("Forward"), "Alt+Right")).clicked() {
+                        *act = Some(Action::Forward);
                         ui.close_menu();
                     }
                 });
@@ -202,7 +212,7 @@ impl App {
                     self.tools_calc(ui, act);
                     ui.separator();
                     self.tools_tree(ui, act);
-                    self.tools_window_item(ui, 2);
+                    self.tools_window_item(ui, 3);
                 });
                 crate::tour::mark("menu:Tools", r.response.rect);
                 ui.menu_button(crate::i18n::tr("Help"), |ui| {
@@ -254,7 +264,7 @@ impl App {
                             ("Ctrl/Cmd+,", "Settings"),
                             ("Ctrl/Cmd+P", "Print what the tab shows"),
                             ("Ctrl/Cmd+Q", "Quit (Mac and Linux)"),
-                            ("F2", "Edit the selected person"),
+                            ("F2  or  Ctrl/Cmd+E", "Edit the selected person"),
                             ("F3", "Find a person"),
                             ("F4  or  Ctrl/Cmd+K", "Quick jump"),
                             ("F5", "Fit the chart to the window"),
@@ -268,6 +278,9 @@ impl App {
                             ("F12", "History of changes"),
                             ("Arrow keys", "Move around the chart"),
                             ("Home", "Go to the home person"),
+                            ("Ctrl/Cmd+Shift+C / S / P", "Add a child, spouse or parent"),
+                            ("Alt+Left / Alt+Right", "Back and forward through the people you visited"),
+                            ("Space", "Start the tree with the highlighted person"),
                             ("Ctrl/Cmd+1..9", "Family, Trees, Descendants, Person, Memories, Fan chart, Person list, Map, DNA"),
                             ("Ctrl/Cmd + / -", "Zoom the chart"),
                         ] {

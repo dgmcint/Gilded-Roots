@@ -160,7 +160,7 @@ impl App {
                     self.hl = None;
                     self.fx = 0;
                 } else {
-                    self.status = crate::i18n::tr("No home person set yet. Choose one with File > Home person...").to_string();
+                    self.status = crate::i18n::tr("No home person set yet. Choose one with Search > Home person...").to_string();
                 }
             }
             Action::PrintDescendants => {

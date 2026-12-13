@@ -3,6 +3,42 @@
 use super::*;
 
 impl App {
+    /// A relative on the Person page, as a small card like the pedigree's: their photo (or
+    /// initial), name and years, and a note under it. A click goes to them; right-click gives
+    /// the usual menu.
+    pub(crate) fn rel_card(&self, ui: &mut egui::Ui, act: &mut Option<Action>, who: u32, note: &str) {
+        let Some(p) = self.db.people.get(&who) else { return };
+        let (_, edge, box_c, hover_c, ink_c, _, _) = self.chart_colors(ui);
+        let h = if note.is_empty() { 46.0 } else { 54.0 };
+        let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width().min(420.0), h), Sense::click());
+        crate::views::speak_person(&resp, &self.db, who);
+        let hov = resp.hovered();
+        crate::views::card(ui.painter(), rect, 8.0, if hov { hover_c } else { box_c }, edge, ui.visuals().dark_mode);
+        let face = Rect::from_min_size(rect.min + vec2(5.0, 5.0), vec2(h - 10.0, h - 10.0));
+        let back = ink_c.gamma_multiply(0.15);
+        let mut sub = ui.new_child(egui::UiBuilder::new().max_rect(face));
+        self.ped_face(&mut sub, face, p, false, back, ink_c);
+        let tx = face.max.x + 10.0;
+        let clip = ui.painter().with_clip_rect(rect.shrink(3.0));
+        let l = life(p);
+        let name = styled_name(p);
+        let weak = ink_c.gamma_multiply(0.7);
+        if note.is_empty() {
+            clip.text(pos2(tx, rect.min.y + h * 0.36), Align2::LEFT_CENTER, name, FontId::proportional(15.0), ink_c);
+            clip.text(pos2(tx, rect.min.y + h * 0.72), Align2::LEFT_CENTER, l, FontId::proportional(12.5), weak);
+        } else {
+            clip.text(pos2(tx, rect.min.y + h * 0.27), Align2::LEFT_CENTER, name, FontId::proportional(15.0), ink_c);
+            clip.text(pos2(tx, rect.min.y + h * 0.55), Align2::LEFT_CENTER, l, FontId::proportional(12.5), weak);
+            clip.text(pos2(tx, rect.min.y + h * 0.80), Align2::LEFT_CENTER, note, FontId::proportional(11.5), weak);
+        }
+        let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+        resp.context_menu(|ui| self.person_menu(ui, who, act));
+        if resp.clicked() {
+            *act = Some(Action::Select(who));
+        }
+        ui.add_space(2.0);
+    }
+
     /// One block of the Person page. The big blocks live in the dock on the right.
     /// The Person page while it is locked: plain, readable text instead of greyed-out boxes.
     pub(crate) fn person_read(&mut self, ui: &mut egui::Ui, act: &mut Option<Action>, id: u32, sec: &str) {
@@ -41,15 +77,10 @@ impl App {
                 self.life_line(ui, act, id);
             }
             "relationships" => {
+                // each relative as a small card like the pedigree's: photo or initial, name,
+                // years, and a note (married when and where, adopted, the role)
                 let link = |ui: &mut egui::Ui, act: &mut Option<Action>, who: u32, extra: &str| {
-                    ui.horizontal(|ui| {
-                        if ui.link(RichText::new(self.db.label(who)).size(15.0)).clicked() {
-                            *act = Some(Action::Select(who));
-                        }
-                        if !extra.is_empty() {
-                            ui.label(RichText::new(extra).small().weak());
-                        }
-                    });
+                    self.rel_card(ui, act, who, extra);
                 };
                 let pf = self.db.parent_families(id);
                 lab(ui, if pf.len() > 1 { "Parents (more than one set)" } else { "Parents" });
@@ -85,14 +116,22 @@ impl App {
                             ui.label(RichText::new(crate::i18n::tr("Unknown partner")).italics());
                         }
                     }
-                    for k in &f.kids {
-                        if self.db.people.contains_key(k) {
+                    // their children, set in under the couple with a line down the side
+                    let kids: Vec<u32> = f.kids.iter().copied().filter(|k| self.db.people.contains_key(k)).collect();
+                    if !kids.is_empty() {
+                        let top = ui.cursor().min.y;
+                        let x = ui.cursor().min.x + 9.0;
+                        for k in &kids {
                             ui.horizontal(|ui| {
-                                ui.add_space(18.0);
-                                link(ui, act, *k, self.db.child_note(*fid, *k).trim());
+                                ui.add_space(22.0);
+                                ui.vertical(|ui| link(ui, act, *k, self.db.child_note(*fid, *k).trim()));
                             });
                         }
+                        let bot = ui.cursor().min.y - 26.0;
+                        let st = ui.visuals().widgets.noninteractive.bg_stroke;
+                        ui.painter().line_segment([pos2(x, top - 2.0), pos2(x, bot)], st);
                     }
+                    ui.add_space(4.0);
                 }
                 let sibs = self.db.siblings(id);
                 if !sibs.is_empty() {

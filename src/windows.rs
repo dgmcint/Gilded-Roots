@@ -38,7 +38,7 @@ impl App {
             if self.x.renum_how == 0 {
                 match &home {
                     Some(h) => ui.label(RichText::new(crate::i18n::trf("{} (the home person) becomes number 1.", &["", " (the home person) becomes number 1."], &[(h).to_string()])).small()),
-                    None => ui.label(RichText::new(crate::i18n::tr("No home person is set, so the first person in the tree becomes number 1. (Tools > Home person... chooses one.)")).small()),
+                    None => ui.label(RichText::new(crate::i18n::tr("No home person is set, so the first person in the tree becomes number 1. (Search > Home person... chooses one.)")).small()),
                 };
             }
             ui.add_space(6.0);

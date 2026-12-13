@@ -4,7 +4,7 @@
 use super::*;
 
 /// The pages of the Tools window.
-pub(crate) const TOOL_PAGES: [&str; 4] = ["Research", "Reports", "Calculators and checks", "Tree and backups"];
+pub(crate) const TOOL_PAGES: [&str; 4] = ["Research", "Reports", "Lists", "Tools"];
 
 impl App {
     pub(crate) fn tools_window(&mut self, ctx: &egui::Context, act: &mut Option<Action>) {
@@ -48,8 +48,13 @@ impl App {
                                 match page {
                                     0 => self.tools_research(ui, act),
                                     1 => self.tools_reports(ui, act),
-                                    2 => self.tools_calc(ui, act),
-                                    _ => self.tools_tree(ui, act),
+                                    2 => self.tools_lists(ui, act),
+                                    _ => {
+                                        self.tools_calc(ui, act);
+                                        ui.separator();
+                                        self.tools_tree(ui, act);
+                                        ui.menu_button(crate::i18n::tr("Backups"), |ui| self.tools_backups(ui));
+                                    }
                                 }
                             });
                         });
@@ -96,14 +101,6 @@ impl App {
             ui.close_menu();
         }
         ui.separator();
-        if ui.button(crate::i18n::tr("Sources and repositories...")).clicked() {
-            self.src_open = true;
-            ui.close_menu();
-        }
-        if ui.button(crate::i18n::tr("Historical events...")).clicked() {
-            self.x.hist_open = true;
-            ui.close_menu();
-        }
         let who = self.sel.and_then(|i| self.db.people.get(&i)).cloned();
         ui.add_enabled_ui(who.is_some(), |ui| {
             ui.menu_button(crate::i18n::tr("Search websites for this person"), |ui| {
@@ -211,12 +208,15 @@ impl App {
             }
             ui.close_menu();
         }
-        if ui.button(crate::i18n::tr("Family statistics...")).clicked() {
-            self.x.stats_open = true;
+        if ui.button(crate::i18n::tr("Relationship calculator...")).on_hover_text(crate::i18n::tr("How two people are related: 2nd cousin, once removed and so on")).clicked() {
+            self.rel_open = true;
+            if self.rel_a.is_none() {
+                self.rel_a = self.sel;
+            }
             ui.close_menu();
         }
-        if ui.button(crate::i18n::tr("Places...")).clicked() {
-            self.x.places_open = true;
+        if ui.button(crate::i18n::tr("Family statistics...")).clicked() {
+            self.x.stats_open = true;
             ui.close_menu();
         }
         ui.separator();
@@ -224,9 +224,33 @@ impl App {
             self.check_open = true;
             ui.close_menu();
         }
-        if ui.button(crate::i18n::tr("Find duplicates...")).clicked() {
-            self.dups = self.db.duplicate_pairs().into_iter().filter(|x| !self.dup_ignore.contains(&(x.0, x.1))).collect();
-            self.dup_open = true;
+    }
+
+    /// Lists: the things stored once and used by many people: sources and repositories,
+    /// places, memories, groups and historical events.
+    pub(crate) fn tools_lists(&mut self, ui: &mut egui::Ui, _act: &mut Option<Action>) {
+        if ui.button(crate::i18n::tr("Sources and repositories...")).clicked() {
+            self.src_open = true;
+            ui.close_menu();
+        }
+        if ui.add(menu_item(crate::i18n::tr("Places..."), "F9")).clicked() {
+            self.x.places_open = true;
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Memories (photos, documents, stories)")).clicked() {
+            self.view = View::Memories;
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Groups (focus and filter)...")).on_hover_text(crate::i18n::tr("Pick out a set of people by relationship or by what is recorded, then show, print, export or split them off")).clicked() {
+            self.x.groups_open = true;
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Historical events...")).clicked() {
+            self.x.hist_open = true;
+            ui.close_menu();
+        }
+        if ui.add(menu_item(crate::i18n::tr("Research to-do list..."), "F8")).clicked() {
+            self.x.todo_open = true;
             ui.close_menu();
         }
     }
@@ -234,10 +258,6 @@ impl App {
     /// The tree and its backups: the home person, numbering, media folders, history, saved
     /// versions, backups and where the tree is kept.
     pub(crate) fn tools_tree(&mut self, ui: &mut egui::Ui, _act: &mut Option<Action>) {
-        if ui.button(crate::i18n::tr("Home person...")).on_hover_text(crate::i18n::tr("Choose who the Home button and Home key go back to")).clicked() {
-            self.home_pick = Some(String::new());
-            ui.close_menu();
-        }
         if ui.add_enabled(!self.db.people.is_empty(), egui::Button::new(crate::i18n::tr("Renumber people..."))).on_hover_text(crate::i18n::tr("Give everyone new ID numbers 1, 2, 3..., starting with the home person")).clicked() {
             self.x.renum_open = true;
             self.x.renum_preview = None;
@@ -260,33 +280,6 @@ impl App {
             self.request_wipe(Wipe::Restore);
             ui.close_menu();
         }
-        ui.separator();
-        ui.menu_button(crate::i18n::tr("Backups"), |ui| {
-            if ui.button(crate::i18n::tr("Back up now (data and photos)")).clicked() {
-                self.backup_now(true);
-                ui.close_menu();
-            }
-            if ui.button(crate::i18n::tr("Backup settings...")).clicked() {
-                self.x.backup_open = true;
-                ui.close_menu();
-            }
-            if ui.button(crate::i18n::tr("Check backups...")).clicked() {
-                self.run_verify();
-                ui.close_menu();
-            }
-            if ui.button(crate::i18n::tr("Restore from a dated backup...")).clicked() {
-                self.restore_from_file();
-                ui.close_menu();
-            }
-            if ui.button(crate::i18n::tr("Restore missing photos and recordings")).clicked() {
-                self.spawn_media_job(true);
-                ui.close_menu();
-            }
-            if ui.button(crate::i18n::tr("Open backups folder")).clicked() {
-                open_folder(&data_dir().join("backups").join("x"));
-                ui.close_menu();
-            }
-        });
         if !is_portable() && self.settings.current_tree.is_empty() && ui.button(crate::i18n::tr("Move my data folder...")).on_hover_text(crate::i18n::tr("Keep your tree somewhere other than Documents")).clicked() {
             self.move_data = true;
             ui.close_menu();
@@ -296,6 +289,34 @@ impl App {
             ui.add_enabled(false, egui::Button::new(crate::i18n::tr("Portable mode is on")));
         } else if ui.button(crate::i18n::tr("Make portable (keep data next to the app)")).clicked() {
             self.make_portable();
+            ui.close_menu();
+        }
+    }
+
+    /// Backups: back up now, settings, checking, restoring, the backups folder (File > Backups).
+    pub(crate) fn tools_backups(&mut self, ui: &mut egui::Ui) {
+        if ui.button(crate::i18n::tr("Back up now (data and photos)")).clicked() {
+            self.backup_now(true);
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Backup settings...")).clicked() {
+            self.x.backup_open = true;
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Check backups...")).clicked() {
+            self.run_verify();
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Restore from a dated backup...")).clicked() {
+            self.restore_from_file();
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Restore missing photos and recordings")).clicked() {
+            self.spawn_media_job(true);
+            ui.close_menu();
+        }
+        if ui.button(crate::i18n::tr("Open backups folder")).clicked() {
+            open_folder(&data_dir().join("backups").join("x"));
             ui.close_menu();
         }
     }

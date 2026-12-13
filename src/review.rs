@@ -547,7 +547,7 @@ impl App {
             let n_same = im.same.len();
             let undecided = im.order.iter().filter(|i| !im.same.contains_key(i) && !im.different.contains(i)).count();
             ui.label(crate::i18n::trf("{} contains {} people. {} of them look like someone already in your tree. Nothing is merged unless you confirm that pair.", &["", " contains ", " people. ", " of them look like someone already in your tree. Nothing is merged unless you confirm that pair."], &[(im.file).to_string(), (total).to_string(), (im.order.len()).to_string()]));
-            ui.label(RichText::new(crate::i18n::tr("People you do not confirm are added as new, separate people. You can still merge them later from Tools > Find duplicates.")).small().weak());
+            ui.label(RichText::new(crate::i18n::tr("People you do not confirm are added as new, separate people. You can still merge them later from Edit > Find duplicates and merge.")).small().weak());
             ui.separator();
             ui.horizontal_top(|ui| {
                 ui.vertical(|ui| {

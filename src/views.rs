@@ -1161,17 +1161,21 @@ impl App {
                         ui.painter().text(r.center(), Align2::CENTER_CENTER, initial, FontId::proportional(18.0), head_c);
                     }
                 }
+                // the card's own ink, softened, rather than the window's faint text colour,
+                // which can all but vanish on the card
+                let soft = ink_c.gamma_multiply(0.72);
                 ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 1.0;
                     if !tag.is_empty() {
-                        ui.label(RichText::new(tag).small().weak());
+                        ui.label(RichText::new(crate::i18n::tr_dyn(tag)).small().color(soft));
                     }
-                    ui.add(egui::Label::new(RichText::new(display_name(p)).strong().color(ink_c)).truncate());
+                    ui.add(egui::Label::new(RichText::new(display_name(p)).size(15.0).strong().color(ink_c)).truncate());
                     let l = life(p);
                     if !l.is_empty() {
-                        ui.label(RichText::new(l).weak());
+                        ui.label(RichText::new(l).color(soft));
                     }
                     if !p.bp.is_empty() {
-                        ui.add(egui::Label::new(RichText::new(p.bp.as_str()).small().weak()).truncate());
+                        ui.add(egui::Label::new(RichText::new(p.bp.as_str()).small().color(soft)).truncate());
                     }
                 });
             });
@@ -1254,31 +1258,33 @@ impl App {
         if f.kids.is_empty() {
             ui.weak(crate::i18n::tr("No children recorded"));
         } else {
-            // always in order of birth (kept so as the tree changes)
-            egui::Grid::new("kids").num_columns(4).spacing([22.0, 5.0]).show(ui, |ui| {
-                ui.label(RichText::new(crate::i18n::tr("Name")).small().weak());
-                ui.label(RichText::new(crate::i18n::tr("Born")).small().weak());
-                ui.label(RichText::new(crate::i18n::tr("Died")).small().weak());
-                ui.label(RichText::new(crate::i18n::tr("Parent link")).small().weak());
-                ui.end_row();
-                for k in f.kids.iter() {
-                    let Some(c) = self.db.people.get(k) else { continue };
-                    ui.horizontal(|ui| {
-                        if ui.link(display_name(c)).clicked() {
-                            *act = Some(Action::Select(*k));
+            // cards like the couple's, in order of birth, across and then down; the top line says
+            // son or daughter, an adoption or the like, and how many children of their own
+            let kids: Vec<u32> = f.kids.iter().copied().filter(|k| self.db.people.contains_key(k)).collect();
+            let cols = if ui.available_width() > 760.0 { 3 } else { 2 };
+            for row in kids.chunks(cols) {
+                ui.columns(cols, |c| {
+                    for (n, k) in row.iter().enumerate() {
+                        let Some(kp) = self.db.people.get(k) else { continue };
+                        let mut tag = match kp.sex.as_str() {
+                            "M" => crate::i18n::tr("Son").to_string(),
+                            "F" => crate::i18n::tr("Daughter").to_string(),
+                            _ => crate::i18n::tr("Child").to_string(),
+                        };
+                        let note = self.db.child_note(fid, *k);
+                        let note = note.trim().trim_matches(|c| c == '(' || c == ')');
+                        if !note.is_empty() {
+                            tag = format!("{}, {}", tag, note);
                         }
-                        let n = self.db.children_of(*k).len();
-                        if n > 0 {
-                            ui.weak(format!("{} {}", n, if n == 1 { "child" } else { "children" }));
+                        let own = self.db.children_of(*k).len();
+                        if own > 0 {
+                            tag = format!("{}  \u{00b7}  {}", tag, crate::i18n::trf("{} children", &["", " children"], &[own.to_string()]));
                         }
-                    });
-                    ui.label(if c.bp.is_empty() { c.bd.clone() } else { format!("{}  {}", c.bd, c.bp).trim().to_string() });
-                    ui.label(c.dd.as_str());
-                    let note = self.db.child_note(fid, *k);
-                    ui.label(if note.is_empty() { "Birth".to_string() } else { note.trim().trim_matches(|c| c == '(' || c == ')').to_string() });
-                    ui.end_row();
-                }
-            });
+                        self.mini_card(&mut c[n], *k, &tag, *k == id, act);
+                    }
+                });
+                ui.add_space(4.0);
+            }
         }
         ui.add_space(6.0);
         ui.horizontal(|ui| {
@@ -1330,17 +1336,10 @@ impl App {
                 let mine = self.db.parent_families(id);
                 for sid in &sibs {
                     let half = !mine.iter().any(|f| self.db.fams[f].kids.contains(sid) && self.db.fams[f].h.is_some() && self.db.fams[f].w.is_some());
-                    let Some(p) = self.db.people.get(sid) else { continue };
-                    ui.horizontal(|ui| {
-                        if ui.link(display_name(p)).clicked() {
-                            *act = Some(Action::Select(*sid));
-                        }
-                        let mut t = life(p);
-                        if half {
-                            t = format!("{} half", t).trim().to_string();
-                        }
-                        ui.weak(t);
-                    });
+                    if !self.db.people.contains_key(sid) {
+                        continue;
+                    }
+                    self.rel_card(ui, act, *sid, if half { crate::i18n::tr("half brother or sister") } else { "" });
                 }
             });
         }
@@ -1371,13 +1370,9 @@ impl App {
                 ui.add_space(14.0);
                 ui.vertical(|ui| {
                     for k in &fm.kids {
-                        let Some(c) = self.db.people.get(k) else { continue };
-                        ui.horizontal(|ui| {
-                            if ui.link(display_name(c)).clicked() {
-                                *act = Some(Action::Select(*k));
-                            }
-                            ui.weak(life(c));
-                        });
+                        if self.db.people.contains_key(k) {
+                            self.rel_card(ui, act, *k, "");
+                        }
                     }
                     if fams.len() > 1 && i != fx && ui.small_button(crate::i18n::tr("Show this family")).clicked() {
                         *act = Some(Action::Fx(i));

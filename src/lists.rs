@@ -148,7 +148,7 @@ impl App {
                         esc(why),
                     ]
                 }).collect();
-                (format!("{} pairs to check. Merge them with Tools > Find duplicates.", rows.len()), table(&["Person", "Maybe the same as", "Why"], &rows))
+                (format!("{} pairs to check. Merge them with Edit > Find duplicates and merge.", rows.len()), table(&["Person", "Maybe the same as", "Why"], &rows))
             }
         };
         page(title, &format!("<p>{}</p>{}", intro, body), false)
