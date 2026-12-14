@@ -548,6 +548,7 @@ impl App {
         self.db.home = self.db.home.filter(|h| self.db.people.contains_key(h));
         self.sel = self.db.home.or_else(|| self.db.people.keys().next().copied());
         self.settings.current_tree = name.to_string();
+        note_recent_tree(&mut self.settings.recent_trees, name, unix_secs());
         save_settings(&self.settings);
         self.back.clear();
         self.fwd.clear();

@@ -155,6 +155,39 @@ pub(crate) fn sanitize_tree_name(s: &str) -> String {
     if t.len() > 60 { t.chars().take(60).collect() } else { t }
 }
 
+/// Seconds since 1970, now.
+pub(crate) fn unix_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
+/// Note that `name` was just opened: it goes to the front of the recent list (at most ten kept).
+pub(crate) fn note_recent_tree(list: &mut Vec<(String, u64)>, name: &str, now: u64) {
+    list.retain(|(n, _)| n != name);
+    list.insert(0, (name.to_string(), now));
+    list.truncate(10);
+}
+
+/// The recent trees that can still be opened, other than `current`, newest first.
+pub(crate) fn recent_others(list: &[(String, u64)], current: &str) -> Vec<String> {
+    list.iter()
+        .map(|(n, _)| n.clone())
+        .filter(|n| n != current && (n.is_empty() || base_dir().join("More trees").join(n).is_dir()))
+        .collect()
+}
+
+/// The calendar date (year, month 1-12, day) of a count of days since 1 Jan 1970.
+pub(crate) fn civil_from_days(z: i64) -> (i64, u32, u32) {
+    let z = z + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    (if m <= 2 { era * 400 + yoe + 1 } else { era * 400 + yoe }, m, d)
+}
+
 /// Names of the extra trees (folders under "More trees" that hold a tree).
 pub(crate) fn other_trees() -> Vec<String> {
     let mut v: Vec<String> = std::fs::read_dir(base_dir().join("More trees"))

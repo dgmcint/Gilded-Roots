@@ -1342,7 +1342,21 @@ impl App {
             if ui.button(crate::i18n::tr("Print family group sheet")).clicked() {
                 *act = Some(Action::PrintFamily);
             }
+            if ui.button(crate::i18n::tr("Swap husband and wife")).on_hover_text(crate::i18n::tr("For a family entered the wrong way round: the two trade places (Edit > Undo puts them back)")).clicked() {
+                *act = Some(Action::SwapPartners(fid));
+            }
         });
+    }
+
+    /// The family the Family tab shows for the selected person (their own, or their parents'
+    /// when they have none).
+    pub(crate) fn shown_family(&self) -> Option<u32> {
+        let id = self.sel.filter(|s| self.db.people.contains_key(s))?;
+        let ids = self.db.fams_of(id);
+        if ids.is_empty() {
+            return self.db.famc(id);
+        }
+        ids.get(self.fx.min(ids.len() - 1)).copied()
     }
 
     /// Parents, siblings, partners and other relationships of the selected person: the right side.

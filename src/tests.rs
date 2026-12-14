@@ -1947,5 +1947,45 @@ mod home_glance {
         let g2 = crate::homepage::glance(&db2, db2.home);
         assert!(g2.generations <= 200);
     }
-}
 
+    /// Swap husband and wife: the two trade places, each child keeps how they are related to
+    /// each parent, and swapping twice puts everything back.
+    #[test]
+    fn swap_husband_and_wife() {
+        let mut db = crate::sample::sample_family();
+        let fid = *db.fams.iter().find(|(_, f)| f.h.is_some() && f.w.is_some() && !f.kids.is_empty()).map(|(k, _)| k).unwrap();
+        let kid = db.fams[&fid].kids[0];
+        db.fams.get_mut(&fid).unwrap().frel.insert(kid, "Adopted".into());
+        let (h, w) = (db.fams[&fid].h, db.fams[&fid].w);
+        let before = serde_json::to_string(&db.fams[&fid]).unwrap();
+        assert!(db.swap_partners(fid));
+        let f = &db.fams[&fid];
+        assert_eq!((f.h, f.w), (w, h));
+        assert_eq!(f.rel_to(kid, false), "Adopted");
+        assert!(db.fams_of(h.unwrap()).contains(&fid) && db.fams_of(w.unwrap()).contains(&fid));
+        assert!(db.swap_partners(fid));
+        assert_eq!(serde_json::to_string(&db.fams[&fid]).unwrap(), before);
+        assert!(!db.swap_partners(999_999));
+    }
+
+    /// File > Open recent: newest first, no repeats, at most ten, and dates read naturally.
+    #[test]
+    fn recent_trees_list() {
+        let mut v = Vec::new();
+        for (i, n) in ["", "A", "B", "A"].iter().enumerate() {
+            crate::storage::note_recent_tree(&mut v, n, 100 + i as u64);
+        }
+        let names: Vec<&str> = v.iter().map(|(n, _)| n.as_str()).collect();
+        assert_eq!(names, ["A", "B", ""]);
+        for i in 0..20 {
+            crate::storage::note_recent_tree(&mut v, &format!("T{i}"), 200);
+        }
+        assert_eq!(v.len(), 10);
+        let day = 86_400;
+        assert_eq!(crate::windows::opened_when(10 * day, 10 * day + 5), "today");
+        assert_eq!(crate::windows::opened_when(10 * day, 13 * day), "3 days ago");
+        // 13 Dec 2026 is day 20800 since 1970
+        assert_eq!(crate::storage::civil_from_days(20_800), (2026, 12, 13));
+        assert_eq!(crate::windows::opened_when(20_800 * day, 20_900 * day), "13 Dec 2026");
+    }
+}

@@ -471,6 +471,10 @@ pub(crate) enum Action {
     /// Put a family's children in order of birth
     /// Move one of a person's families (spouses) earlier or later: (person, family, earlier)
     MoveFamily(u32, u32, bool),
+    /// Open another tree (File > Open recent): "" is the main tree.
+    OpenTree(String),
+    /// Swap the husband and wife of a family entered the wrong way round.
+    SwapPartners(u32),
     /// Add a person to a group, or take them out: (group, person)
     GroupToggle(usize, u32),
     /// Open the Groups window counting from this person
@@ -676,6 +680,12 @@ impl App {
         // (the test app is made with startup_done already set, and stays on the Pedigree)
         if self.settings.start_home && !self.db.people.is_empty() && !self.startup_done {
             self.view = View::Home;
+        }
+        if !self.startup_done {
+            // the tree opened at start counts as opened, for File > Open recent
+            let cur = self.settings.current_tree.clone();
+            note_recent_tree(&mut self.settings.recent_trees, &cur, unix_secs());
+            save_settings(&self.settings);
         }
         self
     }

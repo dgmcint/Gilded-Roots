@@ -33,6 +33,17 @@ impl App {
                     self.dirty = true;
                 }
             }
+            Action::OpenTree(name) => {
+                if name != self.settings.current_tree {
+                    self.switch_tree(&name);
+                }
+            }
+            Action::SwapPartners(f) => {
+                if self.db.swap_partners(f) {
+                    self.x.next_label = Some("Swapped husband and wife".into());
+                    self.dirty = true;
+                }
+            }
             Action::Highlight(i) => self.hl = Some(i),
             Action::AttachFiles => {
                 if let Some(id) = self.sel {

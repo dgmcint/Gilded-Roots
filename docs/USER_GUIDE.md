@@ -211,9 +211,9 @@ command. A number on its own finds that ID first.
 ## The menus
 The menu bar is laid out as in other family history programs: **File, Edit, View, Add, Lists, Search, Reports,
 Tools, Help**.
-- **File:** family trees, the tree title, archives, **Back up now** and **Backups**, GEDCOM import and export, the
+- **File:** family trees, **Open recent**, the tree title, archives, **Back up now** and **Backups**, GEDCOM import and export, the
   family website, **Print...** and Quit.
-- **Edit:** Undo and Redo, **Edit person** (Ctrl/Cmd+E), **Find and replace**, special letters, **Find
+- **Edit:** Undo and Redo, **Edit person** (Ctrl/Cmd+E), **Swap husband and wife**, **Find and replace**, special letters, **Find
   duplicates and merge**, and Settings.
 - **View:** the **Tree** to show, **Go to tab**, fit the chart, the floating toolbar, and full screen.
 - **Add:** a person, father, mother, spouse, child, brother or sister, or another set of parents.
@@ -421,6 +421,9 @@ things back.
 - **Family groups** hold a partner, marriage details, children and a partnership kind. Add as many as needed.
 - **Step and half family** is worked out for you.
 - **Other relationships** records guardians, godparents, foster carers and similar links.
+- **Swap husband and wife** (on the Family tab under the children, or **Edit → Swap husband and wife**) fixes a
+  family entered the wrong way round: the two trade places, and each child keeps how they are related to each
+  parent. **Edit → Undo** puts them back.
 
 ## Sources and citations
 **Lists → Sources and repositories…** manages sources (written once) and repositories (where they are kept).
@@ -921,8 +924,9 @@ sending to is older, use the ordinary export. GEDCOM 7 files and GEDZIP files ca
 ## Separate family trees
 **File → Family trees** keeps unrelated research apart: your own family, your spouse's, a client's or a one-name study.
 Each tree has its own people, photos, backups and archive. Create a tree by typing a name, switch with **Open**, and
-rename extra trees. The window title shows which tree is open. Extra trees are kept in the **More trees** folder inside
-your data folder.
+rename extra trees. The window title shows which tree is open, and the window shows when each other tree was last
+opened. **File → Open recent** goes straight back to a tree you opened lately, newest first. Extra trees are kept in
+the **More trees** folder inside your data folder.
 
 ## Your data folder
 Your tree, photos and backups are kept in the **Gilded Roots** folder in your Documents folder (`tree.json`, plus
@@ -993,7 +997,7 @@ on Windows and Linux). **Quit Gilded Roots** is **Cmd+Q** on a Mac and **Ctrl+Q*
 **Exit** (Alt+F4).
 
 On a Mac the menu bar at the top of the screen has Gilded Roots' own menus too: **Gilded Roots** (About,
-**Settings** ⌘, and Quit), **File** (family trees, GEDCOM, archives, a family website, **Print** ⌘P),
+**Settings** ⌘, and Quit), **File** (family trees, **Open Recent**, GEDCOM, archives, a family website, **Print** ⌘P),
 **Edit** (Undo, Redo, Find a person, Search everything, Quick jump), **View** (each tab, **Fill the screen** and
 full screen),
 **Window** and **Help** (this guide, the guided tour and the wiki). The menus inside the window hold everything

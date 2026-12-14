@@ -435,6 +435,18 @@ impl Db {
         v.sort();
         v.into_iter().map(|(_, k)| k).collect()
     }
+    /// Swap the husband and wife of a family entered the wrong way round: the people trade
+    /// places, and each child keeps how they are related to each of them (adopted by him, say).
+    pub(crate) fn swap_partners(&mut self, fid: u32) -> bool {
+        let Some(f) = self.fams.get_mut(&fid) else { return false };
+        if f.h.is_none() && f.w.is_none() {
+            return false;
+        }
+        std::mem::swap(&mut f.h, &mut f.w);
+        std::mem::swap(&mut f.frel, &mut f.mrel);
+        true
+    }
+
     pub(crate) fn famc(&self, id: u32) -> Option<u32> {
         self.parent_families(id).first().copied()
     }

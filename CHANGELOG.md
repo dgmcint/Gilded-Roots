@@ -31,6 +31,10 @@ Major work so far, in the order it was done.
   more parents or children listed twice).
 - **Easier-to-read text on coloured backgrounds:** plain text is brightened (or darkened) whenever it would be too
   faint on the chosen colour scheme, and the Person list's IDs and empty "-" cells are no longer barely visible.
+- **File > Open recent** goes straight back to a tree you opened lately (on a Mac, in the menu bar at the top of
+  the screen too), and the Family trees window shows when each tree was last opened.
+- **Swap husband and wife** on a family entered the wrong way round (Family tab, or Edit > Swap husband and wife).
+  Each child keeps how they are related to each parent; Undo puts it back.
 - **More shortcuts, as in other family history programs:** Ctrl/Cmd+E edit; Ctrl/Cmd+Shift+C, S or P add a child,
   spouse or parent; Alt+Left and Alt+Right back and forward; Space starts the tree with the highlighted person.
 - **No empty boxes on the Facts tab**: Other names and Contact details only appear when the person has some.

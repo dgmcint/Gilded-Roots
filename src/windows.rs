@@ -705,6 +705,20 @@ impl App {
     }
 }
 
+/// "today", "yesterday", "3 days ago", or the date, for when a tree was last opened.
+pub(crate) fn opened_when(then: u64, now: u64) -> String {
+    let days = now.saturating_sub(then) / 86400;
+    match days {
+        0 => crate::i18n::tr("today").to_string(),
+        1 => crate::i18n::tr("yesterday").to_string(),
+        2..=30 => crate::i18n::trf("{} days ago", &["", " days ago"], &[days.to_string()]),
+        _ => {
+            let (y, m, d) = crate::storage::civil_from_days((then / 86400) as i64);
+            format!("{} {} {}", d, ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][(m - 1) as usize], y)
+        }
+    }
+}
+
 impl App {
     /// File > Family trees: keep unrelated research in separate trees.
     pub(crate) fn trees_window(&mut self, ctx: &egui::Context) {
@@ -715,6 +729,8 @@ impl App {
         let mut go: Option<String> = None;
         let cur = self.settings.current_tree.clone();
         let trees = other_trees();
+        let now = unix_secs();
+        let opened: HashMap<String, u64> = self.settings.recent_trees.iter().cloned().collect();
         crate::look::window(crate::look::wtitle(crate::i18n::tr("Family trees"))).open(&mut open).resizable(false).show(ctx, |ui| {
             ui.set_max_width(460.0);
             ui.label(crate::i18n::tr("Keep separate research projects apart: your own family, your spouse's, a client's, a one-name study. Each tree has its own people, photos and backups."));
@@ -724,6 +740,9 @@ impl App {
                     let here = name == cur;
                     let label = tree_title(&name);
                     ui.label(if here { RichText::new(format!("\u{2022} {}", label)).strong() } else { RichText::new(label) });
+                    if let (false, Some(t)) = (here, opened.get(&name)) {
+                        ui.label(RichText::new(crate::i18n::trf("opened {}", &["opened ", ""], &[opened_when(*t, now)])).small().color(crate::settings::soft_text(ui)));
+                    }
                     if here {
                         ui.label(RichText::new(crate::i18n::tr("(open)")).small().weak());
                     } else if ui.button(crate::i18n::tr("Open")).clicked() {
@@ -746,6 +765,10 @@ impl App {
                         if root.join(&new).exists() {
                             self.status = crate::i18n::tr("A tree with that name already exists.").into();
                         } else if std::fs::rename(root.join(&old), root.join(&new)).is_ok() {
+                            for (n, _) in self.settings.recent_trees.iter_mut().filter(|(n, _)| *n == old) {
+                                *n = new.clone();
+                            }
+                            save_settings(&self.settings);
                             if cur == old {
                                 if let Ok(mut g) = CURRENT_TREE.lock() {
                                     *g = Some(new.clone());

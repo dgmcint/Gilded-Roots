@@ -18,6 +18,7 @@ pub(crate) fn run_command(app: &mut App, ctx: &egui::Context, id: &str, act: &mu
         "settings" => app.x.settings_open = true,
         "quit" | "close" => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
         "trees" => app.x.trees_open = true,
+        v if v.starts_with("recent:") => *act = Some(Action::OpenTree(v[7..].to_string())),
         "gedcom" => app.x.ged_open = true,
         "fill" => {
             let max = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
@@ -80,6 +81,7 @@ mod mac {
     struct Bar {
         menu: Menu,
         lang: String,
+        recent: Vec<String>,
     }
 
     thread_local! {
@@ -95,7 +97,7 @@ mod mac {
         MenuItem::with_id(id, text, true, key.map(|(m, c)| Accelerator::new(Some(m), c)))
     }
 
-    fn build() -> muda::Result<Menu> {
+    fn build(recent: &[String]) -> muda::Result<Menu> {
         let cmd = Modifiers::SUPER;
         let sep = PredefinedMenuItem::separator;
         let app = Submenu::with_items(
@@ -115,11 +117,17 @@ mod mac {
                 &item("quit", &tr("Quit Gilded Roots"), Some((cmd, Code::KeyQ))),
             ],
         )?;
+        // File > Open Recent: the trees opened lately, as Mac programs list recent documents
+        let open_recent = Submenu::new(tr("Open recent"), !recent.is_empty());
+        for name in recent {
+            open_recent.append(&item(&format!("recent:{}", name), &crate::storage::tree_title(name), None))?;
+        }
         let file = Submenu::with_items(
             tr("File"),
             true,
             &[
                 &item("trees", &tr("Family trees..."), None),
+                &open_recent,
                 &sep(),
                 &item("gedcom", &tr("GEDCOM: import and export..."), None),
                 &item("website", &tr("Make a family website..."), None),
@@ -177,12 +185,13 @@ mod mac {
         Ok(menu)
     }
 
-    /// Put the menu bar up (again when the language changes), and return the commands chosen.
-    pub(crate) fn poll(ctx: &egui::Context) -> Vec<String> {
+    /// Put the menu bar up (again when the language or the recent trees change), and return the
+    /// commands chosen.
+    pub(crate) fn poll(ctx: &egui::Context, recent: Vec<String>) -> Vec<String> {
         let lang = crate::i18n::language();
         BAR.with(|b| {
             let mut b = b.borrow_mut();
-            if b.as_ref().map_or(true, |bar| bar.lang != lang) {
+            if b.as_ref().map_or(true, |bar| bar.lang != lang || bar.recent != recent) {
                 if b.is_none() {
                     // menu clicks wake the program up, so they are seen at once
                     let (tx, rx) = channel();
@@ -199,8 +208,8 @@ mod mac {
                 if let Some(old) = b.take() {
                     old.menu.remove_for_nsapp();
                 }
-                if let Ok(menu) = build() {
-                    *b = Some(Bar { menu, lang: lang.clone() });
+                if let Ok(menu) = build(&recent) {
+                    *b = Some(Bar { menu, lang: lang.clone(), recent: recent.clone() });
                 }
             }
         });
@@ -220,7 +229,7 @@ impl App {
     /// Each frame: the Mac menu bar's chosen commands (nothing elsewhere).
     pub(crate) fn mac_menu(&mut self, ctx: &egui::Context, act: &mut Option<Action>) {
         #[cfg(target_os = "macos")]
-        for id in mac::poll(ctx) {
+        for id in mac::poll(ctx, recent_others(&self.settings.recent_trees, &self.settings.current_tree)) {
             run_command(self, ctx, &id, act);
         }
         #[cfg(not(target_os = "macos"))]
@@ -259,6 +268,8 @@ mod tests {
         }
         run_command(&mut app, &ctx, "print", &mut act);
         assert!(act.is_some());
+        run_command(&mut app, &ctx, "recent:Client tree", &mut act);
+        assert!(matches!(act, Some(Action::OpenTree(ref n)) if n == "Client tree"));
         // the tab names are ones the program already translates
         for (name, _) in TABS {
             assert!(!crate::i18n::trv(name).is_empty());

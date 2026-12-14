@@ -14,6 +14,19 @@ impl App {
                         self.x.trees_open = true;
                         ui.close_menu();
                     }
+                    let recent = recent_others(&self.settings.recent_trees, &self.settings.current_tree);
+                    ui.add_enabled_ui(!recent.is_empty(), |ui| {
+                        ui.menu_button(crate::i18n::tr("Open recent"), |ui| {
+                            for name in &recent {
+                                if ui.button(tree_title(name)).clicked() {
+                                    *act = Some(Action::OpenTree(name.clone()));
+                                    ui.close_menu();
+                                }
+                            }
+                        })
+                        .response
+                        .on_disabled_hover_text(crate::i18n::tr("Trees you open with File > Family trees are listed here"));
+                    });
                     if ui.button(crate::i18n::tr("Tree title...")).on_hover_text(crate::i18n::tr("A name for this tree, shown in the window's title bar: Gilded Roots - McIntosh Family Tree")).clicked() {
                         self.x.title_edit = self.db.title.clone();
                         self.x.title_open = true;
@@ -74,6 +87,13 @@ impl App {
                     ui.separator();
                     if ui.add_enabled(self.sel.is_some(), menu_item(crate::i18n::tr("Edit person"), "Cmd+E")).clicked() {
                         *act = Some(Action::EditStart);
+                        ui.close_menu();
+                    }
+                    let fam = self.shown_family();
+                    if ui.add_enabled(fam.is_some(), egui::Button::new(crate::i18n::tr("Swap husband and wife"))).on_hover_text(crate::i18n::tr("For a family entered the wrong way round (the family on the Family tab)")).clicked() {
+                        if let Some(f) = fam {
+                            *act = Some(Action::SwapPartners(f));
+                        }
                         ui.close_menu();
                     }
                     ui.separator();
