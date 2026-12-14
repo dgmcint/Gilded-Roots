@@ -590,6 +590,13 @@ fn luminance(c: Color32) -> f32 {
 }
 
 /// The contrast between two colours, from 1 (the same) to 21 (black on white).
+/// Secondary text (IDs, empty "-" cells) that stays readable on every scheme: the text colour,
+/// only a little softened toward the background.
+pub(crate) fn soft_text(ui: &egui::Ui) -> Color32 {
+    let v = ui.visuals();
+    mix(v.text_color(), v.widgets.noninteractive.weak_bg_fill, 0.72)
+}
+
 pub(crate) fn contrast(a: Color32, b: Color32) -> f32 {
     let (x, y) = (luminance(a), luminance(b));
     (x.max(y) + 0.05) / (x.min(y) + 0.05)
@@ -735,6 +742,24 @@ pub(crate) fn apply_theme(ctx: &egui::Context, settings: &Settings) {
     let texts = [v.widgets.noninteractive.fg_stroke.color, v.widgets.inactive.fg_stroke.color, v.widgets.active.fg_stroke.color];
     // (with glass the panels are see-through, so judge against the backdrop's own colour)
     let behind = if glass { Color32::from_rgb(if dark { bg[0] } else { settings.light_bg[0] }, if dark { bg[1] } else { settings.light_bg[1] }, if dark { bg[2] } else { settings.light_bg[2] }) } else { v.panel_fill };
+    // Faint text (hints, IDs, empty "-") is the text colour mixed halfway toward this colour, so
+    // it must be the background the text actually sits on; egui's default (near-black for dark
+    // themes, see-through for glass) made faint text vanish on lighter or blue schemes.
+    v.widgets.noninteractive.weak_bg_fill = behind;
+    // Plain text must read clearly on the chosen background: egui's grey text is fine on near-black
+    // but fades on lighter or coloured schemes, so step it toward white (or black) until it does.
+    if settings.ink.is_none() {
+        let target = if dark { Color32::WHITE } else { Color32::BLACK };
+        for w in [&mut v.widgets.noninteractive, &mut v.widgets.inactive] {
+            let mut c = w.fg_stroke.color;
+            let mut i = 0;
+            while contrast(c, behind) < 4.5 && i < 20 {
+                c = mix(c, target, 0.85);
+                i += 1;
+            }
+            w.fg_stroke.color = c;
+        }
+    }
     let (sel_bg, sel_fg) = readable_selection(accent, behind, &texts);
     v.selection.bg_fill = sel_bg;
     v.selection.stroke = Stroke::new(if settings.high_contrast { 2.0_f32 } else { 1.0_f32 }, sel_fg);

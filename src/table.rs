@@ -225,7 +225,7 @@ impl App {
                 let r = &rows[row.index()];
                 row.set_selected(sel == Some(r.id));
                 row.col(|ui| {
-                    ui.label(RichText::new(format!("#{}", r.id)).weak());
+                    ui.label(RichText::new(format!("#{}", r.id)).color(crate::settings::soft_text(ui)));
                 });
                 row.col(|ui| {
                     ui.label(r.name.as_str());
@@ -247,7 +247,7 @@ impl App {
                 });
                 for n in [r.sources, r.photos, r.tasks] {
                     row.col(|ui| {
-                        ui.label(if n == 0 { RichText::new("-").weak() } else { RichText::new(n.to_string()) });
+                        ui.label(if n == 0 { RichText::new("-").color(crate::settings::soft_text(ui)) } else { RichText::new(n.to_string()) });
                     });
                 }
                 let resp = row.response();

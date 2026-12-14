@@ -398,11 +398,13 @@ PAF and FamilySearch write them.
 They go out in GEDCOM files (ADDR, PHON, EMAIL, WWW) but never in a private copy, which leaves living people out.
 
 ## The Family tab
-The left side shows the selected person's family: the couple as compact cards, the marriage line, and a children
-table with Born, Died and Parent link (Birth, Adopted, Step, Foster...). The right side, **Relationships**, lists
-parents (labelled Biological, Adopted, Step...), siblings (half-siblings marked), every partnership with its
-children, and other relationships. Click any card or name to go to that person. With several partnerships, use
-the buttons above the cards (or "Show this family") to switch. In a narrow window the Relationships panel moves below.
+The left side shows the selected person's family from the top down: **his parents and her parents** as small
+cards, the couple as cards, the marriage line, then the **children stacked one under another** in order of birth.
+Each child's card has their photo, years, whether son or daughter (and Adopted, Step, Foster... when not by birth),
+birth and death date and place, and how many spouses and children they have. The selected person has an outline.
+The right side, **Relationships**, holds only what the left side does not: other parent sets (adoptive, step and so
+on), **brothers and sisters** (half-siblings marked), **other marriages** with a "Show this family" button, and
+other relationships. Click any card to go to that person. In a narrow window the Relationships panel moves below.
 
 ![The Family tab](images/guide/family.png)
 

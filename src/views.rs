@@ -1175,11 +1175,11 @@ impl App {
                 }
                 // the card's own ink, softened, rather than the window's faint text colour,
                 // which can all but vanish on the card
-                let soft = ink_c.gamma_multiply(0.72);
+                let soft = ink_c.gamma_multiply(0.85);
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 1.0;
                     if !tag.is_empty() {
-                        ui.label(RichText::new(crate::i18n::tr_dyn(tag)).small().color(soft));
+                        ui.label(RichText::new(crate::i18n::tr_dyn(tag)).size(12.5).color(soft));
                     }
                     ui.add(egui::Label::new(RichText::new(display_name(p)).size(15.0).strong().color(ink_c)).truncate());
                     let l = life(p);
@@ -1187,7 +1187,7 @@ impl App {
                         ui.label(RichText::new(l).color(soft));
                     }
                     if !p.bp.is_empty() {
-                        ui.add(egui::Label::new(RichText::new(p.bp.as_str()).small().color(soft)).truncate());
+                        ui.add(egui::Label::new(RichText::new(p.bp.as_str()).size(12.5).color(soft)).truncate());
                     }
                 });
             });
@@ -1233,6 +1233,31 @@ impl App {
             });
             ui.add_space(4.0);
         }
+        // each spouse's own parents above them, as in a family group sheet
+        ui.columns(2, |cols| {
+            for (n, (slot, head)) in [(f.h, crate::i18n::tr("His parents")), (f.w, crate::i18n::tr("Her parents"))].into_iter().enumerate() {
+                let ui = &mut cols[n];
+                ui.label(RichText::new(head).size(13.0).strong());
+                let Some(pid) = slot else {
+                    ui.label(crate::i18n::tr("not recorded"));
+                    continue;
+                };
+                let (pf, pm) = self.db.parents(pid);
+                if pf.is_none() && pm.is_none() {
+                    ui.label(RichText::new(crate::i18n::tr("No parents recorded")).color(ui.visuals().strong_text_color()));
+                    continue;
+                }
+                ui.columns(2, |pc| {
+                    for (k, par) in [pf, pm].into_iter().enumerate() {
+                        if let Some(par) = par.filter(|x| self.db.people.contains_key(x)) {
+                            let w = pc[k].available_width();
+                            self.rel_card_w(&mut pc[k], act, par, "", w);
+                        }
+                    }
+                });
+            }
+        });
+        ui.add_space(8.0);
         ui.columns(2, |cols| {
             for (n, (slot, tag)) in [(f.h, "Husband"), (f.w, "Wife")].into_iter().enumerate() {
                 match slot {
@@ -1260,42 +1285,53 @@ impl App {
         }
         ui.vertical_centered(|ui| {
             if m.is_empty() {
-                ui.weak(crate::i18n::tr("Marriage details not recorded"));
+                ui.label(RichText::new(crate::i18n::tr("Marriage details not recorded")).size(14.0).color(ui.visuals().strong_text_color()));
             } else {
-                ui.label(m.join("  -  "));
+                ui.label(RichText::new(m.join("  \u{00b7}  ")).size(15.0).color(ui.visuals().strong_text_color()));
             }
         });
         ui.add_space(6.0);
-        ui.label(RichText::new(crate::i18n::trf("Children ({})", &["Children (", ")"], &[(f.kids.len()).to_string()])).strong());
+        ui.label(RichText::new(crate::i18n::trf("Children ({}), in order of birth", &["Children (", "), in order of birth"], &[(f.kids.len()).to_string()])).size(15.0).strong());
         if f.kids.is_empty() {
-            ui.weak(crate::i18n::tr("No children recorded"));
+            ui.label(crate::i18n::tr("No children recorded"));
         } else {
-            // cards like the couple's, in order of birth, across and then down; the top line says
-            // son or daughter, an adoption or the like, and how many children of their own
-            let kids: Vec<u32> = f.kids.iter().copied().filter(|k| self.db.people.contains_key(k)).collect();
-            let cols = if ui.available_width() > 760.0 { 3 } else { 2 };
-            for row in kids.chunks(cols) {
-                ui.columns(cols, |c| {
-                    for (n, k) in row.iter().enumerate() {
-                        let Some(kp) = self.db.people.get(k) else { continue };
-                        let mut tag = match kp.sex.as_str() {
-                            "M" => crate::i18n::tr("Son").to_string(),
-                            "F" => crate::i18n::tr("Daughter").to_string(),
-                            _ => crate::i18n::tr("Child").to_string(),
-                        };
-                        let note = self.db.child_note(fid, *k);
-                        let note = note.trim().trim_matches(|c| c == '(' || c == ')');
-                        if !note.is_empty() {
-                            tag = format!("{}, {}", tag, note);
-                        }
-                        let own = self.db.children_of(*k).len();
-                        if own > 0 {
-                            tag = format!("{}  \u{00b7}  {}", tag, crate::i18n::trf("{} children", &["", " children"], &[own.to_string()]));
-                        }
-                        self.mini_card(&mut c[n], *k, &tag, *k == id, act);
+            // one child to a row, oldest first, like a family group sheet: son or daughter, an
+            // adoption or the like, where they were born and died, and their own family
+            let w = ui.available_width();
+            for k in f.kids.iter().copied().filter(|k| self.db.people.contains_key(k)) {
+                let kp = &self.db.people[&k];
+                let mut parts: Vec<String> = vec![match kp.sex.as_str() {
+                    "M" => crate::i18n::tr("Son").to_string(),
+                    "F" => crate::i18n::tr("Daughter").to_string(),
+                    _ => crate::i18n::tr("Child").to_string(),
+                }];
+                let note = self.db.child_note(fid, k);
+                let note = note.trim().trim_matches(|c| c == '(' || c == ')').to_string();
+                if !note.is_empty() {
+                    parts[0] = format!("{}, {}", parts[0], note);
+                }
+                let born = [kp.bd.trim(), kp.bp.trim()].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" ");
+                if !born.is_empty() {
+                    parts.push(format!("{} {}", crate::i18n::tr("b."), born));
+                }
+                let died = [kp.dd.trim(), kp.dp.trim()].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" ");
+                if !died.is_empty() {
+                    parts.push(format!("{} {}", crate::i18n::tr("d."), died));
+                }
+                let sp = self.db.fams_of(k).len();
+                let own = self.db.children_of(k).len();
+                if sp > 0 || own > 0 {
+                    let mut fam = Vec::new();
+                    if sp > 0 {
+                        fam.push(crate::i18n::trf("{} spouse(s)", &["", " spouse(s)"], &[sp.to_string()]));
                     }
-                });
-                ui.add_space(4.0);
+                    if own > 0 {
+                        fam.push(crate::i18n::trf("{} children", &["", " children"], &[own.to_string()]));
+                    }
+                    parts.push(fam.join(", "));
+                }
+                self.rel_card_w(ui, act, k, &parts.join("  \u{00b7}  "), w);
+                ui.add_space(2.0);
             }
         }
         ui.add_space(6.0);
@@ -1325,26 +1361,30 @@ impl App {
                 }
             });
         }
-        for f in &sets {
+        // one heading for each set of parents (birth, adoptive, step...), the father and mother
+        // under it, so someone in two sets is not mistaken for a second father
+        // the parents the middle already shows (above the person, or as the family itself when
+        // they have none of their own) are not repeated: only other sets, adoptive, step...
+        let main_set = self.db.famc(id);
+        for f in sets.iter().filter(|f| Some(**f) != main_set) {
             let fm = &self.db.fams[f];
+            let bio = rel_is_bio(&fm.rel_to(id, true)) && rel_is_bio(&fm.rel_to(id, false));
+            let head = if bio {
+                crate::i18n::tr("Birth parents").to_string()
+            } else {
+                let r = if !rel_is_bio(&fm.rel_to(id, true)) { fm.rel_to(id, true) } else { fm.rel_to(id, false) };
+                crate::i18n::trf("Parents ({})", &["Parents (", ")"], &[rel_name(&r).to_lowercase()])
+            };
+            ui.label(RichText::new(head).size(13.0).strong());
             for (slot, father) in [(fm.h, true), (fm.w, false)] {
-                let Some(pid) = slot else { continue };
-                let rel = fm.rel_to(id, father);
-                let role = if father { "father" } else { "mother" };
-                let tag = if sets.len() == 1 && rel_is_bio(&rel) {
-                    if father { "Father".to_string() } else { "Mother".to_string() }
-                } else if rel_is_bio(&rel) {
-                    format!("Biological {}", role)
-                } else {
-                    format!("{} {}", rel_name(&rel), role)
-                };
-                self.mini_card(ui, pid, &tag, false, act);
-                ui.add_space(3.0);
+                let Some(pid) = slot.filter(|p| self.db.people.contains_key(p)) else { continue };
+                self.rel_card(ui, act, pid, if father { crate::i18n::tr("father") } else { crate::i18n::tr("mother") });
             }
+            ui.add_space(4.0);
         }
         let sibs = self.db.siblings(id);
         if !sibs.is_empty() {
-            egui::CollapsingHeader::new(crate::i18n::trf("Siblings ({})", &["Siblings (", ")"], &[(sibs.len()).to_string()])).id_salt("fam_sibs").default_open(false).show(ui, |ui| {
+            egui::CollapsingHeader::new(RichText::new(crate::i18n::trf("Brothers and sisters ({})", &["Brothers and sisters (", ")"], &[(sibs.len()).to_string()])).size(13.0).strong()).id_salt("fam_sibs2").default_open(true).show(ui, |ui| {
                 let mine = self.db.parent_families(id);
                 for sid in &sibs {
                     let half = !mine.iter().any(|f| self.db.fams[f].kids.contains(sid) && self.db.fams[f].h.is_some() && self.db.fams[f].w.is_some());
@@ -1355,43 +1395,43 @@ impl App {
                 }
             });
         }
-        ui.add_space(6.0);
-        ui.label(RichText::new(crate::i18n::tr("Partners and children")).strong());
+        // other marriages: the families not shown in the middle (that one is already there)
         let fams = self.db.fams_of(id);
-        if fams.is_empty() {
-            ui.weak(crate::i18n::tr("No partner recorded"));
+        if fams.len() > 1 {
+            ui.add_space(6.0);
+            ui.label(RichText::new(crate::i18n::tr("Other marriages")).size(13.0).strong());
+            for (i, fid) in fams.iter().enumerate() {
+                if i == fx {
+                    continue;
+                }
+                let fm = &self.db.fams[fid];
+                let other = if fm.h == Some(id) { fm.w } else { fm.h };
+                let y = year(&fm.md);
+                let mut note = if fm.kind.is_empty() { crate::i18n::tr("spouse").to_string() } else { fm.kind.to_lowercase() };
+                if !y.is_empty() {
+                    note.push_str(&format!(" {}", y));
+                }
+                let n = fm.kids.iter().filter(|k| self.db.people.contains_key(k)).count();
+                if n > 0 {
+                    note.push_str(&format!("  \u{00b7}  {}", crate::i18n::trf("{} children", &["", " children"], &[n.to_string()])));
+                }
+                match other.filter(|o| self.db.people.contains_key(o)) {
+                    Some(o) => self.rel_card(ui, act, o, &note),
+                    None => {
+                        ui.label(crate::i18n::tr("Partner not recorded"));
+                    }
+                }
+                if ui.small_button(crate::i18n::tr("Show this family")).clicked() {
+                    *act = Some(Action::Fx(i));
+                }
+                ui.add_space(4.0);
+            }
+        } else if fams.is_empty() {
+            ui.add_space(6.0);
+            ui.label(RichText::new(crate::i18n::tr("No partner recorded")).color(ui.visuals().strong_text_color()));
             if ui.small_button(crate::i18n::tr("Add spouse")).clicked() {
                 *act = Some(Action::Add(Kind::Spouse));
             }
-        }
-        for (i, fid) in fams.iter().enumerate() {
-            let fm = &self.db.fams[fid];
-            let other = if fm.h == Some(id) { fm.w } else { fm.h };
-            let y = year(&fm.md);
-            let mut tag = if fm.kind.is_empty() { "Partner".to_string() } else { fm.kind.clone() };
-            if !y.is_empty() {
-                tag.push_str(&format!(" {}", y));
-            }
-            match other {
-                Some(o) => self.mini_card(ui, o, &tag, false, act),
-                None => {
-                    ui.weak(crate::i18n::tr("Partner not recorded"));
-                }
-            }
-            ui.horizontal(|ui| {
-                ui.add_space(14.0);
-                ui.vertical(|ui| {
-                    for k in &fm.kids {
-                        if self.db.people.contains_key(k) {
-                            self.rel_card(ui, act, *k, "");
-                        }
-                    }
-                    if fams.len() > 1 && i != fx && ui.small_button(crate::i18n::tr("Show this family")).clicked() {
-                        *act = Some(Action::Fx(i));
-                    }
-                });
-            });
-            ui.add_space(4.0);
         }
         let assoc: Vec<(u32, String)> = self.db.people.get(&id).map(|p| p.assoc.iter().map(|a| (a.other, a.role.clone())).collect()).unwrap_or_default();
         let assoc_of = self.db.kin_extras(id).assoc_of;
@@ -1434,6 +1474,9 @@ impl App {
             }
         }
         let fx = self.fx.min(ids.len().saturating_sub(1));
+        // someone with no family of their own is shown in their parents' family
+        let shown = if self.db.fams_of(id).is_empty() { ids.first().copied() } else { None };
+        ui.data_mut(|d| d.insert_temp(egui::Id::new("fam_shown_parents"), shown));
         ui.add_space(4.0);
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             let avail = ui.available_width();

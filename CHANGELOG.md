@@ -26,6 +26,11 @@ Major work so far, in the order it was done.
   with the other calculators. Add has Brother or sister.
 - **Relationships as cards** on the Person page, like the pedigree's (photo, name, years), and **children as cards**
   on the Family tab like the couple, with the card text easier to read.
+- **A tidier Family tab:** both sets of parents above the couple, the children stacked as full-width cards with
+  their dates, places and families, and the Relationships side showing only what is not already on the left (no
+  more parents or children listed twice).
+- **Easier-to-read text on coloured backgrounds:** plain text is brightened (or darkened) whenever it would be too
+  faint on the chosen colour scheme, and the Person list's IDs and empty "-" cells are no longer barely visible.
 - **More shortcuts, as in other family history programs:** Ctrl/Cmd+E edit; Ctrl/Cmd+Shift+C, S or P add a child,
   spouse or parent; Alt+Left and Alt+Right back and forward; Space starts the tree with the highlighted person.
 - **No empty boxes on the Facts tab**: Other names and Contact details only appear when the person has some.

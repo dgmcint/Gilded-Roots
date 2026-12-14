@@ -7,10 +7,16 @@ impl App {
     /// initial), name and years, and a note under it. A click goes to them; right-click gives
     /// the usual menu.
     pub(crate) fn rel_card(&self, ui: &mut egui::Ui, act: &mut Option<Action>, who: u32, note: &str) {
+        let w = ui.available_width().min(420.0);
+        self.rel_card_w(ui, act, who, note, w);
+    }
+
+    /// The same card at a given width (the Family tab's children run the width of the page).
+    pub(crate) fn rel_card_w(&self, ui: &mut egui::Ui, act: &mut Option<Action>, who: u32, note: &str, w: f32) {
         let Some(p) = self.db.people.get(&who) else { return };
         let (_, edge, box_c, hover_c, ink_c, _, _) = self.chart_colors(ui);
         let h = if note.is_empty() { 46.0 } else { 54.0 };
-        let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width().min(420.0), h), Sense::click());
+        let (rect, resp) = ui.allocate_exact_size(vec2(w, h), Sense::click());
         crate::views::speak_person(&resp, &self.db, who);
         let hov = resp.hovered();
         crate::views::card(ui.painter(), rect, 8.0, if hov { hover_c } else { box_c }, edge, ui.visuals().dark_mode);
@@ -22,7 +28,7 @@ impl App {
         let clip = ui.painter().with_clip_rect(rect.shrink(3.0));
         let l = life(p);
         let name = styled_name(p);
-        let weak = ink_c.gamma_multiply(0.7);
+        let weak = ink_c.gamma_multiply(0.82);
         if note.is_empty() {
             clip.text(pos2(tx, rect.min.y + h * 0.36), Align2::LEFT_CENTER, name, FontId::proportional(15.0), ink_c);
             clip.text(pos2(tx, rect.min.y + h * 0.72), Align2::LEFT_CENTER, l, FontId::proportional(12.5), weak);
@@ -30,6 +36,10 @@ impl App {
             clip.text(pos2(tx, rect.min.y + h * 0.27), Align2::LEFT_CENTER, name, FontId::proportional(15.0), ink_c);
             clip.text(pos2(tx, rect.min.y + h * 0.55), Align2::LEFT_CENTER, l, FontId::proportional(12.5), weak);
             clip.text(pos2(tx, rect.min.y + h * 0.80), Align2::LEFT_CENTER, note, FontId::proportional(11.5), weak);
+        }
+        // the person you are on
+        if self.sel == Some(who) {
+            ui.painter().rect_stroke(rect.expand(1.5), 9.0, Stroke::new(2.5_f32, ui.visuals().selection.stroke.color));
         }
         let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
         resp.context_menu(|ui| self.person_menu(ui, who, act));
