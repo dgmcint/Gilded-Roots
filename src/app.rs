@@ -211,6 +211,11 @@ pub(crate) struct Extra {
     pub(crate) nfr_case: bool,
     pub(crate) nfr_whole: bool,
     pub(crate) nfr_skip: HashSet<String>,
+    /// Find and replace also looks in names, places and fact details; notes unless unticked.
+    pub(crate) nfr_no_notes: bool,
+    pub(crate) nfr_names: bool,
+    pub(crate) nfr_places: bool,
+    pub(crate) nfr_facts: bool,
     pub(crate) calc_mode: u8,
     pub(crate) calc_a: String,
     pub(crate) calc_b: String,

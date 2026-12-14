@@ -133,7 +133,7 @@ impl App {
             ("Find a couple", Jump::Window("find_couple")),
             ("Groups: focus and filter", Jump::Window("groups")),
             ("Date calculator", Jump::Window("calc")),
-            ("Find and replace in notes", Jump::Window("nfr")),
+            ("Find and replace (notes, names, places)", Jump::Window("nfr")),
             ("Soundex", Jump::Window("soundex")),
             ("List: everyone, alphabetical", Jump::Window("list0")),
             ("List: marriages", Jump::Window("list1")),

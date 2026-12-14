@@ -63,7 +63,7 @@ impl App {
                         ui.close_menu();
                     }
                     ui.separator();
-                    if ui.button(crate::i18n::tr("Find and replace in notes...")).on_hover_text(crate::i18n::tr("Change words in every note at once, seeing each one first")).clicked() {
+                    if ui.button(crate::i18n::tr("Find and replace...")).on_hover_text(crate::i18n::tr("Change words in notes, names, places or fact details across the whole tree, seeing each one first")).clicked() {
                         self.x.nfr_open = true;
                         ui.close_menu();
                     }

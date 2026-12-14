@@ -14,6 +14,62 @@ pub(crate) enum NoteAt {
     Shared(u32),
     Source(u32),
     Repo(u32),
+    // not notes: the other words find and replace can look through
+    PersonName(u32),
+    /// 0 birth, 1 christening, 2 death, 3 burial
+    PersonPlace(u32, u8),
+    PersonEventPlace(u32, usize),
+    PersonEventValue(u32, usize),
+    FamilyPlace(u32),
+    FamilyEventPlace(u32, usize),
+    FamilyEventValue(u32, usize),
+}
+
+/// Where find and replace looks: notes, names, places, the details of facts and events.
+#[derive(Clone, Copy)]
+pub(crate) struct LookIn {
+    pub(crate) notes: bool,
+    pub(crate) names: bool,
+    pub(crate) places: bool,
+    pub(crate) facts: bool,
+}
+
+/// Every piece of text find and replace looks through, with where it is.
+pub(crate) fn all_text(db: &Db, look: LookIn) -> Vec<(NoteAt, &String)> {
+    let mut v: Vec<(NoteAt, &String)> = if look.notes { all_notes(db) } else { vec![] };
+    for (id, p) in &db.people {
+        if look.names {
+            v.push((NoteAt::PersonName(*id), &p.name));
+        }
+        if look.places {
+            for (k, s) in [(0u8, &p.bp), (1, &p.chp), (2, &p.dp), (3, &p.bup)] {
+                v.push((NoteAt::PersonPlace(*id, k), s));
+            }
+        }
+        for (i, e) in p.events.iter().enumerate() {
+            if look.places {
+                v.push((NoteAt::PersonEventPlace(*id, i), &e.place));
+            }
+            if look.facts {
+                v.push((NoteAt::PersonEventValue(*id, i), &e.val));
+            }
+        }
+    }
+    for (id, f) in &db.fams {
+        if look.places {
+            v.push((NoteAt::FamilyPlace(*id), &f.mp));
+        }
+        for (i, e) in f.events.iter().enumerate() {
+            if look.places {
+                v.push((NoteAt::FamilyEventPlace(*id, i), &e.place));
+            }
+            if look.facts {
+                v.push((NoteAt::FamilyEventValue(*id, i), &e.val));
+            }
+        }
+    }
+    v.retain(|(_, t)| !t.is_empty());
+    v
 }
 
 /// Topic tags a note line can start with, so notes read in order and can be found by topic.
@@ -62,6 +118,18 @@ pub(crate) fn note_mut<'a>(db: &'a mut Db, at: &NoteAt) -> Option<&'a mut String
         NoteAt::Shared(id) => db.notes.get_mut(id).map(|n| &mut n.text),
         NoteAt::Source(id) => db.sources.get_mut(id).map(|s| &mut s.notes),
         NoteAt::Repo(id) => db.repos.get_mut(id).map(|r| &mut r.notes),
+        NoteAt::PersonName(id) => db.people.get_mut(id).map(|p| &mut p.name),
+        NoteAt::PersonPlace(id, k) => db.people.get_mut(id).map(|p| match k {
+            0 => &mut p.bp,
+            1 => &mut p.chp,
+            2 => &mut p.dp,
+            _ => &mut p.bup,
+        }),
+        NoteAt::PersonEventPlace(id, i) => db.people.get_mut(id).and_then(|p| p.events.get_mut(*i)).map(|e| &mut e.place),
+        NoteAt::PersonEventValue(id, i) => db.people.get_mut(id).and_then(|p| p.events.get_mut(*i)).map(|e| &mut e.val),
+        NoteAt::FamilyPlace(id) => db.fams.get_mut(id).map(|f| &mut f.mp),
+        NoteAt::FamilyEventPlace(id, i) => db.fams.get_mut(id).and_then(|f| f.events.get_mut(*i)).map(|e| &mut e.place),
+        NoteAt::FamilyEventValue(id, i) => db.fams.get_mut(id).and_then(|f| f.events.get_mut(*i)).map(|e| &mut e.val),
     }
 }
 
@@ -83,6 +151,13 @@ pub(crate) fn note_owner(db: &Db, at: &NoteAt) -> String {
         NoteAt::Shared(id) => format!("Shared note #{}", id),
         NoteAt::Source(id) => format!("Source: {}", db.sources.get(id).map(source_title).unwrap_or_default()),
         NoteAt::Repo(id) => format!("Repository: {}", db.repos.get(id).map(|r| r.name.clone()).unwrap_or_default()),
+        NoteAt::PersonName(id) => format!("{} (name)", who(id)),
+        NoteAt::PersonPlace(id, k) => format!("{} ({} place)", who(id), ["birth", "christening", "death", "burial"][(*k as usize).min(3)]),
+        NoteAt::PersonEventPlace(id, i) => format!("{} ({} place)", who(id), db.people.get(id).and_then(|p| p.events.get(*i)).map(|e| e.kind.to_lowercase()).unwrap_or_default()),
+        NoteAt::PersonEventValue(id, i) => format!("{} ({})", who(id), db.people.get(id).and_then(|p| p.events.get(*i)).map(|e| e.kind.to_lowercase()).unwrap_or_default()),
+        NoteAt::FamilyPlace(id) => format!("Family: {} (marriage place)", fam(id)),
+        NoteAt::FamilyEventPlace(id, i) => format!("Family: {} ({} place)", fam(id), db.fams.get(id).and_then(|f| f.events.get(*i)).map(|e| e.kind.to_lowercase()).unwrap_or_default()),
+        NoteAt::FamilyEventValue(id, i) => format!("Family: {} ({})", fam(id), db.fams.get(id).and_then(|f| f.events.get(*i)).map(|e| e.kind.to_lowercase()).unwrap_or_default()),
     }
 }
 
@@ -191,11 +266,18 @@ impl App {
         }
         let mut open = true;
         let mut apply = false;
-        crate::look::window(crate::look::wtitle(crate::i18n::tr("Find and replace in notes"))).open(&mut open).default_size([640.0, 520.0]).show(ctx, |ui| {
+        crate::look::window(crate::look::wtitle(crate::i18n::tr("Find and replace"))).open(&mut open).default_size([640.0, 520.0]).show(ctx, |ui| {
             egui::Grid::new("nfr").num_columns(2).show(ui, |ui| {
                 ui.label(crate::i18n::tr("Find"));
-                if ui.add(egui::TextEdit::singleline(&mut self.x.nfr_find).desired_width(320.0)).changed() {
+                let r = ui.add(egui::TextEdit::singleline(&mut self.x.nfr_find).desired_width(320.0));
+                if r.changed() {
                     self.x.nfr_skip.clear();
+                }
+                // typing goes straight into Find when the window opens
+                let fid = egui::Id::new("nfr_focused");
+                if !ui.ctx().data(|d| d.get_temp::<bool>(fid).unwrap_or(false)) {
+                    r.request_focus();
+                    ui.ctx().data_mut(|d| d.insert_temp(fid, true));
                 }
                 ui.end_row();
                 ui.label(crate::i18n::tr("Replace with"));
@@ -207,15 +289,28 @@ impl App {
                     self.x.nfr_skip.clear();
                 }
             });
+            ui.horizontal(|ui| {
+                ui.label(crate::i18n::tr("Look in:"));
+                let mut notes = !self.x.nfr_no_notes;
+                let mut ch = ui.checkbox(&mut notes, crate::i18n::tr("Notes")).changed();
+                self.x.nfr_no_notes = !notes;
+                ch |= ui.checkbox(&mut self.x.nfr_names, crate::i18n::tr("Names")).changed();
+                ch |= ui.checkbox(&mut self.x.nfr_places, crate::i18n::tr("Places")).on_hover_text(crate::i18n::tr("Birth, christening, death, burial, marriage and event places. A renamed place keeps its map pin.")).changed();
+                ch |= ui.checkbox(&mut self.x.nfr_facts, crate::i18n::tr("Fact details")).on_hover_text(crate::i18n::tr("What an event says, such as an occupation, a religion or a description")).changed();
+                if ch {
+                    self.x.nfr_skip.clear();
+                }
+            });
+            let look = LookIn { notes: !self.x.nfr_no_notes, names: self.x.nfr_names, places: self.x.nfr_places, facts: self.x.nfr_facts };
             ui.separator();
-            let hits: Vec<(NoteAt, usize, (String, String, String))> = all_notes(&self.db)
+            let hits: Vec<(NoteAt, usize, (String, String, String))> = all_text(&self.db, look)
                 .into_iter()
                 .flat_map(|(at, t)| {
                     find_in(t, &self.x.nfr_find, self.x.nfr_case, self.x.nfr_whole).into_iter().map(move |(s, e)| (at.clone(), s, context(t, s, e)))
                 })
                 .collect();
             if self.x.nfr_find.is_empty() {
-                ui.weak(crate::i18n::tr("Type the words to find. Every note is searched: people, families, events, shared notes, sources and repositories."));
+                ui.weak(crate::i18n::tr("Type the words to find, and tick where to look. Notes covers every note: people, families, events, shared notes, sources and repositories."));
                 return;
             }
             let notes_hit: Vec<&NoteAt> = {
@@ -223,10 +318,10 @@ impl App {
                 v.dedup();
                 v
             };
-            ui.label(crate::i18n::trf("{} matches in {} notes. Untick any note to leave it as it is.", &["", " matches in ", " notes. Untick any note to leave it as it is."], &[(hits.len()).to_string(), (notes_hit.len()).to_string()]));
+            ui.label(crate::i18n::trf("{} matches in {} places. Untick any to leave it as it is.", &["", " matches in ", " places. Untick any to leave it as it is."], &[(hits.len()).to_string(), (notes_hit.len()).to_string()]));
             let ticked = notes_hit.iter().filter(|a| !self.x.nfr_skip.contains(&format!("{:?}", a))).count();
             ui.horizontal(|ui| {
-                if ui.add_enabled(ticked > 0, egui::Button::new(crate::i18n::trf("Replace in {} ticked notes", &["Replace in ", " ticked notes"], &[(ticked).to_string()]))).clicked() {
+                if ui.add_enabled(ticked > 0, egui::Button::new(crate::i18n::trf("Replace in {} ticked", &["Replace in ", " ticked"], &[(ticked).to_string()]))).clicked() {
                     apply = true;
                 }
                 ui.label(RichText::new(crate::i18n::tr("Undo (Ctrl+Z) puts them back.")).small().weak());
@@ -249,8 +344,8 @@ impl App {
                             }
                             let owner = note_owner(&self.db, at);
                             let person = match at {
-                                NoteAt::Person(i) | NoteAt::PersonFact(i, _) | NoteAt::PersonEvent(i, _) => Some(*i),
-                                NoteAt::Family(f) | NoteAt::FamilyEvent(f, _) => self.db.fams.get(f).and_then(|f| f.h.or(f.w)),
+                                NoteAt::Person(i) | NoteAt::PersonFact(i, _) | NoteAt::PersonEvent(i, _) | NoteAt::PersonName(i) | NoteAt::PersonPlace(i, _) | NoteAt::PersonEventPlace(i, _) | NoteAt::PersonEventValue(i, _) => Some(*i),
+                                NoteAt::Family(f) | NoteAt::FamilyEvent(f, _) | NoteAt::FamilyPlace(f) | NoteAt::FamilyEventPlace(f, _) | NoteAt::FamilyEventValue(f, _) => self.db.fams.get(f).and_then(|f| f.h.or(f.w)),
                                 _ => None,
                             };
                             match person {
@@ -281,7 +376,7 @@ impl App {
         });
         if apply {
             let targets: Vec<NoteAt> = {
-                let mut v: Vec<NoteAt> = all_notes(&self.db)
+                let mut v: Vec<NoteAt> = all_text(&self.db, LookIn { notes: !self.x.nfr_no_notes, names: self.x.nfr_names, places: self.x.nfr_places, facts: self.x.nfr_facts })
                     .into_iter()
                     .filter(|(at, t)| !find_in(t, &self.x.nfr_find, self.x.nfr_case, self.x.nfr_whole).is_empty() && !self.x.nfr_skip.contains(&format!("{:?}", at)))
                     .map(|(at, _)| at)
@@ -296,10 +391,29 @@ impl App {
                     *t = replace_in(t, &f, &w, c, wh);
                     n += 1;
                 }
+                // a name is kept three ways: the whole name and its two halves
+                if let NoteAt::PersonName(id) = at {
+                    if let Some(p) = self.db.people.get_mut(id) {
+                        p.given = replace_in(&p.given, &f, &w, c, wh);
+                        p.surname = replace_in(&p.surname, &f, &w, c, wh);
+                    }
+                }
             }
-            self.x.next_label = Some(format!("Replaced \"{}\" in {} notes", f, n));
+            // a renamed place keeps its map pin
+            if self.x.nfr_places {
+                let moved: Vec<(String, String)> = self.db.place_coords.keys().map(|k| (k.clone(), replace_in(k, &f, &w, c, wh))).filter(|(a, b)| a != b).collect();
+                for (a, b) in moved {
+                    if let Some(v) = self.db.place_coords.remove(&a) {
+                        self.db.place_coords.entry(b).or_insert(v);
+                    }
+                }
+            }
+            self.x.next_label = Some(format!("Replaced \"{}\" in {} places", f, n));
             self.dirty = true;
-            self.status = crate::i18n::trf("Replaced \"{}\" with \"{}\" in {} notes.", &["Replaced \"", "\" with \"", "\" in ", " notes."], &[(f).to_string(), (w).to_string(), (n).to_string()]);
+            self.status = crate::i18n::trf("Replaced \"{}\" with \"{}\" in {} places.", &["Replaced \"", "\" with \"", "\" in ", " places."], &[(f).to_string(), (w).to_string(), (n).to_string()]);
+        }
+        if !open {
+            ctx.data_mut(|d| d.remove::<bool>(egui::Id::new("nfr_focused")));
         }
         self.x.nfr_open = open;
     }
@@ -371,5 +485,28 @@ mod tests {
         db.people.insert(1, Person { name: "A".into(), notes: "Open\n~secret".into(), ..Default::default() });
         let d = without_private_notes(db);
         assert_eq!(d.people[&1].notes, "Open");
+    }
+}
+
+#[cfg(test)]
+mod look_in_tests {
+    use super::*;
+
+    #[test]
+    fn places_names_and_facts_are_found_only_when_asked() {
+        let mut db = Db::default();
+        db.people.insert(1, Person { name: "Ann USA Lee".into(), bp: "Boise, Idaho, USA".into(), notes: "Born in the USA".into(), events: vec![Event { kind: "Occupation".into(), val: "USA mail".into(), place: "Ohio, USA".into(), ..Default::default() }], ..Default::default() });
+        db.fams.insert(9, Family { h: Some(1), mp: "Utah, USA".into(), ..Default::default() });
+        let count = |l: LookIn| all_text(&db, l).into_iter().filter(|(_, t)| !find_in(t, "USA", true, true).is_empty()).count();
+        let none = LookIn { notes: false, names: false, places: false, facts: false };
+        assert_eq!(count(LookIn { notes: true, ..none }), 1);
+        assert_eq!(count(LookIn { places: true, ..none }), 3, "birth, event and marriage places");
+        assert_eq!(count(LookIn { names: true, ..none }), 1);
+        assert_eq!(count(LookIn { facts: true, ..none }), 1);
+        // and each can be changed where it is
+        let at = NoteAt::FamilyPlace(9);
+        let t = note_mut(&mut db, &at).unwrap();
+        *t = replace_in(t, "USA", "United States", true, true);
+        assert_eq!(db.fams[&9].mp, "Utah, United States");
     }
 }

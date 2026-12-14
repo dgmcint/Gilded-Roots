@@ -12,6 +12,8 @@ Major work so far, in the order it was done.
 - **Double-click a person on a tree** to choose: start the tree with them (first generation) or open their page.
   "Always" choices skip the question; Settings > Charts brings it back.
 - **The GEDCOM window says plainly what is import and what is export**, in two halves.
+- **Find and replace across the whole tree** (Edit > Find and replace): notes, names, places and fact details, each
+  match shown first. Change "USA" to "United States" in every place at once; renamed places keep their map pins.
 - **Export part of the tree** (File > GEDCOM > Part of the tree): one person's ancestors, descendants, both or
   everyone connected, or a saved group, as GEDCOM 5.5.1, GEDCOM 7 or GEDZIP, with living people private if wanted.
 - **A Kinship list** (Reports > Kinship list): everyone related to the home person and exactly how, nearest

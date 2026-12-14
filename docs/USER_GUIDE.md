@@ -213,7 +213,7 @@ The menu bar is laid out as in other family history programs: **File, Edit, View
 Tools, Help**.
 - **File:** family trees, the tree title, archives, **Back up now** and **Backups**, GEDCOM import and export, the
   family website, **Print...** and Quit.
-- **Edit:** Undo and Redo, **Edit person** (Ctrl/Cmd+E), find and replace in notes, special letters, **Find
+- **Edit:** Undo and Redo, **Edit person** (Ctrl/Cmd+E), **Find and replace**, special letters, **Find
   duplicates and merge**, and Settings.
 - **View:** the **Tree** to show, **Go to tab**, fit the chart, the floating toolbar, and full screen.
 - **Add:** a person, father, mother, spouse, child, brother or sister, or another set of parents.
@@ -445,9 +445,11 @@ with doubtful facts, and the Report designer has a "Doubtful facts" column. Rati
 ## Notes
 In a person's notes, **Add a tag** starts a new line with a topic such as "Military: " or "Research: ", so notes read
 in order and are easy to find. A line that starts with **~** is private: it stays in the tree but is left off
-printouts and private copies. **Edit → Find and replace in notes** changes words in every note at once (people,
-families, events, shared notes, sources and repositories). It lists each match first, with the words around it;
-untick any note to leave it alone, then press **Replace**. Undo puts everything back.
+printouts and private copies. **Edit → Find and replace** changes words across the whole tree at once. **Look in**
+chooses where: **Notes** (people, families, events, shared notes, sources and repositories), **Names**, **Places**
+(birth, christening, death, burial, marriage and event places, for example "USA" to "United States"; a renamed place
+keeps its map pin) and **Fact details** (what an event says, such as an occupation). It lists each match first, with
+the words around it; untick any to leave it alone, then press **Replace**. Undo puts everything back.
 
 ## Research to-do list
 Every person has a **Research to-do** panel on their Person page. Type what you still want to find ("1880
