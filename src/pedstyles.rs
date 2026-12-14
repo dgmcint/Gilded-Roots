@@ -221,8 +221,9 @@ impl App {
         let tw = cw + (gens - 1) as f32 * (cw + gap);
         let th = top + rows as f32 * pitch + 60.0 * z;
         if self.fit_req {
+            crate::views::recentre(ui.ctx());
             let av = ui.available_size();
-            let zw = (av.x - 24.0) / (300.0 + (gens - 1) as f32 * 334.0);
+            let zw = (av.x - crate::views::FIT_SPARE) / (300.0 + (gens - 1) as f32 * 334.0);
             let zh = (av.y - 100.0) / (rows as f32 * 92.0 + 90.0);
             *act = Some(Action::SetZoom(zw.min(zh).clamp(0.25, 1.8)));
         }
@@ -385,8 +386,9 @@ impl App {
         let width = width.max((kids.len() + 1) as f32 * (kid_w + 10.0) + 40.0);
         let height = (gens as f32) * (th + gy) + 150.0 * z;
         if self.fit_req {
+            crate::views::recentre(ui.ctx());
             let av = ui.available_size();
-            let zw = (av.x - 24.0) / (width / z);
+            let zw = (av.x - crate::views::FIT_SPARE) / (width / z);
             let zh = (av.y - 100.0) / (height / z);
             *act = Some(Action::SetZoom(zw.min(zh).clamp(0.25, 1.8)));
         }

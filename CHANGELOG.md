@@ -2,7 +2,7 @@
 
 Major work so far, in the order it was done.
 
-## Next version (not released yet)
+## 1.2.0 (13 December 2026)
 
 - **The Memories tab as a gallery**, like the genealogy websites: photos fill their tiles, **Group by person** can be
   turned off for one even grid, and **Size** picks small, medium or large tiles.
@@ -31,6 +31,13 @@ Major work so far, in the order it was done.
   more parents or children listed twice).
 - **Easier-to-read text on coloured backgrounds:** plain text is brightened (or darkened) whenever it would be too
   faint on the chosen colour scheme, and the Person list's IDs and empty "-" cells are no longer barely visible.
+- **Family trees list:** File > Family trees shows each tree's title, how many people, its size and when it was last
+  opened, newest first.
+- **Reset all settings** at the bottom of Settings puts every setting back as it comes (asks first; your trees are
+  not touched).
+- **Fit the chart to the window** leaves a margin at the right instead of running off the edge, and re-centres the
+  chart.
+- **Swap husband and wife** asks before it swaps, so a stray click changes nothing.
 - **Formatting in notes:** a toolbar for bold, italic, headings, bulleted and numbered lists and checklists in the
   research notepad, a person's notes and source notes (also Ctrl/Cmd+B and Ctrl/Cmd+I; lists carry on with Enter).
   Notes stay plain text with light marks, and show fully formatted on the Person page, in printouts and on the family

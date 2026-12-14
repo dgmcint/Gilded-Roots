@@ -155,6 +155,11 @@ pub(crate) fn sanitize_tree_name(s: &str) -> String {
     if t.len() > 60 { t.chars().take(60).collect() } else { t }
 }
 
+/// The folder a tree is kept in ("" = the main tree).
+pub(crate) fn tree_dir(name: &str) -> PathBuf {
+    if name.is_empty() { base_dir() } else { base_dir().join("More trees").join(name) }
+}
+
 /// Seconds since 1970, now.
 pub(crate) fn unix_secs() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)

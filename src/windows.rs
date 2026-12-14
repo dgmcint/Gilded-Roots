@@ -732,27 +732,45 @@ impl App {
         let now = unix_secs();
         let opened: HashMap<String, u64> = self.settings.recent_trees.iter().cloned().collect();
         crate::look::window(crate::look::wtitle(crate::i18n::tr("Family trees"))).open(&mut open).resizable(false).show(ctx, |ui| {
-            ui.set_max_width(460.0);
+            ui.set_max_width(620.0);
             ui.label(crate::i18n::tr("Keep separate research projects apart: your own family, your spouse's, a client's, a one-name study. Each tree has its own people, photos and backups."));
             ui.add_space(6.0);
-            for name in std::iter::once(String::new()).chain(trees.iter().cloned()) {
-                ui.horizontal(|ui| {
+            // the trees, newest opened first (the main tree always at the top), as a table
+            let mut names: Vec<String> = trees.clone();
+            names.sort_by_key(|n| std::cmp::Reverse(opened.get(n).copied().unwrap_or(0)));
+            names.insert(0, String::new());
+            let soft = crate::settings::soft_text(ui);
+            egui::Grid::new("trees_list").num_columns(5).striped(true).spacing([16.0, 8.0]).show(ui, |ui| {
+                for h in [crate::i18n::tr("Tree"), crate::i18n::tr("People"), crate::i18n::tr("Size"), crate::i18n::tr("Last opened"), ""] {
+                    ui.label(RichText::new(h).small().color(soft));
+                }
+                ui.end_row();
+                for name in names {
                     let here = name == cur;
-                    let label = tree_title(&name);
-                    ui.label(if here { RichText::new(format!("\u{2022} {}", label)).strong() } else { RichText::new(label) });
-                    if let (false, Some(t)) = (here, opened.get(&name)) {
-                        ui.label(RichText::new(crate::i18n::trf("opened {}", &["opened ", ""], &[opened_when(*t, now)])).small().color(crate::settings::soft_text(ui)));
-                    }
-                    if here {
-                        ui.label(RichText::new(crate::i18n::tr("(open)")).small().weak());
-                    } else if ui.button(crate::i18n::tr("Open")).clicked() {
-                        go = Some(name.clone());
-                    }
-                    if !name.is_empty() && ui.small_button(crate::i18n::tr("Rename...")).clicked() {
-                        self.x.tree_rename = Some((name.clone(), name.clone()));
-                    }
-                });
-            }
+                    let (title, people) = if here { (self.db.title.trim().to_string(), Some(self.db.people.len())) } else { self.settings.tree_info.get(&name).map(|(t, p)| (t.clone(), Some(*p))).unwrap_or_default() };
+                    ui.vertical(|ui| {
+                        ui.set_min_width(190.0);
+                        ui.label(if here { RichText::new(format!("\u{2022} {}", tree_title(&name))).strong() } else { RichText::new(tree_title(&name)) });
+                        if !title.is_empty() && title != tree_title(&name) {
+                            ui.label(RichText::new(title).small().color(soft));
+                        }
+                    });
+                    ui.label(people.map(|p| p.to_string()).unwrap_or_else(|| "-".into()));
+                    let bytes = std::fs::metadata(tree_dir(&name).join("tree.json")).map(|m| m.len()).unwrap_or(0);
+                    ui.label(if bytes >= 1_000_000 { format!("{:.1} MB", bytes as f64 / 1e6) } else { format!("{} KB", (bytes / 1000).max(if bytes > 0 { 1 } else { 0 })) });
+                    ui.label(if here { crate::i18n::tr("open now").to_string() } else { opened.get(&name).map(|t| opened_when(*t, now)).unwrap_or_else(|| "-".into()) });
+                    ui.horizontal(|ui| {
+                        if !here && ui.button(crate::i18n::tr("Open")).clicked() {
+                            go = Some(name.clone());
+                        }
+                        if !name.is_empty() && ui.small_button(crate::i18n::tr("Rename...")).clicked() {
+                            self.x.tree_rename = Some((name.clone(), name.clone()));
+                        }
+                    });
+                    ui.end_row();
+                }
+            });
+            ui.add_space(4.0);
             if let Some((old, new)) = self.x.tree_rename.as_mut() {
                 ui.horizontal(|ui| {
                     ui.label(crate::i18n::trf("New name for {}:", &["New name for ", ":"], &[(old).to_string()]));

@@ -1998,4 +1998,23 @@ mod home_glance {
         assert_eq!(crate::storage::civil_from_days(20_800), (2026, 12, 13));
         assert_eq!(crate::windows::opened_when(20_800 * day, 20_900 * day), "13 Dec 2026");
     }
+
+    /// Reset all settings: preferences go back as they come, but the open tree, the trees opened
+    /// lately, the window and what the user made stay.
+    #[test]
+    fn reset_all_settings_keeps_what_is_not_a_preference() {
+        let mut s = crate::settings::Settings::default();
+        s.dark = !s.dark;
+        s.zoom = 1.6;
+        s.fam_dbl = 2;
+        s.current_tree = "Smith research".into();
+        s.recent_trees = vec![("Smith research".into(), 5)];
+        s.tour_done = vec!["basics".into()];
+        let r = crate::settings::reset_settings(&s);
+        let d = crate::settings::Settings::default();
+        assert_eq!((r.dark, r.zoom, r.fam_dbl), (d.dark, d.zoom, d.fam_dbl));
+        assert_eq!(r.current_tree, "Smith research");
+        assert_eq!(r.recent_trees.len(), 1);
+        assert_eq!(r.tour_done, vec!["basics".to_string()]);
+    }
 }

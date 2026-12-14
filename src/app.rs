@@ -690,6 +690,7 @@ impl App {
             let cur = self.settings.current_tree.clone();
             note_recent_tree(&mut self.settings.recent_trees, &cur, unix_secs());
             save_settings(&self.settings);
+            self.note_tree_info();
         }
         self
     }

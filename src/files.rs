@@ -529,6 +529,15 @@ impl App {
     }
 
     /// Switch to another tree ("" = the main tree). The open one is saved first.
+    /// Remember the open tree's title and size for the list of trees.
+    pub(crate) fn note_tree_info(&mut self) {
+        let info = (self.db.title.trim().to_string(), self.db.people.len());
+        if self.x.practice.is_none() && self.settings.tree_info.get(&self.settings.current_tree) != Some(&info) {
+            self.settings.tree_info.insert(self.settings.current_tree.clone(), info);
+            save_settings(&self.settings);
+        }
+    }
+
     pub(crate) fn switch_tree(&mut self, name: &str) {
         if self.x.practice.is_some() {
             self.end_practice();
@@ -538,6 +547,7 @@ impl App {
             return;
         }
         self.editing = None;
+        self.note_tree_info();
         if let Ok(mut g) = CURRENT_TREE.lock() {
             *g = if name.is_empty() { None } else { Some(name.to_string()) };
         }

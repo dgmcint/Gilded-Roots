@@ -437,9 +437,32 @@ impl App {
                             changed |= self.settings_page(ui, ctx, act);
                         });
                         ui.with_layout(egui::Layout::bottom_up(egui::Align::RIGHT), |ui| {
-                            if ui.button(RichText::new(crate::i18n::tr("Done")).strong()).clicked() {
-                                self.x.settings_open = false;
-                            }
+                            ui.horizontal(|ui| {
+                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                    if ui.button(RichText::new(crate::i18n::tr("Done")).strong()).clicked() {
+                                        self.x.settings_open = false;
+                                    }
+                                    ui.add_space(12.0);
+                                    let ask = egui::Id::new("settings_reset_ask");
+                                    if ui.ctx().data(|d| d.get_temp::<bool>(ask)).unwrap_or(false) {
+                                        if ui.button(crate::i18n::tr("Cancel")).clicked() {
+                                            ui.ctx().data_mut(|d| d.remove::<bool>(ask));
+                                        }
+                                        if ui.button(RichText::new(crate::i18n::tr("Reset")).strong()).clicked() {
+                                            ui.ctx().data_mut(|d| d.remove::<bool>(ask));
+                                            self.settings = reset_settings(&self.settings);
+                                            crate::i18n::set_language(&self.settings.language);
+                                            set_use_system_font(self.settings.system_font);
+                                            install_fonts(ctx);
+                                            changed = true;
+                                            self.status = crate::i18n::tr("Every setting is back as it came. Your trees, photos and notes are not changed.").to_string();
+                                        }
+                                        ui.label(crate::i18n::tr("Put every setting back as it came?"));
+                                    } else if ui.button(crate::i18n::tr("Reset all settings...")).on_hover_text(crate::i18n::tr("Colours, text size, charts, toolbars, the Home tab and every other setting back as Gilded Roots comes. Your trees, photos and notes are not touched.")).clicked() {
+                                        ui.ctx().data_mut(|d| d.insert_temp(ask, true));
+                                    }
+                                });
+                            });
                         });
                     });
                 });

@@ -90,9 +90,11 @@ impl App {
                         ui.close_menu();
                     }
                     let fam = self.shown_family();
-                    if ui.add_enabled(fam.is_some(), egui::Button::new(crate::i18n::tr("Swap husband and wife"))).on_hover_text(crate::i18n::tr("For a family entered the wrong way round (the family on the Family tab)")).clicked() {
+                    if ui.add_enabled(fam.is_some(), egui::Button::new(crate::i18n::tr("Swap husband and wife..."))).on_hover_text(crate::i18n::tr("For a family entered the wrong way round (the family on the Family tab)")).clicked() {
                         if let Some(f) = fam {
-                            *act = Some(Action::SwapPartners(f));
+                            // the Family tab asks first, below the children
+                            ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("swap_ask"), f));
+                            self.view = View::Family;
                         }
                         ui.close_menu();
                     }

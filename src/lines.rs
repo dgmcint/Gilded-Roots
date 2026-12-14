@@ -91,8 +91,9 @@ impl App {
         let tw = lw + bw * 2.0 + gap + 12.0;
         let th = rows as f32 * pitch + top + 10.0;
         if self.fit_req {
+            crate::views::recentre(ui.ctx());
             let av = ui.available_size();
-            let zw = (av.x - 24.0) / (230.0 + 270.0 * 2.0 + 40.0 + 12.0);
+            let zw = (av.x - crate::views::FIT_SPARE) / (230.0 + 270.0 * 2.0 + 40.0 + 12.0);
             let zh = (av.y - 20.0) / (rows as f32 * 82.0 + 26.0);
             *act = Some(Action::SetZoom(zw.min(zh).clamp(0.25, 1.8)));
         }

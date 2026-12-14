@@ -11,6 +11,21 @@ fn pan_id(key: impl std::hash::Hash) -> egui::Id {
 /// trackpad. The chart starts centred, and stays where it is put until another person is chosen
 /// or the zoom changes (the key holds both). `add` draws the chart from the child's top-left.
 /// Returns the canvas rectangle.
+/// Where a chart starts, in from the left so the floating toolbar does not cover it.
+pub(crate) const CHART_LEFT: f32 = 70.0;
+/// The room a chart leaves across the window when fitted: the toolbar's space at the left and
+/// a margin at the right, so nothing runs off the edge.
+pub(crate) const FIT_SPARE: f32 = CHART_LEFT + 36.0;
+
+/// Put the chart back where it starts (as Centre on the side toolbar does).
+pub(crate) fn recentre(ctx: &egui::Context) {
+    let id = egui::Id::new("recentre");
+    ctx.data_mut(|d| {
+        let n = d.get_temp::<u32>(id).unwrap_or(0);
+        d.insert_temp(id, n.wrapping_add(1));
+    });
+}
+
 pub(crate) fn chart_canvas(ui: &mut egui::Ui, key: impl std::hash::Hash, size: egui::Vec2, add: impl FnOnce(&mut egui::Ui)) -> Rect {
     // Centre (on the side toolbar) starts every chart afresh
     let round = ui.ctx().data(|d| d.get_temp::<u32>(egui::Id::new("recentre"))).unwrap_or(0);
@@ -25,7 +40,7 @@ pub(crate) fn chart_canvas(ui: &mut egui::Ui, key: impl std::hash::Hash, size: e
         moved = true;
     }
     // at the left, centred from top to bottom while it fits (otherwise from the top)
-    let base = pos2(view.min.x + 70.0, if size.y < view.height() { view.center().y - size.y / 2.0 } else { view.min.y + 8.0 });
+    let base = pos2(view.min.x + CHART_LEFT, if size.y < view.height() { view.center().y - size.y / 2.0 } else { view.min.y + 8.0 });
     let clamp = |pan: &mut egui::Vec2| {
         let chart = Rect::from_min_size(base, size);
         let keep = 80.0;
@@ -546,8 +561,9 @@ impl App {
         }
         let rows = leaf.max(1.0);
         if self.fit_req {
+            crate::views::recentre(ui.ctx());
             let av = ui.available_size();
-            let zw = (av.x - 24.0) / (maxd as f32 * (250.0 + 34.0));
+            let zw = (av.x - FIT_SPARE) / (maxd as f32 * (250.0 + 34.0));
             let zh = (av.y - 20.0) / (rows * 46.0 + 20.0);
             *act = Some(Action::SetZoom(zw.min(zh).clamp(0.25, 1.8)));
         }
@@ -925,12 +941,13 @@ impl App {
         let (bh, pitch, gap, top) = (bh0 * z, pitch0 * z, gap0 * z, 30.0f32 * z);
         let font = if compact { 12.0 } else { 14.0 };
         let th = rows as f32 * pitch + top + if photo_cards { 30.0 * z } else { 0.0 };
-        let bw = ((ui.available_width() - (gens as f32 - 1.0) * gap - 24.0) / gens as f32).clamp(wmin, wmax) * z;
+        let bw = ((ui.available_width() - (gens as f32 - 1.0) * gap - FIT_SPARE) / gens as f32).clamp(wmin, wmax) * z;
         let tw = gens as f32 * bw + (gens as f32 - 1.0) * gap;
         if self.fit_req {
+            crate::views::recentre(ui.ctx());
             let av = ui.available_size();
             let bw0 = bw / z;
-            let zw = (av.x - 24.0) / (gens as f32 * bw0 + (gens as f32 - 1.0) * gap0);
+            let zw = (av.x - FIT_SPARE) / (gens as f32 * bw0 + (gens as f32 - 1.0) * gap0);
             let zh = (av.y - 100.0) / (rows as f32 * pitch0 + 36.0);
             *act = Some(Action::SetZoom(zw.min(zh).clamp(0.25, 1.8)));
         }
@@ -1396,8 +1413,19 @@ impl App {
             if ui.button(crate::i18n::tr("Print family group sheet")).clicked() {
                 *act = Some(Action::PrintFamily);
             }
-            if ui.button(crate::i18n::tr("Swap husband and wife")).on_hover_text(crate::i18n::tr("For a family entered the wrong way round: the two trade places (Edit > Undo puts them back)")).clicked() {
-                *act = Some(Action::SwapPartners(fid));
+            let ask = egui::Id::new("swap_ask");
+            if ui.ctx().data(|d| d.get_temp::<u32>(ask)) == Some(fid) {
+                // asked first, so a stray click changes nothing
+                ui.label(RichText::new(crate::i18n::tr("Swap the husband and wife of this family?")).strong());
+                if ui.button(crate::i18n::tr("Swap them")).clicked() {
+                    *act = Some(Action::SwapPartners(fid));
+                    ui.ctx().data_mut(|d| d.remove::<u32>(ask));
+                }
+                if ui.button(crate::i18n::tr("Cancel")).clicked() {
+                    ui.ctx().data_mut(|d| d.remove::<u32>(ask));
+                }
+            } else if ui.button(crate::i18n::tr("Swap husband and wife...")).on_hover_text(crate::i18n::tr("For a family entered the wrong way round: the two trade places (Edit > Undo puts them back)")).clicked() {
+                ui.ctx().data_mut(|d| d.insert_temp(ask, fid));
             }
         });
     }

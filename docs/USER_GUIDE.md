@@ -434,9 +434,9 @@ things back.
 - **Family groups** hold a partner, marriage details, children and a partnership kind. Add as many as needed.
 - **Step and half family** is worked out for you.
 - **Other relationships** records guardians, godparents, foster carers and similar links.
-- **Swap husband and wife** (on the Family tab under the children, or **Edit → Swap husband and wife**) fixes a
-  family entered the wrong way round: the two trade places, and each child keeps how they are related to each
-  parent. **Edit → Undo** puts them back.
+- **Swap husband and wife...** (on the Family tab under the children, or **Edit → Swap husband and wife...**) fixes a
+  family entered the wrong way round: it asks first, then the two trade places, and each child keeps how they are
+  related to each parent. **Edit → Undo** puts them back.
 
 ## Sources and citations
 **Lists → Sources and repositories…** manages sources (written once) and repositories (where they are kept).
@@ -951,9 +951,10 @@ sending to is older, use the ordinary export. GEDCOM 7 files and GEDZIP files ca
 ## Separate family trees
 **File → Family trees** keeps unrelated research apart: your own family, your spouse's, a client's or a one-name study.
 Each tree has its own people, photos, backups and archive. Create a tree by typing a name, switch with **Open**, and
-rename extra trees. The window title shows which tree is open, and the window shows when each other tree was last
-opened. **File → Open recent** goes straight back to a tree you opened lately, newest first. Extra trees are kept in
-the **More trees** folder inside your data folder.
+rename extra trees. The window lists every tree with its title, how many people it holds, its size and when it was
+last opened (the main tree first, then the newest opened); the window title shows which tree is open.
+**File → Open recent** goes straight back to a tree you opened lately, newest first. Extra trees are kept in the
+**More trees** folder inside your data folder.
 
 ## Your data folder
 Your tree, photos and backups are kept in the **Gilded Roots** folder in your Documents folder (`tree.json`, plus
@@ -1007,7 +1008,8 @@ toolbars** (each on its own), and the same word and size choices. Your choices a
 **Edit → Settings...** (**Ctrl+,**, or **Cmd+,** on a Mac, where it is also in the Gilded Roots menu at the top of
 the screen) gathers the choices in one window, laid
 out like a desktop program's preferences: the pages down the left, and each page in titled panels that fit without
-scrolling.
+scrolling. **Reset all settings...** at the bottom puts every setting back as Gilded Roots comes (it asks first); your
+trees, photos and notes, the trees you opened lately and the report designs you made are not touched.
 - **Appearance:** **Light**, **Dark** or **Automatic** (light or dark as your computer is set, changing when it
   does), and every colour scheme on show at once under three headings, **Light**, **Dark** and **Glass**.
   **Back to the Gilded Roots look** at the bottom puts the colours back.
