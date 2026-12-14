@@ -31,6 +31,9 @@ Major work so far, in the order it was done.
   more parents or children listed twice).
 - **Easier-to-read text on coloured backgrounds:** plain text is brightened (or darkened) whenever it would be too
   faint on the chosen colour scheme, and the Person list's IDs and empty "-" cells are no longer barely visible.
+- **Arrange the Home tab:** fold any card to one line by clicking its title, drag cards by ☰ to reorder them or move
+  them to the other column, and turn cards on or off with **Customize Home**. The layout is remembered. Hints and
+  details on the Home cards are easier to read.
 - **File > Open recent** goes straight back to a tree you opened lately (on a Mac, in the menu bar at the top of
   the screen too), and the Family trees window shows when each tree was last opened.
 - **Swap husband and wife** on a family entered the wrong way round (Family tab, or Edit > Swap husband and wife).

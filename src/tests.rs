@@ -1674,6 +1674,16 @@ mod edit_tests {
     fn old_settings_files_get_the_default_dock() {
         let old = r#"{"dark":true,"accent":[59,111,212],"bg":[30,31,34],"gens":5,"hide_living":true,"mic":"","zoom":1.0}"#;
         let s: Settings = serde_json::from_str(old).unwrap();
+        // the Home cards come as they were before they could be moved
+        assert_eq!(s.home_cards, default_home_cards());
+        let mut v = vec![
+            HomeCard { key: "backup".into(), col: 0, on: false, fold: true },
+            HomeCard { key: "gone".into(), col: 0, on: true, fold: false },
+            HomeCard { key: "backup".into(), col: 1, on: true, fold: false },
+        ];
+        fix_home_cards(&mut v);
+        assert_eq!(v.len(), HOME_CARDS.len());
+        assert_eq!((v[0].key.as_str(), v[0].col, v[0].on, v[0].fold), ("backup", 0, false, true));
         assert_eq!(s.dock.len(), default_dock().len());
         assert!(s.dock.iter().any(|d| d.sec == "relationships" && d.on));
         assert!(s.dock_w > 200.0);

@@ -97,6 +97,9 @@ pub(crate) struct Settings {
     /// Open on the Home tab when the program starts.
     #[serde(default = "default_true")]
     pub(crate) start_home: bool,
+    /// The Home tab's cards: which column, in what order, shown or not, folded or not.
+    #[serde(default = "default_home_cards")]
+    pub(crate) home_cards: Vec<HomeCard>,
     /// Settings saved before the default colour became gold have this false (see load_settings).
     #[serde(default)]
     pub(crate) accent_gold: bool,
@@ -248,6 +251,37 @@ pub(crate) struct DockItem {
     pub(crate) float: bool,
 }
 
+/// One card on the Home tab.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub(crate) struct HomeCard {
+    pub(crate) key: String,
+    /// 0 = left column, 1 = right column (one column in a narrow window).
+    pub(crate) col: u8,
+    pub(crate) on: bool,
+    pub(crate) fold: bool,
+}
+
+/// The Home tab's cards as they come: (key, column).
+pub(crate) const HOME_CARDS: [(&str, u8); 10] = [("home", 0), ("recent", 0), ("bookmarks", 0), ("today", 0), ("todo", 1), ("next", 1), ("glance", 1), ("check", 1), ("changes", 1), ("backup", 1)];
+
+pub(crate) fn default_home_cards() -> Vec<HomeCard> {
+    HOME_CARDS.iter().map(|(k, c)| HomeCard { key: k.to_string(), col: *c, on: true, fold: false }).collect()
+}
+
+/// Home cards added in later versions appear; cards no longer made, or listed twice, go.
+pub(crate) fn fix_home_cards(v: &mut Vec<HomeCard>) {
+    let mut seen = Vec::new();
+    v.retain(|c| HOME_CARDS.iter().any(|(k, _)| *k == c.key) && !seen.contains(&c.key) && {
+        seen.push(c.key.clone());
+        true
+    });
+    for c in default_home_cards() {
+        if !v.iter().any(|x| x.key == c.key) {
+            v.push(c);
+        }
+    }
+}
+
 pub(crate) fn default_dock() -> Vec<DockItem> {
     let d = |sec: &str, on: bool| DockItem { sec: sec.to_string(), on, float: false };
     vec![d("relationships", true), d("todo", true), d("journal", false), d("events", false), d("sources", false), d("notes", true), d("names", false), d("media", false), d("lds", false), d("contact", false), d("more", false)]
@@ -304,7 +338,7 @@ pub(crate) fn default_bg() -> [u8; 3] {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { dark: true, accent: DEFAULT_ACCENT, bg: default_bg(), gens: default_gens(), hide_living: true, mic: String::new(), zoom: 1.0, home: None, dock: default_dock(), dock_w: default_dock_w(), ui_scale: 1.0, name_style: 0, date_style: 0, paper_a4: false, box_photos: true, box_places: false, box_ids: false, photo_size: 1, show_history: true, current_tree: String::new(), recent_trees: Vec::new(), backup_every: 0, backup_keep: 14, backup_extra: String::new(), win: None, win_max: false, layouts: Vec::new(), reports: Vec::new(), map_style: 0, light_bg: default_light_bg(), ink: None, mem_kind: 0, mem_by_person: false, pmem_kind: 0, import: ImportChoices::default(), tb_main: true, tb_tab: true, tb_words: true, tb_large: false, tb_hidden: Vec::new(), language: String::new(), tour_done: Vec::new(), system_font: true, auto_log: true, ped_style: 1, ped_colours: 0, ped_band: false, high_contrast: false, cb_colours: false, focus_ring: true, glass: String::new(), start_home: true, accent_gold: true, auto_dark: false, glass_splash: false, see_through: false, glass_frost: default_frost(), float_tb: true, ped_family: true, ped_siblings: true, ped_marks: true, first_line_mother: false, mem_group: true, mem_tile: 1, facts_family: true, tree_dbl: 0, bg_family: false, bg_home: false, person_tab: default_person_tab(), show_lds: false, ped_mode: 0, tl_mode: 0, gfx_wgpu: false, tree_bg: String::new(), tree_bg_strength: 0.2 }
+        Settings { dark: true, accent: DEFAULT_ACCENT, bg: default_bg(), gens: default_gens(), hide_living: true, mic: String::new(), zoom: 1.0, home: None, dock: default_dock(), dock_w: default_dock_w(), ui_scale: 1.0, name_style: 0, date_style: 0, paper_a4: false, box_photos: true, box_places: false, box_ids: false, photo_size: 1, show_history: true, current_tree: String::new(), recent_trees: Vec::new(), backup_every: 0, backup_keep: 14, backup_extra: String::new(), win: None, win_max: false, layouts: Vec::new(), reports: Vec::new(), map_style: 0, light_bg: default_light_bg(), ink: None, mem_kind: 0, mem_by_person: false, pmem_kind: 0, import: ImportChoices::default(), tb_main: true, tb_tab: true, tb_words: true, tb_large: false, tb_hidden: Vec::new(), language: String::new(), tour_done: Vec::new(), system_font: true, auto_log: true, ped_style: 1, ped_colours: 0, ped_band: false, high_contrast: false, cb_colours: false, focus_ring: true, glass: String::new(), start_home: true, home_cards: default_home_cards(), accent_gold: true, auto_dark: false, glass_splash: false, see_through: false, glass_frost: default_frost(), float_tb: true, ped_family: true, ped_siblings: true, ped_marks: true, first_line_mother: false, mem_group: true, mem_tile: 1, facts_family: true, tree_dbl: 0, bg_family: false, bg_home: false, person_tab: default_person_tab(), show_lds: false, ped_mode: 0, tl_mode: 0, gfx_wgpu: false, tree_bg: String::new(), tree_bg_strength: 0.2 }
     }
 }
 
@@ -548,6 +582,8 @@ pub(crate) fn load_settings() -> Settings {
                     st.dock.push(d);
                 }
             }
+            // and so do Home cards; cards no longer made are dropped
+            fix_home_cards(&mut st.home_cards);
             // the old default blue becomes the new default gold, once; a colour someone chose stays
             if !st.accent_gold {
                 if st.accent == OLD_DEFAULT_ACCENT {
@@ -598,7 +634,8 @@ fn luminance(c: Color32) -> f32 {
 /// only a little softened toward the background.
 pub(crate) fn soft_text(ui: &egui::Ui) -> Color32 {
     let v = ui.visuals();
-    mix(v.text_color(), v.widgets.noninteractive.weak_bg_fill, 0.72)
+    let t = mix(v.strong_text_color(), v.text_color(), 0.5);
+    mix(t, v.widgets.noninteractive.weak_bg_fill, 0.72)
 }
 
 pub(crate) fn contrast(a: Color32, b: Color32) -> f32 {
@@ -607,7 +644,7 @@ pub(crate) fn contrast(a: Color32, b: Color32) -> f32 {
 }
 
 /// `a` mixed with `b`: t = 1 gives `a`, t = 0 gives `b`.
-fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
+pub(crate) fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
     let m = |x: u8, y: u8| (x as f32 * t + y as f32 * (1.0 - t)).round() as u8;
     Color32::from_rgb(m(a.r(), b.r()), m(a.g(), b.g()), m(a.b(), b.b()))
 }

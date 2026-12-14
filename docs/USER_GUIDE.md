@@ -253,6 +253,15 @@ open on the Trees tab instead). It shows:
 - the **changes** made since the program opened;
 - when the last **backup** was made, with **Back up now**.
 
+Arrange the Home tab your way:
+- **Fold a card** to one line by clicking its title (or the arrow on the right); click again to open it.
+- **Move a card** by dragging it by **☰** beside its title, to another place in the same column or to the other
+  column. A line shows where it will go.
+- **Customize Home** (top right) turns cards on or off, **Open all** opens every folded card, and **Put back as it
+  came** returns to the original layout.
+
+Gilded Roots remembers the layout next time. In a narrow window the cards stack in one column.
+
 ## A picture behind the charts
 **Settings → Charts → A picture behind the charts → Choose a picture...** puts a photo (a family home, a landscape, an
 old document) softly behind every chart on the Trees tab. It fills the backdrop, cut to fit rather than stretched.
