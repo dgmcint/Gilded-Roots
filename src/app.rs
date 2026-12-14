@@ -113,6 +113,12 @@ pub(crate) struct Extra {
     pub(crate) settings_page: usize,
     /// The GEDCOM window (File > GEDCOM): every way in and out.
     pub(crate) ged_open: bool,
+    /// File > GEDCOM > Part of the tree: whose (0-3 = ancestors, descendants, both, everyone
+    /// connected, of the person you are on; 4 and up = saved group n-4), whether to take the
+    /// husbands and wives along, and the format (0 GEDCOM 5.5.1, 1 GEDCOM 7, 2 GEDZIP).
+    pub(crate) part_kind: usize,
+    pub(crate) part_no_spouses: bool,
+    pub(crate) part_fmt: u8,
     /// The Print window, and the thing picked in it (see `print_item` in reports.rs).
     pub(crate) print_open: bool,
     pub(crate) print_pick: usize,

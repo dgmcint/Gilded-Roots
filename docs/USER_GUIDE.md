@@ -901,7 +901,9 @@ day** replaces everything; your current tree is kept as a backup first.
 **File → GEDCOM: import and export...** opens one window in two halves. **Import: bring a tree in** has
 **Import a tree...**. **Export: save your tree for another program** has **GEDCOM 5.5.1**, **GEDCOM 7** and
 **GEDZIP with photos**, each as **Export everything...** or **Export, living people private...**. Exporting makes a
-file and never changes your tree.
+file and never changes your tree. **Part of the tree** exports only some people: the **ancestors**, **descendants**, **ancestors and
+descendants** or **everyone connected** to the person you are on (with their husbands and wives, unless you untick
+it), or a group made in **Lists → Groups**, as GEDCOM 5.5.1, GEDCOM 7 or GEDZIP.
 
 **GEDCOM 5.5.1** works with nearly every program and website. Photos go in a `<file>-media` folder
 next to the `.ged` file; keep the two together. Every export is read back and checked.

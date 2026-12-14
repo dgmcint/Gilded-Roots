@@ -12,6 +12,8 @@ Major work so far, in the order it was done.
 - **Double-click a person on a tree** to choose: start the tree with them (first generation) or open their page.
   "Always" choices skip the question; Settings > Charts brings it back.
 - **The GEDCOM window says plainly what is import and what is export**, in two halves.
+- **Export part of the tree** (File > GEDCOM > Part of the tree): one person's ancestors, descendants, both or
+  everyone connected, or a saved group, as GEDCOM 5.5.1, GEDCOM 7 or GEDZIP, with living people private if wanted.
 - **A Kinship list** (Reports > Kinship list): everyone related to the home person and exactly how, nearest
   first, with in-laws at the end. Quick even for very big trees.
 - **The chart picture behind the Family and Home tabs too**, if you like (Settings > Charts > Also behind), a

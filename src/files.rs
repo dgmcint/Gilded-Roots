@@ -115,6 +115,39 @@ impl App {
         }
     }
 
+    /// The people File > GEDCOM > Part of the tree would export.
+    pub(crate) fn part_people(&self) -> std::collections::BTreeSet<u32> {
+        match self.x.part_kind {
+            k @ 0..=3 => match self.sel.filter(|s| self.db.people.contains_key(s)) {
+                Some(s) => crate::groups::related(&self.db, &self.db.index(), s, k, 0, !self.x.part_no_spouses, false),
+                None => Default::default(),
+            },
+            n => self.db.groups.get(n - 4).map(|g| g.ids.iter().copied().filter(|i| self.db.people.contains_key(i)).collect()).unwrap_or_default(),
+        }
+    }
+
+    /// Export part of the tree (File > GEDCOM > Part of the tree) in the format chosen there.
+    pub(crate) fn export_part(&mut self, private: bool) {
+        let ids = self.part_people();
+        if ids.is_empty() {
+            return;
+        }
+        let part = crate::groups::keep_only(&self.db, &ids);
+        let stem = match self.x.part_kind {
+            k @ 0..=3 => format!("{} - {}", self.sel.and_then(|s| self.db.people.get(&s)).map(|p| p.name.clone()).unwrap_or_default(), crate::groups::REL_KINDS[k].to_lowercase()),
+            n => self.db.groups.get(n - 4).map(|g| g.name.clone()).unwrap_or_default(),
+        };
+        let stem = sanitize(&stem);
+        let gedzip = self.x.part_fmt == 2;
+        let file = format!("{}.{}", stem, if gedzip { "gdz" } else { "ged" });
+        let Some(path) = rfd::FileDialog::new().set_title(crate::i18n::tr("Save part of the tree")).set_directory(start_dir()).set_file_name(&file).save_file() else { return };
+        remember_dir(&path);
+        let r = if self.x.part_fmt == 0 { write_gedcom(&part, &path, private) } else { write_gedcom7(&part, &path, private, gedzip) };
+        self.status = match r {
+            Ok(s) | Err(s) => s,
+        };
+    }
+
     /// Export as GEDCOM 7: a .ged file (photos in a folder beside it) or a GEDZIP (.gdz) file.
     pub(crate) fn export7(&mut self, private: bool, gedzip: bool) {
         let dlg = if gedzip {
@@ -604,6 +637,61 @@ impl App {
                     close = true;
                 }
             });
+            // part of the tree: one person's line, or a saved group
+            egui::Frame::group(ui.style()).rounding(6.0).inner_margin(egui::Margin::symmetric(12.0, 8.0)).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.label(RichText::new(tr("Part of the tree")).strong());
+                ui.label(RichText::new(tr("Only some people: one person's ancestors or descendants, or a group you made in Lists > Groups.")).small().weak());
+                ui.add_space(2.0);
+                let who = self.sel.filter(|s| self.db.people.contains_key(s));
+                let label = |k: usize| -> String {
+                    match k {
+                        0..=3 => format!("{} {}", crate::i18n::trv(crate::groups::REL_KINDS[k]), who.map(|w| format!("({})", self.db.label(w))).unwrap_or_default()),
+                        n => self.db.groups.get(n - 4).map(|g| format!("{}: {}", tr("Group"), g.name)).unwrap_or_default(),
+                    }
+                };
+                let mut k = self.x.part_kind;
+                if k >= 4 && self.db.groups.get(k - 4).is_none() {
+                    k = 0;
+                }
+                ui.horizontal(|ui| {
+                    ui.label(tr("Who:"));
+                    egui::ComboBox::from_id_salt("part_kind").width(300.0).selected_text(label(k)).show_ui(ui, |ui| {
+                        for i in 0..4 + self.db.groups.len() {
+                            if ui.selectable_label(k == i, label(i)).clicked() {
+                                k = i;
+                            }
+                        }
+                    });
+                });
+                self.x.part_kind = k;
+                if k < 4 {
+                    let mut with = !self.x.part_no_spouses;
+                    if ui.checkbox(&mut with, tr("with their husbands and wives")).changed() {
+                        self.x.part_no_spouses = !with;
+                    }
+                }
+                let ids = self.part_people();
+                ui.horizontal(|ui| {
+                    ui.label(tr("Format:"));
+                    for (f, l) in [(0u8, "GEDCOM 5.5.1"), (1, "GEDCOM 7"), (2, "GEDZIP")] {
+                        ui.radio_value(&mut self.x.part_fmt, f, l);
+                    }
+                });
+                ui.label(RichText::new(crate::i18n::trf("{} people", &["", " people"], &[ids.len().to_string()])).small().weak());
+                ui.horizontal_wrapped(|ui| {
+                    let ok = !ids.is_empty();
+                    if ui.add_enabled(ok, egui::Button::new(tr("Export everything..."))).clicked() {
+                        self.export_part(false);
+                        close = true;
+                    }
+                    if ui.add_enabled(ok, egui::Button::new(tr("Export, living people private..."))).clicked() {
+                        self.export_part(true);
+                        close = true;
+                    }
+                });
+            });
+            ui.add_space(6.0);
             ui.label(RichText::new(tr("Living people private: living people are shown as \"Living\", with no dates or places.")).small().weak());
         });
         if !open || close {
