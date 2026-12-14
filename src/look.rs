@@ -102,6 +102,63 @@ fn system_font_candidates() -> Vec<(String, u32)> {
     v
 }
 
+static BOLD_FONT: OnceLock<Option<(Vec<u8>, u32)>> = OnceLock::new();
+
+/// A bold font from the computer, for bold words in notes (read once; None when there is none,
+/// and bold then shows in the ordinary font, brighter).
+fn bold_font() -> Option<&'static (Vec<u8>, u32)> {
+    BOLD_FONT
+        .get_or_init(|| {
+            let mut v: Vec<(String, u32)> = Vec::new();
+            if MAC {
+                v.push(("/System/Library/Fonts/HelveticaNeue.ttc".into(), 1));
+                v.push(("/System/Library/Fonts/Helvetica.ttc".into(), 1));
+            } else if cfg!(target_os = "windows") {
+                let windir = std::env::var("WINDIR").unwrap_or_else(|_| "C:\\Windows".into());
+                v.push((format!("{windir}\\Fonts\\segoeuib.ttf"), 0));
+                v.push((format!("{windir}\\Fonts\\arialbd.ttf"), 0));
+            } else {
+                if let Ok(out) = std::process::Command::new("fc-match").args(["-f", "%{file}|%{index}", "sans-serif:bold"]).output() {
+                    let s = String::from_utf8_lossy(&out.stdout).to_string();
+                    if let Some((f, i)) = s.split_once('|') {
+                        if !f.is_empty() {
+                            v.push((f.to_string(), i.trim().parse().unwrap_or(0)));
+                        }
+                    }
+                }
+                for p in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf", "/usr/share/fonts/noto/NotoSans-Bold.ttf"] {
+                    v.push((p.to_string(), 0));
+                }
+            }
+            for (path, index) in v {
+                let lower = path.to_lowercase();
+                if !(lower.ends_with(".ttf") || lower.ends_with(".otf") || lower.ends_with(".ttc")) {
+                    continue;
+                }
+                if let Ok(bytes) = std::fs::read(&path) {
+                    if let Ok(f) = ab_glyph::FontRef::try_from_slice_and_index(&bytes, index) {
+                        use ab_glyph::Font;
+                        if f.glyph_id('a').0 != 0 && f.glyph_id('A').0 != 0 {
+                            return Some((bytes, index));
+                        }
+                    }
+                }
+            }
+            None
+        })
+        .as_ref()
+}
+
+/// The font family for bold words in notes, when the fonts in use have one.
+pub(crate) fn bold_family(ctx: &egui::Context) -> FontFamily {
+    let f = FontFamily::Name("bold".into());
+    if ctx.fonts(|fonts| fonts.families().contains(&f)) {
+        f
+    } else {
+        FontFamily::Proportional
+    }
+}
+
 /// The computer's own text font, read once (None when none of the usual ones is there, or it
 /// is a kind of font file that cannot be used).
 fn system_font() -> Option<&'static (String, Vec<u8>, u32)> {
@@ -168,6 +225,16 @@ pub(crate) fn font_definitions() -> FontDefinitions {
             }
         }
     }
+    // bold, for notes: the computer's bold font first, then everything the ordinary text uses
+    let mut bold: Vec<String> = Vec::new();
+    if let Some((bytes, index)) = bold_font() {
+        let mut fd = FontData::from_owned(bytes.clone());
+        fd.index = *index;
+        defs.font_data.insert("bold-ui".into(), fd);
+        bold.push("bold-ui".into());
+    }
+    bold.extend(defs.families.get(&FontFamily::Proportional).cloned().unwrap_or_default());
+    defs.families.insert(FontFamily::Name("bold".into()), bold);
     defs
 }
 
@@ -387,6 +454,80 @@ impl App {
     }
 
     /// One page of the Settings window. Returns whether anything changed.
+    /// Settings: a picture behind the Trees, Family and Home tabs, each its own or the same.
+    /// Shown on the Appearance and the Charts pages. Returns whether anything changed.
+    fn tab_pictures_ui(&mut self, ui: &mut egui::Ui) -> bool {
+        let tr = crate::i18n::tr;
+        let mut changed = false;
+        // choose a picture: copied into the backgrounds folder, its name returned
+        let pick = |status: &mut String| -> Option<String> {
+            let path = rfd::FileDialog::new().set_title(tr("Choose a picture")).add_filter(tr("Pictures"), &["jpg", "jpeg", "png", "webp", "bmp", "gif"]).pick_file()?;
+            let name = path.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
+            if std::fs::copy(&path, crate::storage::backgrounds_dir().join(&name)).is_ok() {
+                Some(name)
+            } else {
+                *status = tr("That picture could not be added.").to_string();
+                None
+            }
+        };
+        egui::Grid::new("tab_pictures").num_columns(2).spacing([14.0, 8.0]).show(ui, |ui| {
+            ui.label(tr("Trees tab"));
+            ui.horizontal(|ui| {
+                if ui.button(if self.settings.tree_bg.is_empty() { tr("Choose a picture...") } else { tr("Choose another picture...") }).clicked() {
+                    if let Some(n) = pick(&mut self.status) {
+                        self.settings.tree_bg = n;
+                        changed = true;
+                    }
+                }
+                if !self.settings.tree_bg.is_empty() {
+                    if ui.button(tr("Remove the picture")).clicked() {
+                        self.settings.tree_bg.clear();
+                        changed = true;
+                    }
+                    ui.label(RichText::new(self.settings.tree_bg.clone()).small().color(crate::settings::soft_text(ui)));
+                }
+            });
+            ui.end_row();
+            let no_tree_pic = self.settings.tree_bg.is_empty();
+            for home in [false, true] {
+                let (on, own) = if home { (&mut self.settings.bg_home, &mut self.settings.bg_home_pic) } else { (&mut self.settings.bg_family, &mut self.settings.bg_family_pic) };
+                ui.label(if home { tr("Home tab") } else { tr("Family tab") });
+                ui.horizontal(|ui| {
+                    changed |= ui.checkbox(on, tr("Show a picture")).changed();
+                    if *on {
+                        if ui.button(if own.is_empty() { tr("Use a different picture...") } else { tr("Choose another picture...") }).clicked() {
+                            if let Some(n) = pick(&mut self.status) {
+                                *own = n;
+                                changed = true;
+                            }
+                        }
+                        if !own.is_empty() {
+                            if ui.button(tr("Same as the Trees tab")).clicked() {
+                                own.clear();
+                                changed = true;
+                            }
+                            ui.label(RichText::new(own.clone()).small().color(crate::settings::soft_text(ui)));
+                        } else if no_tree_pic {
+                            ui.label(RichText::new(tr("Choose a picture for the Trees tab, or a different one here")).small().color(crate::settings::soft_text(ui)));
+                        } else {
+                            ui.label(RichText::new(tr("the same picture as the Trees tab")).small().color(crate::settings::soft_text(ui)));
+                        }
+                    }
+                });
+                ui.end_row();
+            }
+            ui.label(tr("Strength"));
+            ui.horizontal(|ui| {
+                ui.label(tr("Faint"));
+                changed |= ui.add(egui::Slider::new(&mut self.settings.tree_bg_strength, 0.05..=0.6).show_value(false)).changed();
+                ui.label(tr("Strong"));
+            });
+            ui.end_row();
+        });
+        ui.label(RichText::new(tr("A family home, a landscape or an old document, softly behind the charts, and behind the Family and Home tabs if you like. Each tab can have its own picture.")).small().color(crate::settings::soft_text(ui)));
+        changed
+    }
+
     fn settings_page(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, act: &mut Option<Action>) -> bool {
         let tr = crate::i18n::tr;
         let mut changed = false;
@@ -420,6 +561,9 @@ impl App {
                         }
                         });
                     });
+                });
+                section(ui, tr("Pictures behind the tabs"), &mut |ui| {
+                    changed |= self.tab_pictures_ui(ui);
                 });
                 section(ui, tr("Colour scheme"), &mut |ui| {
                     let started_clear = settings::WINDOW_SEE_THROUGH.load(std::sync::atomic::Ordering::Relaxed);
@@ -563,6 +707,15 @@ impl App {
                 });
             }
             5 => {
+                section(ui, tr("Double-clicking a person on the Family tab"), &mut |ui| {
+                    for (k, l) in [(0u8, tr("Edit them")), (1, tr("Open their page")), (2, tr("Make them the centre of the Family tab"))] {
+                        if ui.radio(self.settings.fam_dbl == k, l).clicked() {
+                            self.settings.fam_dbl = k;
+                            save_settings(&self.settings);
+                        }
+                    }
+                    ui.label(RichText::new(tr("One click always makes them the centre; right-click for every choice.")).small().color(crate::settings::soft_text(ui)));
+                });
                 section(ui, tr("Double-clicking a person on a tree"), &mut |ui| {
                     for (k, l) in [(0u8, tr("Ask each time")), (1, tr("Start the tree with them")), (2, tr("Open their page"))] {
                         if ui.radio(self.settings.tree_dbl == k, l).clicked() {
@@ -571,37 +724,8 @@ impl App {
                         }
                     }
                 });
-                section(ui, tr("A picture behind the charts"), &mut |ui| {
-                    ui.horizontal(|ui| {
-                        if ui.button(if self.settings.tree_bg.is_empty() { tr("Choose a picture...") } else { tr("Choose another picture...") }).clicked() {
-                            if let Some(path) = rfd::FileDialog::new().set_title(tr("Choose a picture")).add_filter(tr("Pictures"), &["jpg", "jpeg", "png", "webp", "bmp", "gif"]).pick_file() {
-                                let name = path.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
-                                if std::fs::copy(&path, crate::storage::backgrounds_dir().join(&name)).is_ok() {
-                                    self.settings.tree_bg = name;
-                                    changed = true;
-                                } else {
-                                    self.status = tr("That picture could not be added.").to_string();
-                                }
-                            }
-                        }
-                        if !self.settings.tree_bg.is_empty() && ui.button(tr("Remove the picture")).clicked() {
-                            self.settings.tree_bg.clear();
-                            changed = true;
-                        }
-                    });
-                    if !self.settings.tree_bg.is_empty() {
-                        ui.horizontal(|ui| {
-                            ui.label(tr("Faint"));
-                            changed |= ui.add(egui::Slider::new(&mut self.settings.tree_bg_strength, 0.05..=0.6).show_value(false)).changed();
-                            ui.label(tr("Strong"));
-                        });
-                        ui.horizontal(|ui| {
-                            ui.label(tr("Also behind:"));
-                            changed |= ui.checkbox(&mut self.settings.bg_family, tr("the Family tab")).changed();
-                            changed |= ui.checkbox(&mut self.settings.bg_home, tr("the Home tab")).changed();
-                        });
-                    }
-                    ui.label(RichText::new(tr("A family home, a landscape or an old document, softly behind every chart on the Trees tab, and on the Family and Home tabs if you like.")).small().weak());
+                section(ui, tr("Pictures behind the tabs"), &mut |ui| {
+                    changed |= self.tab_pictures_ui(ui);
                 });
                 section(ui, tr("Generations"), &mut |ui| {
                     ui.horizontal_wrapped(|ui| {

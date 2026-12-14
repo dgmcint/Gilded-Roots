@@ -181,7 +181,7 @@ impl App {
             }
             s.push_str("</p>");
             if !p.notes.trim().is_empty() {
-                s.push_str(&format!("<p class=\"note\">{}</p>", esc(p.notes.trim())));
+                s.push_str(&format!("<div class=\"note\">{}</div>", crate::richnote::to_html(p.notes.trim())));
             }
             b.push_str(&s);
         }
@@ -250,7 +250,7 @@ impl App {
             }
             s.push_str("</p>");
             if !p.notes.trim().is_empty() {
-                s.push_str(&format!("<p class=\"note\">{}</p>", esc(p.notes.trim())));
+                s.push_str(&format!("<div class=\"note\">{}</div>", crate::richnote::to_html(p.notes.trim())));
             }
             for f in db.fams_of(*id) {
                 let fam = &db.fams[&f];

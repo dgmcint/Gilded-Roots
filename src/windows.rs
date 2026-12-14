@@ -472,7 +472,7 @@ impl App {
         let mut save: Option<Option<String>> = None;
         if let Some((lock, pw, pw2)) = &mut self.x.arch_save {
             let mut close = false;
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Save Family Tree Archive"))).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+            crate::look::window(crate::look::wtitle(crate::i18n::tr("Save Family Tree Archive"))).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center()).show(ctx, |ui| {
                 ui.set_max_width(460.0);
                 ui.label(crate::i18n::tr("One file with your whole tree, every photo, document, story and recording, and a GEDCOM copy."));
                 ui.add_space(6.0);
@@ -521,7 +521,7 @@ impl App {
         let mut try_open: Option<(PathBuf, String)> = None;
         if let Some((path, pw, err)) = &mut self.x.arch_unlock {
             let mut close = false;
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Open Family Tree Archive"))).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+            crate::look::window(crate::look::wtitle(crate::i18n::tr("Open Family Tree Archive"))).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center()).show(ctx, |ui| {
                 ui.set_max_width(440.0);
                 ui.label(RichText::new(path.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default()).strong());
                 ui.label(crate::i18n::tr("This archive is locked with a password."));
@@ -587,7 +587,7 @@ impl App {
             let mut go = false;
             let mut cancel = false;
             let has_tree = !self.db.people.is_empty() && self.x.practice.is_none();
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Open Family Tree Archive"))).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+            crate::look::window(crate::look::wtitle(crate::i18n::tr("Open Family Tree Archive"))).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center()).show(ctx, |ui| {
                 ui.set_max_width(440.0);
                 ui.label(RichText::new(path.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default()).strong());
                 ui.label(crate::i18n::trf("Made {}. {} people, {} families, {} photos and documents.", &["Made ", ". ", " people, ", " families, ", " photos and documents."], &[(if info.made.is_empty() { "on an unknown date".to_string() } else { print_date(&info.made) }).to_string(), (info.people).to_string(), (info.families).to_string(), (info.media).to_string()]));

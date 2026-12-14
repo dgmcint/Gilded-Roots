@@ -1154,7 +1154,7 @@ impl App {
             let freed = self.x.gal_freed.clone();
             let notes = self.x.gal_sel.iter().filter(|k| k.1 == NOTE_ITEM).count();
             let del = &mut self.x.gal_del_files;
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Remove selected items"))).id(egui::Id::new("gal_remove")).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ui.ctx(), |ui| {
+            crate::look::window(crate::look::wtitle(crate::i18n::tr("Remove selected items"))).id(egui::Id::new("gal_remove")).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ui.ctx().screen_rect().center()).show(ui.ctx(), |ui| {
                 ui.label(crate::i18n::trf("Remove {} item(s) from the people they belong to?", &["Remove ", " item(s) from the people they belong to?"], &[(n).to_string()]));
                 if notes > 0 {
                     ui.label(RichText::new(crate::i18n::trf("{} of them are notes: the whole of each person's Notes box is cleared.", &["", " of them are notes: the whole of each person's Notes box is cleared."], &[(notes).to_string()])).small());
@@ -1201,7 +1201,7 @@ impl App {
             let online = self.db.people.values().map(|p| p.media.iter().filter(|m| online_photo(m)).count()).sum::<usize>();
             let people = self.db.people.values().filter(|p| p.media.iter().any(online_photo)).count();
             let (mut go, mut cancel) = (false, false);
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Remove online links"))).id(egui::Id::new("gal_online")).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ui.ctx(), |ui| {
+            crate::look::window(crate::look::wtitle(crate::i18n::tr("Remove online links"))).id(egui::Id::new("gal_online")).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ui.ctx().screen_rect().center()).show(ui.ctx(), |ui| {
                 ui.label(crate::i18n::trf("Remove all {} links to photos stored on websites, from {} people?", &["Remove all ", " links to photos stored on websites, from ", " people?"], &[(online).to_string(), (people).to_string()]));
                 ui.label(RichText::new(crate::i18n::tr("These came with a tree from Ancestry, MyHeritage or a similar site: the file held a web address instead of the picture. Nothing on your computer is deleted, and Undo (Ctrl+Z) brings the links back.")).small().weak());
                 ui.label(RichText::new(crate::i18n::tr("To keep a picture, download it from the website first and add it with + Add.")).small().weak());

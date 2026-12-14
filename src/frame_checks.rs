@@ -245,7 +245,7 @@ impl App {
                 cands = self.db.sorted(&l.q).into_iter().filter(|i| *i != l.child).take(12).map(|i| (i, self.db.label(i))).collect();
             }
             if let Some(l) = self.link.as_mut() {
-                crate::look::window(crate::look::wtitle(crate::i18n::tr("Link an existing person as a parent"))).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+                crate::look::window(crate::look::wtitle(crate::i18n::tr("Link an existing person as a parent"))).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center()).show(ctx, |ui| {
                     ui.horizontal(|ui| {
                         ui.label(crate::i18n::tr("Search"));
                         ui.text_edit_singleline(&mut l.q);

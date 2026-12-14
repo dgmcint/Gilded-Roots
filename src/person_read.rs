@@ -43,7 +43,9 @@ impl App {
         }
         let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
         resp.context_menu(|ui| self.person_menu(ui, who, act));
-        if resp.clicked() {
+        if self.view == View::Family {
+            self.family_click(ui, &resp, who, act);
+        } else if resp.clicked() {
             *act = Some(Action::Select(who));
         }
         ui.add_space(2.0);
@@ -268,14 +270,24 @@ impl App {
                 let mut any = false;
                 if !p.notes.trim().is_empty() {
                     any = true;
-                    val(ui, p.notes.trim());
+                    // formatted; ticking a box in a checklist ticks it in the note
+                    if let Some(n) = crate::richnote::show(ui, p.notes.trim_end()) {
+                        if let Some(q) = self.db.people.get_mut(&id) {
+                            crate::richnote::toggle_todo(&mut q.notes, n);
+                            self.dirty = true;
+                        }
+                    }
                 }
                 for nid in &p.note_refs {
-                    if let Some(n) = self.db.notes.get(nid) {
-                        if !n.text.trim().is_empty() {
-                            any = true;
-                            ui.add_space(4.0);
-                            val(ui, n.text.trim());
+                    let Some(text) = self.db.notes.get(nid).map(|n| n.text.clone()) else { continue };
+                    if !text.trim().is_empty() {
+                        any = true;
+                        ui.add_space(4.0);
+                        if let Some(n) = crate::richnote::show(ui, text.trim_end()) {
+                            if let Some(note) = self.db.notes.get_mut(nid) {
+                                crate::richnote::toggle_todo(&mut note.text, n);
+                                self.dirty = true;
+                            }
                         }
                     }
                 }

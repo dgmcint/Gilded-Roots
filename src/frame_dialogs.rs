@@ -23,7 +23,7 @@ impl App {
             crate::look::window(crate::look::wtitle(crate::i18n::trv(title)))
                 .collapsible(false)
                 .resizable(false)
-                .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
+                .pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center())
                 .show(ctx, |ui| {
                     ui.set_min_width(440.0);
                     let mut name_resp = None;

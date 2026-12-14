@@ -61,7 +61,7 @@ impl App {
                 Wipe::Restore => ("", ""),
             };
             let mut choice: Option<bool> = None;
-            crate::look::window(crate::look::wtitle(crate::i18n::trv(title))).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+            crate::look::window(crate::look::wtitle(crate::i18n::trv(title))).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center()).show(ctx, |ui| {
                 ui.label(crate::i18n::trf("You have {} people in your tree. {}", &["You have ", " people in your tree. ", ""], &[(self.db.people.len()).to_string(), (msg).to_string()]));
                 ui.label(crate::i18n::tr("A backup of your current tree is saved first. You can bring it back with Tools > Restore previous tree."));
                 ui.add_space(6.0);
@@ -91,7 +91,7 @@ impl App {
         }
         if self.show_about {
             let mut open = true;
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("About Gilded Roots"))).open(&mut open).resizable(false).anchor(Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+            crate::look::window(crate::look::wtitle(crate::i18n::tr("About Gilded Roots"))).open(&mut open).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center()).show(ctx, |ui| {
                 ui.set_width(420.0);
                 ui.vertical_centered(|ui| {
                     ui.add(egui::Image::new(egui::include_image!("../icons/icon-256.png")).max_width(110.0));
@@ -167,7 +167,7 @@ impl App {
         if self.imp_open {
             let mut open = true;
             let mut pick = false;
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Import a family tree"))).open(&mut open).resizable(false).anchor(Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+            crate::look::window(crate::look::wtitle(crate::i18n::tr("Import a family tree"))).open(&mut open).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center()).show(ctx, |ui| {
                 ui.set_max_width(460.0);
                 ui.label(crate::i18n::tr("Ancestry, MyHeritage, FamilySearch and most programs share trees as a GEDCOM (.ged) file. Export one from your account, then choose it here."));
                 ui.add_space(6.0);

@@ -90,6 +90,17 @@ impl App {
                 self.x.settings_page = page;
                 self.x.settings_open = true;
             }
+            Action::FamDouble(i) => match self.settings.fam_dbl {
+                1 => self.apply_action(Action::Open(i)),
+                2 => self.apply_action(Action::Select(i)),
+                _ => self.apply_action(Action::EditPerson(i)),
+            },
+            Action::EditPerson(i) => {
+                if self.db.people.contains_key(&i) {
+                    self.apply_action(Action::Select(i));
+                    self.apply_action(Action::EditStart);
+                }
+            }
             Action::TreeDouble(i) => match self.settings.tree_dbl {
                 1 => self.apply_action(Action::Select(i)),
                 2 => self.apply_action(Action::Open(i)),

@@ -58,7 +58,7 @@ impl App {
                 hits.sort_by(|a, b| a.1.cmp(&b.1));
             }
             let mut q2 = q.clone();
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Home person"))).open(&mut open).collapsible(false).default_width(420.0).anchor(Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+            crate::look::window(crate::look::wtitle(crate::i18n::tr("Home person"))).open(&mut open).collapsible(false).default_width(420.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center()).show(ctx, |ui| {
                 ui.label(crate::i18n::tr("The Home button and the Home key always come back to this person, and the tree opens on them."));
                 ui.add_space(4.0);
                 ui.label(RichText::new(crate::i18n::trf("Current home person: {}", &["Current home person: ", ""], &[(cur.clone().unwrap_or_else(|| "none chosen".into())).to_string()])).strong());
@@ -97,7 +97,7 @@ impl App {
             let mut close = false;
             let mut full: Option<u32> = None;
             if let Some(q) = self.quick.as_mut() {
-                crate::look::window(crate::look::wtitle(crate::i18n::tr("Quick edit"))).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+                crate::look::window(crate::look::wtitle(crate::i18n::tr("Quick edit"))).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center()).show(ctx, |ui| {
                     egui::Grid::new("quick_grid").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
                         ui.label(crate::i18n::tr("Given name(s)"));
                         ui.add(egui::TextEdit::singleline(&mut q.given).desired_width(260.0));

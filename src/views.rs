@@ -457,22 +457,34 @@ impl App {
     /// The picture chosen in Settings > Charts, faded behind the chart and filling the backdrop
     /// (cut to fit, never stretched).
     /// The picture behind the charts, behind a whole tab (Family, Home), when chosen in Settings.
-    pub(crate) fn paint_tab_picture(&self, ui: &egui::Ui) {
+    /// The picture behind the Family or Home tab: its own, or else the one behind the charts.
+    pub(crate) fn tab_picture(&self, home: bool) -> &str {
+        let own = if home { &self.settings.bg_home_pic } else { &self.settings.bg_family_pic };
+        if own.is_empty() { &self.settings.tree_bg } else { own }
+    }
+
+    pub(crate) fn paint_tab_picture(&self, ui: &egui::Ui, home: bool) {
         let a = ui.available_rect_before_wrap();
         let r = Rect::from_min_max(pos2(a.min.x - 8.0, a.min.y), pos2(a.max.x + 8.0, a.max.y + 8.0));
-        self.paint_tree_picture(ui, r);
+        let pic = self.tab_picture(home).to_string();
+        self.paint_picture(ui, r, &pic);
         // a veil of the window's own colour over it: the tab's plain text sits straight on the
         // picture (no chart backdrop as on the Trees tab), so it is kept softer to stay readable
-        if !self.settings.tree_bg.is_empty() {
+        if !pic.is_empty() {
             ui.painter().rect_filled(r, 0.0, ui.visuals().panel_fill.gamma_multiply(0.55));
         }
     }
 
     pub(crate) fn paint_tree_picture(&self, ui: &egui::Ui, r: Rect) {
-        if self.settings.tree_bg.is_empty() {
+        let pic = self.settings.tree_bg.clone();
+        self.paint_picture(ui, r, &pic);
+    }
+
+    fn paint_picture(&self, ui: &egui::Ui, r: Rect, pic: &str) {
+        if pic.is_empty() {
             return;
         }
-        let path = crate::storage::backgrounds_dir().join(&self.settings.tree_bg);
+        let path = crate::storage::backgrounds_dir().join(pic);
         let uri = crate::storage::img_uri(&path);
         let Ok(egui::load::TexturePoll::Ready { texture }) = ui.ctx().try_load_texture(&uri, egui::TextureOptions::LINEAR, egui::SizeHint::default()) else { return };
         let (iw, ih) = (texture.size.x.max(1.0), texture.size.y.max(1.0));
@@ -641,8 +653,16 @@ impl App {
 impl App {
     /// The actions for one person in a chart: open, view tree, quick edit, add a relative.
     pub(crate) fn person_menu(&self, ui: &mut egui::Ui, id: u32, act: &mut Option<Action>) {
+        if ui.button(crate::i18n::tr("Edit...")).clicked() {
+            *act = Some(Action::EditPerson(id));
+            ui.close_menu();
+        }
         if ui.button(crate::i18n::tr("Open their page")).clicked() {
             *act = Some(Action::Open(id));
+            ui.close_menu();
+        }
+        if self.sel != Some(id) && matches!(self.view, View::Family | View::Pedigree | View::Descendants) && ui.button(crate::i18n::tr("Make them the centre")).clicked() {
+            *act = Some(Action::Select(id));
             ui.close_menu();
         }
         ui.menu_button(crate::i18n::tr("View their tree"), |ui| {
@@ -1200,8 +1220,40 @@ impl App {
             ui.painter().rect_stroke(rect, 6.0_f32, Stroke::new(1.5_f32, accent.gamma_multiply(0.8)));
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }
-        if r.clicked() && !current {
+        r.context_menu(|ui| self.person_menu(ui, id, act));
+        if self.view == View::Family {
+            self.family_click(ui, &r, id, act);
+        } else if r.clicked() && !current {
             *act = Some(Action::Select(id));
+        }
+    }
+
+    /// A click on someone on the Family tab. One click makes them the centre, but only once it is
+    /// sure no second click follows: the cards move when the centre changes, so a double-click
+    /// would otherwise land on whoever moved under the pointer.
+    pub(crate) fn family_click(&self, ui: &egui::Ui, r: &egui::Response, id: u32, act: &mut Option<Action>) {
+        let key = egui::Id::new("fam_click_wait");
+        let now = ui.input(|i| i.time);
+        if r.double_clicked() {
+            ui.ctx().data_mut(|d| d.remove::<(u32, f64)>(key));
+            *act = Some(Action::FamDouble(id));
+            return;
+        }
+        if r.clicked() {
+            ui.ctx().data_mut(|d| d.insert_temp(key, (id, now)));
+        }
+        let wait = ui.ctx().options(|o| o.input_options.max_double_click_delay);
+        if let Some((who, at)) = ui.ctx().data(|d| d.get_temp::<(u32, f64)>(key)) {
+            if who == id {
+                if now - at > wait {
+                    ui.ctx().data_mut(|d| d.remove::<(u32, f64)>(key));
+                    if self.sel != Some(id) {
+                        *act = Some(Action::Select(id));
+                    }
+                } else {
+                    ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(wait - (now - at) + 0.01));
+                }
+            }
         }
     }
 
@@ -1296,8 +1348,10 @@ impl App {
             ui.label(crate::i18n::tr("No children recorded"));
         } else {
             // one child to a row, oldest first, like a family group sheet: son or daughter, an
-            // adoption or the like, where they were born and died, and their own family
-            let w = ui.available_width();
+            // adoption or the like, where they were born and died, and their own family; as wide
+            // as the husband's card above, so no long empty stretch runs to the right
+            let full = ui.available_width();
+            let w = ((full - ui.spacing().item_spacing.x) / 2.0).max(380.0).min(full);
             for k in f.kids.iter().copied().filter(|k| self.db.people.contains_key(k)) {
                 let kp = &self.db.people[&k];
                 let mut parts: Vec<String> = vec![match kp.sex.as_str() {
@@ -1477,7 +1531,7 @@ impl App {
 
     pub(crate) fn family_view(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
         if self.settings.bg_family {
-            self.paint_tab_picture(ui);
+            self.paint_tab_picture(ui, false);
         }
         let Some(id) = self.sel.filter(|s| self.db.people.contains_key(s)) else { return };
         self.nav_bar(ui, act);

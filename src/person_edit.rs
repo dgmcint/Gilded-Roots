@@ -161,7 +161,7 @@ impl App {
                     notes::note_tag_menu(ui, &mut p.notes);
                     ui.label(RichText::new(crate::i18n::tr("Lines starting with ~ are private: kept here, left off printouts.")).small().weak());
                 });
-                ui.add(egui::TextEdit::multiline(&mut p.notes).desired_rows(6).desired_width(f32::INFINITY));
+                crate::richnote::edit(ui, egui::Id::new(("person_notes", id)), &mut p.notes, 6, "");
             }
             {
                 let refs: Vec<u32> = self.db.people.get(&id).map(|p| p.note_refs.clone()).unwrap_or_default();
@@ -169,7 +169,7 @@ impl App {
                     let uses = self.db.people.values().filter(|q| q.note_refs.contains(&nid)).count() + self.db.fams.values().filter(|f| f.note_refs.contains(&nid)).count();
                     if let Some(n) = self.db.notes.get_mut(&nid) {
                         ui.label(RichText::new(if uses > 1 { format!("Shared note (also used by {} other record(s); editing it changes all of them)", uses - 1) } else { "Linked note".to_string() }).small().weak());
-                        ui.add(egui::TextEdit::multiline(&mut n.text).desired_rows(3).desired_width(f32::INFINITY));
+                        crate::richnote::edit(ui, egui::Id::new(("linked_note", nid)), &mut n.text, 3, "");
                     }
                 }
             }

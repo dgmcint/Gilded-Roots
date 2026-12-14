@@ -90,12 +90,13 @@ impl App {
                 changed |= ui.add(egui::TextEdit::singleline(&mut self.db.notepad[ix].title).desired_width(220.0)).changed();
                 ui.label(RichText::new(crate::i18n::trf("Started {}", &["Started ", ""], &[nice_day(&self.db.notepad[ix].day)])).small().weak());
             });
-            let out = egui::TextEdit::multiline(&mut self.db.notepad[ix].text)
-                .id(egui::Id::new(("notepad_text", self.x.notepad_page)))
-                .hint_text(tr("Jot things down as you research: what you looked at, names to follow up, call numbers..."))
-                .desired_width(f32::INFINITY)
-                .desired_rows(14)
-                .show(ui);
+            let out = crate::richnote::edit(
+                ui,
+                egui::Id::new(("notepad_text", self.x.notepad_page)),
+                &mut self.db.notepad[ix].text,
+                14,
+                tr("Jot things down as you research: what you looked at, names to follow up, call numbers..."),
+            );
             changed |= out.response.changed();
             if let Some(r) = out.cursor_range {
                 self.x.notepad_cursor = Some((r.primary.ccursor.index, r.secondary.ccursor.index));
@@ -103,13 +104,6 @@ impl App {
             let text = self.db.notepad[ix].text.clone();
             let line = line_at(&text, self.x.notepad_cursor);
             ui.horizontal_wrapped(|ui| {
-                if ui.small_button(tr("Insert today's date")).clicked() {
-                    let at = self.x.notepad_cursor.map(|c| c.0.max(c.1)).unwrap_or(text.chars().count()).min(text.chars().count());
-                    let byte = text.char_indices().nth(at).map_or(text.len(), |(b, _)| b);
-                    self.db.notepad[ix].text.insert_str(byte, &format!("{} ", nice_day(&today())));
-                    changed = true;
-                }
-                ui.separator();
                 let who = sel.map(|s| self.db.label(s));
                 let can = sel.is_some() && !line.is_empty();
                 let hint = if sel.is_none() { tr("Select a person first") } else if line.is_empty() { tr("Put the cursor on a line, or select some text") } else { tr("Sends the line the cursor is on, or the text selected") };

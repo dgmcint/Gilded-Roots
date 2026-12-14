@@ -351,7 +351,7 @@ impl App {
                         ui.allocate_rect(r, Sense::click_and_drag());
                         ui.painter().rect_filled(r, 0.0_f32, Color32::from_black_alpha(110));
                     });
-                    crate::look::window(crate::look::wtitle(crate::i18n::tr("Unsaved changes"))).collapsible(false).resizable(false).order(egui::Order::Tooltip).anchor(Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+                    crate::look::window(crate::look::wtitle(crate::i18n::tr("Unsaved changes"))).collapsible(false).resizable(false).order(egui::Order::Tooltip).pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center()).show(ctx, |ui| {
                         ui.set_max_width(380.0);
                         ui.label(crate::i18n::trf("You have changed {} and not pressed Save.", &["You have changed ", " and not pressed Save."], &[(name).to_string()]));
                         ui.add_space(8.0);

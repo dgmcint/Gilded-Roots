@@ -673,7 +673,7 @@ impl App {
                 let Some(who) = who else { continue };
                 let p = &db.people[&who];
                 if !p.notes.trim().is_empty() {
-                    body.push_str(&format!("<h3>Notes: {} ({})</h3><div class=\"note\">{}</div>", esc(&p.name), role.to_lowercase(), esc(p.notes.trim())));
+                    body.push_str(&format!("<h3>Notes: {} ({})</h3><div class=\"note\">{}</div>", esc(&p.name), role.to_lowercase(), crate::richnote::to_html(p.notes.trim())));
                 }
                 // sources, numbered, without repeats
                 let mut seen: Vec<String> = Vec::new();
@@ -1016,7 +1016,7 @@ impl App {
         }
         b.push_str("</table>");
         if !p.notes.is_empty() {
-            b.push_str(&format!("<h2>Notes</h2><p style=\"white-space:pre-wrap\">{}</p>", esc(&p.notes)));
+            b.push_str(&format!("<h2>Notes</h2><div>{}</div>", crate::richnote::to_html(&p.notes)));
         }
         if !p.sources.is_empty() {
             b.push_str("<h2>Sources</h2><ul>");

@@ -53,6 +53,7 @@ mod look;
 pub(crate) use look::*;
 mod research;
 mod notepad;
+mod richnote;
 mod searchall;
 mod theories;
 pub(crate) use importopts::*;

@@ -262,13 +262,14 @@ Arrange the Home tab your way:
 
 Gilded Roots remembers the layout next time. In a narrow window the cards stack in one column.
 
-## A picture behind the charts
-**Settings → Charts → A picture behind the charts → Choose a picture...** puts a photo (a family home, a landscape, an
-old document) softly behind every chart on the Trees tab. It fills the backdrop, cut to fit rather than stretched.
-The **Faint ... Strong** slider sets how much it shows; **Remove the picture** takes it away. A copy is kept in the
-**backgrounds** folder beside your tree, so it goes with your backups.
-**Also behind: the Family tab, the Home tab** puts the same picture behind those tabs too, a little softer so their
-text stays easy to read.
+## Pictures behind the tabs
+**Settings → Appearance** (or **Charts**) **→ Pictures behind the tabs** puts a photo (a family home, a landscape, an
+old document) softly behind the Trees, Family and Home tabs. **Trees tab → Choose a picture...** sets the one behind
+every chart; it fills the backdrop, cut to fit rather than stretched. For the **Family tab** and the **Home tab**, tick
+**Show a picture** to use the same picture there too (a little softer, so their text stays easy to read), or **Use a
+different picture...** to give that tab its own; **Same as the Trees tab** goes back to sharing. The **Faint ... Strong**
+slider sets how much they show, and **Remove the picture** takes the Trees picture away. Copies are kept in the
+**backgrounds** folder beside your tree, so they go with your backups.
 
 ## More trees: lines and the first ancestor
 Besides Pedigree, Descendants, Fan chart and Hourglass, the Trees tab has:
@@ -413,7 +414,10 @@ Each child's card has their photo, years, whether son or daughter (and Adopted, 
 birth and death date and place, and how many spouses and children they have. The selected person has an outline.
 The right side, **Relationships**, holds only what the left side does not: other parent sets (adoptive, step and so
 on), **brothers and sisters** (half-siblings marked), **other marriages** with a "Show this family" button, and
-other relationships. Click any card to go to that person. In a narrow window the Relationships panel moves below.
+other relationships. Click any card to make that person the centre of the Family tab; **double-click** to edit them
+(Settings → Charts → **Double-clicking a person on the Family tab** can open their page or make them the centre
+instead), and **right-click** for every choice: Edit, Open their page, Make them the centre, Bookmark and more. In a
+narrow window the Relationships panel moves below.
 
 ![The Family tab](images/guide/family.png)
 
@@ -780,10 +784,24 @@ day comes.
 **Tools → Research → Research notepad...** (or **F10**) opens a notepad that floats over the program, for jotting things down
 while you research: what you looked at, names to follow up, call numbers. It is kept with your tree and saved as you
 type. **+ New page** starts a page named after today; click a page's name to go back to it, and give it a title of your
-own if you like. **Insert today's date** stamps the day where the cursor is.
+own if you like.
 
 Put the cursor on a line (or select some text) and click **Line to their notes** or **Line to their to-do list** to
 send it to the selected person. A page left empty is not kept when you close the notepad.
+
+## Formatting notes
+The research notepad, a person's notes and your notes on a source have a small toolbar above them:
+- **B** bold and ***I*** italic (also **Ctrl/Cmd+B** and **Ctrl/Cmd+I**) for the selected words;
+- **H** makes the line a heading;
+- **•—** a bulleted list, **1.** a numbered list, and **☐** a checklist of things to do;
+- **Date** puts in today's date, and **Clear** takes the formatting off the selected lines.
+
+Press **Enter** at the end of a list line and the next line carries on the list (numbered one more); press Enter on an
+empty list line to end the list. While you type, the formatting shows at once and its small marks stay faintly
+visible (`**bold**`, `*italic*`, `# ` for a heading, `- ` for a bullet, `1. ` for a number, `[ ] ` and `[x] ` for a
+checklist), so your notes stay readable plain text in GEDCOM files and other programs. On the Person page, in
+printouts and on the family website, notes show fully formatted without the marks; tick a checklist box on the Person
+page to mark it done.
 
 ## Research journal
 **Tools → Research → Research journal** keeps a dated record of each search: what you were looking for, where you looked (an

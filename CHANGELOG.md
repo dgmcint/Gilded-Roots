@@ -31,6 +31,16 @@ Major work so far, in the order it was done.
   more parents or children listed twice).
 - **Easier-to-read text on coloured backgrounds:** plain text is brightened (or darkened) whenever it would be too
   faint on the chosen colour scheme, and the Person list's IDs and empty "-" cells are no longer barely visible.
+- **Formatting in notes:** a toolbar for bold, italic, headings, bulleted and numbered lists and checklists in the
+  research notepad, a person's notes and source notes (also Ctrl/Cmd+B and Ctrl/Cmd+I; lists carry on with Enter).
+  Notes stay plain text with light marks, and show fully formatted on the Person page, in printouts and on the family
+  website, where checklist boxes can be ticked.
+- **Double-click on the Family tab** edits that person (or opens their page, or makes them the centre: Settings >
+  Charts). One click still makes them the centre, and right-click offers every choice.
+- **A different picture for each tab:** the Trees, Family and Home tabs can each have their own picture, or share one
+  (Settings > Appearance or Charts > Pictures behind the tabs).
+- Children on the Family tab are as wide as the husband's and wife's cards, without the long empty stretch.
+- The About window and other small windows can be moved; they still open in the middle.
 - **Arrange the Home tab:** fold any card to one line by clicking its title, drag cards by ☰ to reorder them or move
   them to the other column, and turn cards on or off with **Customize Home**. The layout is remembered. Hints and
   details on the Home cards are easier to read.

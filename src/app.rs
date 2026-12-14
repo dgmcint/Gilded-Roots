@@ -471,6 +471,10 @@ pub(crate) enum Action {
     /// Put a family's children in order of birth
     /// Move one of a person's families (spouses) earlier or later: (person, family, earlier)
     MoveFamily(u32, u32, bool),
+    /// A double-click on someone on the Family tab (what it does is set in Settings > Charts).
+    FamDouble(u32),
+    /// Edit this person (their page, unlocked).
+    EditPerson(u32),
     /// Open another tree (File > Open recent): "" is the main tree.
     OpenTree(String),
     /// Swap the husband and wife of a family entered the wrong way round.
