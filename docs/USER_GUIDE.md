@@ -670,8 +670,18 @@ a notepad page).
 ## Places
 **Lists → Places...** (or **F9**) lists every place in your tree and how often it is used. Pick one to see who was born,
 married, died or buried there, oldest first. **Spelled more than one way** groups places that are probably the same
-("Portland, Oregon, USA" and "portland, oregon"). Pick a spelling, type the one you want under **Change this spelling
-to**, and press **Change everywhere**. Edit → Undo puts it back. Everything here works without the internet.
+("Portland, Oregon, USA" and "portland, oregon"); **Use "..." for all** turns every spelling in a group into the one
+used most. Or pick a spelling, type the one you want under **Change this spelling to**, and press **Change
+everywhere**.
+
+**Suggestions to tidy** at the top lists changes worth making, each with **Change** and **Skip**, or **Change all**:
+- spacing and commas ("Portland,Oregon." becomes "Portland, Oregon");
+- US state codes spelled out ("Salem, OR, USA" becomes "Salem, Oregon, USA");
+- the United States written one way: USA, U.S.A., US and United States all become the form your tree uses most;
+- a shorter name filled out when exactly one fuller name in the tree holds all its parts ("Twin Falls, Idaho" becomes
+  "Twin Falls, Twin Falls, Idaho, USA"; "Springfield" is left alone when there are two Springfields).
+
+Edit → Undo puts any change back. Everything here works without the internet.
 
 ## Map
 The **Map** tab shows pins where people were born (green), married (purple), died (red), were buried (grey) and lived

@@ -267,6 +267,8 @@ pub(crate) struct Extra {
     pub(crate) places_find: String,
     pub(crate) places_sel: Option<String>,
     pub(crate) places_rename: String,
+    /// Places > Suggestions to tidy that were skipped (this session).
+    pub(crate) places_skip: std::collections::HashSet<String>,
     pub(crate) places_by_count: bool,
     pub(crate) history_open: bool,
     /// What the tree looked like at the last change, to describe the next one in History.

@@ -912,6 +912,10 @@ impl App {
         }
         let mut dupes: Vec<Vec<String>> = groups.into_values().filter(|v| v.len() > 1).collect();
         dupes.sort();
+        let counts: Vec<(String, usize)> = uses.iter().map(|(k, v)| (k.clone(), v.len())).collect();
+        let fixes: Vec<PlaceFix> = place_fixes(&counts).into_iter().filter(|f| !self.x.places_skip.contains(&f.from)).collect();
+        let mut do_many: Vec<(String, String)> = Vec::new();
+        let mut skip: Option<String> = None;
         let mut open = true;
         let mut find = self.x.places_find.clone();
         let mut sel = self.x.places_sel.clone();
@@ -931,18 +935,61 @@ impl App {
             ui.separator();
             egui::SidePanel::left("places_list").resizable(true).default_width(360.0).show_inside(ui, |ui| {
                 egui::ScrollArea::vertical().id_salt("pl_scroll").auto_shrink([false, false]).show(ui, |ui| {
+                    if !fixes.is_empty() && find.trim().is_empty() {
+                        egui::CollapsingHeader::new(RichText::new(crate::i18n::trf("Suggestions to tidy ({})", &["Suggestions to tidy (", ")"], &[fixes.len().to_string()])).strong()).id_salt("pl_fixes").default_open(true).show(ui, |ui| {
+                            if ui.button(crate::i18n::trf("Change all {}", &["Change all ", ""], &[fixes.len().to_string()])).on_hover_text(crate::i18n::tr("Make every change below. Edit > Undo puts them all back.")).clicked() {
+                                do_many = fixes.iter().map(|f| (f.from.clone(), f.to.clone())).collect();
+                            }
+                            let soft = crate::settings::soft_text(ui);
+                            for f in &fixes {
+                                let n = uses.get(&f.from).map(|x| x.len()).unwrap_or(0);
+                                ui.horizontal_wrapped(|ui| {
+                                    ui.label(RichText::new(&f.from).color(soft));
+                                    ui.label("\u{2192}");
+                                    ui.label(RichText::new(&f.to).strong());
+                                });
+                                ui.horizontal(|ui| {
+                                    let why: Vec<String> = f
+                                        .why
+                                        .iter()
+                                        .map(|w| match *w {
+                                            "spacing and commas" => crate::i18n::tr("spacing and commas"),
+                                            "country written one way" => crate::i18n::tr("country written one way"),
+                                            "state spelled out" => crate::i18n::tr("state spelled out"),
+                                            _ => crate::i18n::tr("fuller name used elsewhere"),
+                                        }.to_string())
+                                        .collect();
+                                    ui.label(RichText::new(format!("{} \u{00B7} {}", why.join(", "), crate::i18n::trf("used {} time(s)", &["used ", " time(s)"], &[n.to_string()]))).small().color(soft));
+                                    if ui.small_button(crate::i18n::tr("Change")).clicked() {
+                                        do_many = vec![(f.from.clone(), f.to.clone())];
+                                    }
+                                    if ui.small_button(crate::i18n::tr("Skip")).on_hover_text(crate::i18n::tr("Leave this one as it is")).clicked() {
+                                        skip = Some(f.from.clone());
+                                    }
+                                });
+                                ui.add_space(4.0);
+                            }
+                        });
+                        ui.add_space(6.0);
+                    }
                     if !dupes.is_empty() && find.trim().is_empty() {
                         egui::CollapsingHeader::new(RichText::new(crate::i18n::tr("Spelled more than one way")).strong()).default_open(true).show(ui, |ui| {
                             for g in &dupes {
+                                // the spelling used most; on a tie, one that needs no tidying
+                                let best = g.iter().max_by_key(|x| (uses.get(*x).map(|u| u.len()).unwrap_or(0), !fixes.iter().any(|f| &f.from == *x))).cloned().unwrap_or_default();
                                 ui.horizontal_wrapped(|ui| {
                                     for v in g {
                                         let n = uses.get(v).map(|x| x.len()).unwrap_or(0);
                                         if ui.selectable_label(sel.as_deref() == Some(v.as_str()), format!("{} ({})", v, n)).clicked() {
                                             sel = Some(v.clone());
-                                            rename = g.iter().max_by_key(|x| uses.get(*x).map(|u| u.len()).unwrap_or(0)).cloned().unwrap_or_default();
+                                            rename = best.clone();
                                         }
                                     }
                                 });
+                                // one click: every spelling becomes the one used most
+                                if ui.small_button(crate::i18n::trf("Use \"{}\" for all", &["Use \"", "\" for all"], &[best.clone()])).clicked() {
+                                    do_many = g.iter().filter(|v| **v != best).map(|v| (v.clone(), best.clone())).collect();
+                                }
                                 ui.separator();
                             }
                         });
@@ -1001,6 +1048,25 @@ impl App {
             self.status = crate::i18n::trf("Changed {} fact(s) from \"{}\" to \"{}\". Edit > Undo puts them back.", &["Changed ", " fact(s) from \"", "\" to \"", "\". Edit > Undo puts them back."], &[(n).to_string(), (from).to_string(), (to.trim()).to_string()]);
             sel = Some(to.trim().to_string());
             rename = to.trim().to_string();
+        }
+        if !do_many.is_empty() {
+            let mut n = 0;
+            for (from, to) in &do_many {
+                n += self.db.rename_place(from, to);
+            }
+            let k = do_many.len();
+            self.x.next_label = Some(if k == 1 { format!("Changed place \"{}\" to \"{}\"", do_many[0].0, do_many[0].1) } else { format!("Tidied {} places", k) });
+            self.dirty = true;
+            self.status = crate::i18n::trf("Tidied {} place(s), {} fact(s) in all. Edit > Undo puts them back.", &["Tidied ", " place(s), ", " fact(s) in all. Edit > Undo puts them back."], &[k.to_string(), n.to_string()]);
+            if let Some(s) = sel.clone() {
+                if let Some((_, to)) = do_many.iter().find(|(f, _)| *f == s) {
+                    sel = Some(to.clone());
+                    rename = to.clone();
+                }
+            }
+        }
+        if let Some(s) = skip {
+            self.x.places_skip.insert(s);
         }
         if let Some(i) = go {
             *act = Some(Action::Open(i));

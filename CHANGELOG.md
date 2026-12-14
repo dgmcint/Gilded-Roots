@@ -4,6 +4,9 @@ Major work so far, in the order it was done.
 
 ## Next version (not released yet)
 
+- **Places tidy-up** (Lists > Places): suggestions to fix spacing and commas, spell out US state codes, write the
+  United States one way, and fill out shorter names from the one fuller name in the tree, each with Change or Skip,
+  or Change all. **Use "..." for all** merges a group of spellings in one click.
 - **Individual summary** (Reports, and the Print window): one person on a page or two: life events in date order with
   ages, parents, brothers and sisters, spouses and children, notes and sources.
 - **Metaphone** beside Soundex (Tools > Soundex): a second sound-alike code that follows how letters are said, so it

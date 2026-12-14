@@ -1458,6 +1458,119 @@ pub(crate) fn place_key(s: &str) -> String {
     t.replace(' ', "")
 }
 
+use crate::placedata::{US_NAMES, US_STATES};
+
+/// One suggested change from Places > Suggestions to tidy.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct PlaceFix {
+    pub(crate) from: String,
+    pub(crate) to: String,
+    /// Why, in a few words ("spacing and commas", "state spelled out", ...).
+    pub(crate) why: Vec<&'static str>,
+}
+
+/// Suggestions to tidy the places of a tree, given each spelling and how often it is used:
+/// spacing and commas, US state codes spelled out, the United States written one way (the way
+/// the tree uses most), and a place given by one name filled out when the tree has exactly one
+/// fuller name that starts with it.
+pub(crate) fn place_fixes(uses: &[(String, usize)]) -> Vec<PlaceFix> {
+    // the way this tree writes the United States most often
+    let mut us_count: HashMap<&str, usize> = HashMap::new();
+    for (p, n) in uses {
+        if let Some(last) = p.rsplit(',').next().map(str::trim) {
+            if let Some(v) = US_NAMES.iter().find(|v| v.eq_ignore_ascii_case(last)) {
+                *us_count.entry(v).or_default() += n;
+            }
+        }
+    }
+    let us = us_count.iter().max_by_key(|(k, n)| (**n, std::cmp::Reverse(**k))).map(|(k, _)| *k).unwrap_or("USA");
+    let mut out: Vec<PlaceFix> = Vec::new();
+    let mut tidy_of: HashMap<String, String> = HashMap::new();
+    for (p, _) in uses {
+        let mut why: Vec<&'static str> = Vec::new();
+        // spacing and commas: one space after each comma, no empty parts, no stray full stop
+        // (a full stop that belongs to U.S.A. or the like is kept)
+        let raw: Vec<String> = p.split(',').map(|x| x.split_whitespace().collect::<Vec<_>>().join(" ")).filter(|x| !x.is_empty()).collect();
+        let k = raw.len();
+        let mut parts: Vec<String> = raw
+            .iter()
+            .enumerate()
+            .map(|(i, x)| if i + 1 == k && US_NAMES.iter().any(|v| v.eq_ignore_ascii_case(x)) { x.clone() } else { x.trim_end_matches('.').trim().to_string() })
+            .collect();
+        if parts.join(", ") != *p {
+            why.push("spacing and commas");
+        }
+        // the United States written the tree's usual way
+        let n = parts.len();
+        let mut is_us = false;
+        if let Some(last) = parts.last_mut() {
+            if US_NAMES.iter().any(|v| v.eq_ignore_ascii_case(last) || v.trim_end_matches('.').eq_ignore_ascii_case(last)) {
+                is_us = true;
+                if *last != us {
+                    *last = us.to_string();
+                    why.push("country written one way");
+                }
+            }
+        }
+        // a state's postal code spelled out (just before the country, or last of all)
+        let state_at = if is_us && n >= 2 { Some(n - 2) } else if n >= 2 { Some(n - 1) } else { None };
+        if let Some(i) = state_at {
+            let code = parts[i].trim_end_matches('.').to_string();
+            if code.len() == 2 && code.chars().all(|c| c.is_ascii_uppercase()) {
+                if let Some((_, full)) = US_STATES.iter().find(|(c, _)| *c == code) {
+                    parts[i] = full.to_string();
+                    why.push("state spelled out");
+                }
+            }
+        }
+        let to = parts.join(", ");
+        tidy_of.insert(p.clone(), to.clone());
+        if to != *p && !to.is_empty() {
+            if why.is_empty() {
+                why.push("spacing and commas");
+            }
+            out.push(PlaceFix { from: p.clone(), to, why });
+        }
+    }
+    // a place given more shortly than elsewhere ("Twin Falls, Idaho" beside "Twin Falls, Twin
+    // Falls, Idaho, USA") filled out, when exactly one fuller name holds all its parts in order
+    let mut tidy: Vec<String> = tidy_of.values().cloned().collect();
+    tidy.sort();
+    tidy.dedup();
+    let parts_of = |x: &str| -> Vec<String> { x.split(',').map(|y| y.trim().to_lowercase()).filter(|y| !y.is_empty()).collect() };
+    let within = |a: &[String], b: &[String]| -> bool {
+        // every part of a appears in b, in the same order, and both start with the same part
+        if a.is_empty() || b.len() <= a.len() || a[0] != b[0] {
+            return false;
+        }
+        let mut j = 0;
+        for x in b {
+            if j < a.len() && *x == a[j] {
+                j += 1;
+            }
+        }
+        j == a.len()
+    };
+    for (p, _) in uses {
+        let t = tidy_of.get(p).cloned().unwrap_or_default();
+        let tp = parts_of(&t);
+        let cands: Vec<&String> = tidy.iter().filter(|q| within(&tp, &parts_of(q))).collect();
+        // keep only the fullest: drop a candidate that is itself inside another
+        let top: Vec<&String> = cands.iter().filter(|q| !cands.iter().any(|r| r != *q && within(&parts_of(q), &parts_of(r)))).copied().collect();
+        if top.len() == 1 {
+            let to = top[0].clone();
+            if let Some(f) = out.iter_mut().find(|f| f.from == *p) {
+                f.to = to;
+                f.why.push("fuller name used elsewhere");
+            } else {
+                out.push(PlaceFix { from: p.clone(), to, why: vec!["fuller name used elsewhere"] });
+            }
+        }
+    }
+    out.sort_by(|a, b| a.from.to_lowercase().cmp(&b.from.to_lowercase()));
+    out
+}
+
 impl Db {
     pub fn merge_people(&mut self, keep: u32, gone: u32) {
         let Some(d) = self.people.remove(&gone) else { return };

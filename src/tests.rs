@@ -2039,4 +2039,42 @@ mod home_glance {
         assert!(h.contains("Father") && h.contains("Mother"));
         assert!(h.contains("Brothers and sisters"));
     }
+
+    /// Places > Suggestions to tidy.
+    #[test]
+    fn place_tidy_suggestions() {
+        use crate::genealogy::place_fixes;
+        let uses: Vec<(String, usize)> = [
+            ("Eugene, Lane, Oregon, USA", 5),
+            ("Portland,Oregon.", 1),
+            ("Salem, OR, USA", 2),
+            ("Boise, Ada, Idaho, United States", 1),
+            ("Eugene", 3),
+            ("Leeds, Yorkshire, England", 4),
+            ("Springfield", 1),
+            ("Springfield, Lane, Oregon, USA", 1),
+            ("Springfield, Greene, Missouri, USA", 1),
+        ]
+        .iter()
+        .map(|(a, b)| (a.to_string(), *b))
+        .collect();
+        let f = place_fixes(&uses);
+        let to = |from: &str| f.iter().find(|x| x.from == from).map(|x| x.to.clone());
+        assert_eq!(to("Portland,Oregon.").as_deref(), Some("Portland, Oregon"));
+        assert_eq!(to("Salem, OR, USA").as_deref(), Some("Salem, Oregon, USA"));
+        assert_eq!(to("Boise, Ada, Idaho, United States").as_deref(), Some("Boise, Ada, Idaho, USA"));
+        assert_eq!(to("Eugene").as_deref(), Some("Eugene, Lane, Oregon, USA"));
+        // tidy places are left alone, and a name with two fuller matches is not guessed
+        assert_eq!(to("Leeds, Yorkshire, England"), None);
+        assert_eq!(to("Eugene, Lane, Oregon, USA"), None);
+        assert_eq!(to("Springfield"), None);
+        // a shorter form inside exactly one fuller name is filled out
+        let uses: Vec<(String, usize)> = ["Twin Falls", "Twin Falls,Idaho", "Twin Falls, Twin Falls, Idaho, USA", "Portland, Oregon, USA", "Portland, Multnomah, Oregon, USA"].iter().map(|a| (a.to_string(), 1)).collect();
+        let f = place_fixes(&uses);
+        let to = |from: &str| f.iter().find(|x| x.from == from).map(|x| x.to.clone());
+        assert_eq!(to("Twin Falls").as_deref(), Some("Twin Falls, Twin Falls, Idaho, USA"));
+        assert_eq!(to("Twin Falls,Idaho").as_deref(), Some("Twin Falls, Twin Falls, Idaho, USA"));
+        assert_eq!(to("Portland, Oregon, USA").as_deref(), Some("Portland, Multnomah, Oregon, USA"));
+        assert_eq!(to("Portland, Multnomah, Oregon, USA"), None);
+    }
 }
