@@ -33,6 +33,7 @@ pub(crate) fn run_command(app: &mut App, ctx: &egui::Context, id: &str, act: &mu
         "undo" => app.undo_action(),
         "redo" => app.redo_action(),
         "find" => app.find_open = true,
+        "advsearch" => app.x.adv_open = true,
         "searchall" => {
             app.x.sall_open = true;
             app.x.sall_focus = true;
@@ -151,6 +152,7 @@ mod mac {
                 &sep(),
                 &item("find", &tr("Find a person..."), None),
                 &item("searchall", &tr("Search everything..."), None),
+                &item("advsearch", &tr("Advanced search..."), None),
                 &item("jump", &tr("Quick jump..."), None),
             ],
         )?;
@@ -254,6 +256,7 @@ mod tests {
             ("gedcom", |a| a.x.ged_open),
             ("find", |a| a.find_open),
             ("searchall", |a| a.x.sall_open),
+            ("advsearch", |a| a.x.adv_open),
             ("jump", |a| a.x.jump_open),
             ("guide", |a| a.help_open),
             ("tour", |a| a.x.tour_list),

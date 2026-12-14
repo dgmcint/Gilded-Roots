@@ -269,7 +269,7 @@ impl App {
                 save_settings(&self.settings);
             }
             Action::PedMode(m) => {
-                self.settings.ped_mode = m.min(6);
+                self.settings.ped_mode = m.min(7);
                 save_settings(&self.settings);
             }
             Action::PedBand(on) => {

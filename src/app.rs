@@ -267,6 +267,10 @@ pub(crate) struct Extra {
     pub(crate) places_find: String,
     pub(crate) places_sel: Option<String>,
     pub(crate) places_rename: String,
+    /// Search > Advanced search: open, the query, and the last results (in words, and who).
+    pub(crate) adv_open: bool,
+    pub(crate) adv: crate::advsearch::AdvQuery,
+    pub(crate) adv_found: Option<(String, Vec<u32>)>,
     /// Places > Suggestions to tidy that were skipped (this session).
     pub(crate) places_skip: std::collections::HashSet<String>,
     pub(crate) places_by_count: bool,

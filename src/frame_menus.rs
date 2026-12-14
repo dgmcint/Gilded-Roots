@@ -194,6 +194,10 @@ impl App {
                         self.x.sall_focus = true;
                         ui.close_menu();
                     }
+                    if ui.button(crate::i18n::tr("Advanced search...")).on_hover_text(crate::i18n::tr("Find people by several things at once, such as born in Oregon between 1850 and 1880 with no burial place")).clicked() {
+                        self.x.adv_open = true;
+                        ui.close_menu();
+                    }
                     if ui.button(crate::i18n::tr("Find by ID number...")).clicked() {
                         self.find_open = true;
                         self.x.find_mode = 1;

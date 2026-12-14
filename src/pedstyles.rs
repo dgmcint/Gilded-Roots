@@ -103,7 +103,7 @@ impl App {
         let m = self.settings.ped_mode;
         // 0 pedigree, 3 descendants, 1 fan chart, 2 hourglass, 6 first ancestor, 4 and 5 the
         // father's and mother's lines (the numbers kept from before)
-        for (k, l) in [(0u8, crate::i18n::tr("Pedigree")), (3, crate::i18n::tr("Descendants")), (1, crate::i18n::tr("Fan chart")), (2, crate::i18n::tr("Hourglass")), (6, crate::i18n::tr("First ancestor")), (4, crate::i18n::tr("Father's line")), (5, crate::i18n::tr("Mother's line"))] {
+        for (k, l) in [(0u8, crate::i18n::tr("Pedigree")), (3, crate::i18n::tr("Descendants")), (1, crate::i18n::tr("Fan chart")), (2, crate::i18n::tr("Hourglass")), (6, crate::i18n::tr("First ancestor")), (4, crate::i18n::tr("Father's line")), (5, crate::i18n::tr("Mother's line")), (7, crate::i18n::tr("Bowtie"))] {
             let r = ui.selectable_label(m == k, RichText::new(l).size(15.0).strong());
             if let Some(t) = ["ped:Pedigree", "ped:Fan", "ped:Hourglass", "ped:Descendants"].get(k as usize) {
                 crate::tour::mark(t, r.rect);

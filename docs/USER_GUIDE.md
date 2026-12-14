@@ -277,6 +277,9 @@ Besides Pedigree, Descendants, Fan chart and Hourglass, the Trees tab has:
   back at the top. Each ancestor sits beside the partner they had the next one down with, and the row says who they
   are (Father, Father's father, Great-grandfather...).
 - **Mother's line:** the same up through the mothers.
+- **Bowtie:** a couple in the middle, his ancestors spreading out to the left and hers to the right, so both sides of
+  a family are on one chart (3 to 5 generations; **-** and **+** above the chart). For someone with no partner, their
+  father's side is on the left, their mother's on the right, and they are below the two.
 - **First ancestor:** starts from the furthest-back person on the father's line (or the mother's: choose above the
   chart) and comes down to this person, with the brothers and sisters at each step. The line itself is outlined.
 
@@ -666,6 +669,13 @@ search: **Name or place**; **ID number** (finds someone by their ID, and also by
 renumbered); and **A couple** (type part of each partner's name, in either order, and click the couple to open
 their family). **Search → Find by ID number** and **Search → Find a couple** open it on those. The relationship
 finder names blood and legal relationships separately (for example, adoptive versus birth parent).
+
+**Search → Advanced search...** finds people by several things at once: part of a name, sex, born or died between two
+years and in a place, buried in a place, any fact in a place (residence, census, marriage...), a fact of a given type,
+living or deceased, and whether each of birth date, death date, burial place, parents, spouse, children, sources and
+photo is there or missing. Leave a box empty when it does not matter, then press **Search** (or Enter). For example:
+born from 1850 to 1880 in Oregon, burial place **Missing**. Click a result to select it, double-click to open their
+page, **Print the list**, or **Keep as a group** to work on them later from Lists → Groups.
 
 **Search → Search everything...** (**Cmd+Shift+F** on a Mac, **Ctrl+Shift+F** elsewhere) looks through the whole
 tree at once: names, facts and places, notes, to-do lists, citations, sources, the text of stories, captions, research

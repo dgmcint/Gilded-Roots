@@ -4,6 +4,9 @@ Major work so far, in the order it was done.
 
 ## Next version (not released yet)
 
+- **Advanced search** (Search menu): find people by several things at once, such as born in Oregon between 1850 and
+  1880 with no burial place; print the results or keep them as a group.
+- **Bowtie chart** (Trees tab): a couple in the middle, his ancestors to the left and hers to the right.
 - **Your own fact types:** "New fact type..." at the bottom of the fact type list makes up a type of your own
   (Apprenticeship, Ship's crew list...). It is kept with the tree and listed under "Your own", with types brought in
   from other programs; GEDCOM files carry them as custom events.

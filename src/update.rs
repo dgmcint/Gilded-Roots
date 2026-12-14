@@ -331,6 +331,7 @@ impl App {
             match self.view {
                 View::Pedigree if matches!(self.settings.ped_mode, 3 | 6) => self.descendants(ui, &mut act),
                 View::Pedigree if matches!(self.settings.ped_mode, 4 | 5) => self.line_chart(ui, &mut act),
+                View::Pedigree if self.settings.ped_mode == 7 => self.bowtie_chart(ui, &mut act),
                 View::Pedigree if self.settings.ped_mode != 0 => self.charts_view(ui, &mut act),
                 View::Pedigree => self.pedigree(ui, &mut act),
                 View::Family => self.family_view(ui, &mut act),
@@ -424,6 +425,7 @@ impl App {
         self.notepad_window(ctx);
         self.search_all_window(ctx, &mut act);
         self.places_window(ctx, &mut act);
+        self.adv_search_window(ctx, &mut act);
         self.tombstone_window(ctx);
         self.census_window(ctx);
         self.history_window(ctx);
