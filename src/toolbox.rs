@@ -176,6 +176,7 @@ impl App {
             ("Descendant list...", Action::ReportDescendants),
             ("Descendant chart...", Action::PrintDescendants),
             ("Birthdays and anniversaries...", Action::ReportBirthdays),
+            ("Individual summary...", Action::ReportIndividual),
             ("Family book...", Action::ReportBook),
             ("Ancestor book (with index)...", Action::ReportAncestorBook),
             ("Descendant book (with index)...", Action::ReportDescendantBook),

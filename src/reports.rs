@@ -15,6 +15,7 @@ fn print_item(i: usize) -> (&'static str, &'static str) {
         4 => (tr("Family group sheet"), tr("A couple, their parents and their children, with dates and places.")),
         5 => (tr("Ancestors report"), tr("Every ancestor, generation by generation, numbered.")),
         6 => (tr("Descendants report"), tr("Every descendant, generation by generation.")),
+        8 => (tr("Individual summary"), tr("Everything about this one person, on a page or two: life events, family, notes and sources.")),
         _ => (tr("Family book"), tr("Their life and family, with photos and stories, like a small book.")),
     }
 }
@@ -486,11 +487,15 @@ impl App {
                 ui.label(RichText::new(tr("Charts")).small().weak());
                 ui.label(RichText::new(tr("Sheets and reports")).small().weak());
                 ui.end_row();
-                for row in 0..4 {
-                    for col in 0..2 {
-                        let i = col * 4 + row;
-                        ui.radio_value(&mut self.x.print_pick, i, print_item(i).0);
+                // charts on the left (0-3), sheets and reports on the right (4-8)
+                for row in 0..5 {
+                    if row < 4 {
+                        ui.radio_value(&mut self.x.print_pick, row, print_item(row).0);
+                    } else {
+                        ui.label("");
                     }
+                    let i = [4, 8, 5, 6, 7][row];
+                    ui.radio_value(&mut self.x.print_pick, i, print_item(i).0);
                     ui.end_row();
                 }
             });
@@ -546,6 +551,7 @@ impl App {
                 4 => Action::PrintFamily,
                 5 => Action::ReportAncestors,
                 6 => Action::ReportDescendants,
+                8 => Action::ReportIndividual,
                 _ => Action::ReportBook,
             });
         }
@@ -1071,5 +1077,97 @@ impl App {
             b.push_str(&self.descendant_svg(&db, root));
         }
         page(&format!("Family book: {}", p.name), &b, false)
+    }
+
+    /// The Individual summary: everything about one person on a page or two: their life events in
+    /// date order, parents, brothers and sisters, spouses and children, notes and sources.
+    pub(crate) fn individual_summary_html(&self, root: u32) -> String {
+        let db = self.print_db();
+        let Some(p) = db.people.get(&root) else { return page("Individual summary", "", false) };
+        let name = |x: u32| db.people.get(&x).map(display_name).unwrap_or_default();
+        let years = |x: u32| {
+            db.people.get(&x).map(|q| {
+                let (b, d) = (parse_date(&q.bd).0, parse_date(&q.dd).0);
+                match (b, d) {
+                    (None, None) => String::new(),
+                    _ => format!(" ({}-{})", b.map(|y| y.to_string()).unwrap_or_default(), d.map(|y| y.to_string()).unwrap_or_default()),
+                }
+            }).unwrap_or_default()
+        };
+        let mut b = String::new();
+        // the portrait, name and short facts side by side
+        let photo = p.media.iter().find(|m| is_image(&m.file)).map(|m| if !m.mid.is_empty() && m.mid != "-" { mprev(&m.mid) } else { mfile(&m.file) });
+        b.push_str("<div style=\"display:flex;gap:18px;align-items:flex-start\">");
+        if let Some(ph) = photo {
+            b.push_str(&format!("<img src=\"{}\" style=\"width:120px;border-radius:6px\">", file_uri(&ph)));
+        }
+        b.push_str(&format!("<div><h2 style=\"margin:0\">{}</h2>", esc(&display_name(p))));
+        let sex = match p.sex.as_str() { "M" => "Male", "F" => "Female", _ => "" };
+        let mut short: Vec<String> = Vec::new();
+        if !sex.is_empty() {
+            short.push(sex.to_string());
+        }
+        short.push(format!("ID {}", root));
+        b.push_str(&format!("<p style=\"color:#555;margin:.3em 0\">{}</p></div></div>", esc(&short.join(" \u{00B7} "))));
+        // life events in date order
+        let evs = db.life_events(root, false);
+        if !evs.is_empty() {
+            b.push_str("<h2>Life events</h2><table><tr><th style=\"text-align:left;width:17%\">Date</th><th style=\"text-align:left;width:6%\">Age</th><th style=\"text-align:left;width:32%\">Event</th><th style=\"text-align:left\">Place and details</th></tr>");
+            for e in &evs {
+                let what = match e.who { Some(w) => format!("{} {}", e.title, name(w)), None => e.title.clone() };
+                let mut more = esc(&e.place);
+                if !e.detail.is_empty() {
+                    if !more.is_empty() {
+                        more.push_str("<br>");
+                    }
+                    more.push_str(&format!("<span style=\"color:#555\">{}</span>", esc(&e.detail)));
+                }
+                b.push_str(&format!(
+                    "<tr><td class=\"l\">{}</td><td>{}</td><td>{}</td><td>{}</td></tr>",
+                    esc(&print_date(&e.date)),
+                    e.age.map(|a| a.to_string()).unwrap_or_default(),
+                    esc(&what),
+                    more
+                ));
+            }
+            b.push_str("</table>");
+        }
+        // family: parents, brothers and sisters, spouses with their children
+        b.push_str("<h2>Family</h2><table>");
+        let (f, m) = db.parents(root);
+        for (l, x) in [("Father", f), ("Mother", m)] {
+            if let Some(x) = x {
+                b.push_str(&format!("<tr><td class=\"l\">{}</td><td>{}{}</td></tr>", l, esc(&name(x)), esc(&years(x))));
+            }
+        }
+        let sibs: Vec<u32> = db.famc(root).and_then(|fc| db.fams.get(&fc)).map(|fa| fa.kids.iter().copied().filter(|k| *k != root).collect()).unwrap_or_default();
+        if !sibs.is_empty() {
+            let list = sibs.iter().map(|k| format!("{}{}", esc(&name(*k)), esc(&years(*k)))).collect::<Vec<_>>().join("<br>");
+            b.push_str(&format!("<tr><td class=\"l\">Brothers and sisters</td><td>{}</td></tr>", list));
+        }
+        for fid in db.fams_of(root) {
+            let Some(fa) = db.fams.get(&fid) else { continue };
+            let sp = if fa.h == Some(root) { fa.w } else { fa.h };
+            let married = dp(&fa.md, &fa.mp);
+            let who = sp.map(|s| format!("{}{}", esc(&name(s)), esc(&years(s)))).unwrap_or_else(|| "(not recorded)".into());
+            b.push_str(&format!("<tr><td class=\"l\">Spouse</td><td><b>{}</b>{}</td></tr>", who, if married.trim().is_empty() { String::new() } else { format!("<br><span style=\"color:#555\">Married {}</span>", married) }));
+            if !fa.kids.is_empty() {
+                let list = fa.kids.iter().map(|k| format!("{}{}", esc(&name(*k)), esc(&years(*k)))).collect::<Vec<_>>().join("<br>");
+                b.push_str(&format!("<tr><td class=\"l\">Children</td><td>{}</td></tr>", list));
+            }
+        }
+        b.push_str("</table>");
+        if !p.notes.trim().is_empty() {
+            b.push_str(&format!("<h2>Notes</h2><div>{}</div>", crate::richnote::to_html(p.notes.trim())));
+        }
+        if !p.sources.is_empty() {
+            b.push_str("<h2>Sources</h2><ol>");
+            for sr in &p.sources {
+                let label = if sr.about == "General" || sr.about.is_empty() { String::new() } else { format!("{}: ", sr.about) };
+                b.push_str(&format!("<li>{}{}</li>", esc(&label), esc(&db.cite_text(sr))));
+            }
+            b.push_str("</ol>");
+        }
+        page(&format!("Individual summary: {}", p.name), &b, false)
     }
 }

@@ -582,7 +582,7 @@ or Google Sheets.
 **Print** (on the main toolbar, the floating toolbar beside the charts, File → Print or Ctrl/Cmd+P) opens the **Print
 window**. It is about the person you are on (or the home person), and lists what you can print: the **Pedigree
 chart**, **Descendant chart**, **Fan chart** and **Hourglass**, and the **Family group sheet**, **Ancestors report**,
-**Descendants report** and **Family book**. What the tab you are on shows is chosen already. **Keep living people
+**Descendants report**, **Individual summary** and **Family book**. What the tab you are on shows is chosen already. **Keep living people
 private** and the **Paper** (US Letter or A4) are there too. **Print or save as PDF...** opens the printout as a page
 in your web browser: print it from there, or choose **Save as PDF** (choose the same paper there). Pages have the
 title, the date and "Page n of N" at the bottom. Long web addresses in sources wrap instead of running off the paper. Dates are printed tidily ("25
@@ -602,6 +602,8 @@ Firefox fit the page by themselves.
 ## Reports
 **Reports** has ancestor, descendant, birthday and source reports, and:
 
+- **Individual summary**: everything about one person on a page or two: their life events in date order (with
+  ages), parents, brothers and sisters, spouses and children, notes and sources. Also in the **Print** window.
 - **Family book**: one person's whole record on paper (facts, notes, sources, photos, documents and a timeline).
   Also **Family book** on the Person tab's toolbar.
 - **Ancestor book (with index)**: the selected person's ancestors written as paragraphs, generation by generation.
@@ -613,8 +615,10 @@ Firefox fit the page by themselves.
   child's name points to that child's paragraph. An index of names, spouses included, is at the end.
 - **Lists**: ready-made lists to print: everyone in alphabetical order; marriages; end-of-line ancestors (the
   selected person's ancestors with no parents recorded, where each line stops); people linked to nobody; missing LDS
-  ordinances (people who have died, with the ordinances not yet recorded); contact details of living relatives; and
-  possible duplicates.
+  ordinances (people who have died, with the ordinances not yet recorded); contact details of living relatives;
+  possible duplicates; the kinship list; and **missing information**: for each person, what is not recorded yet
+  (birth date or place, a death for someone who has died or was born over 110 years ago, parents, sources), with
+  the totals at the top, a ready-made research list.
 
 ## Report designer
 **Reports → Report designer** makes your own report: choose who (everyone, ancestors or descendants of the selected
@@ -714,8 +718,9 @@ With a group you can:
 - **Tools → Date calculator**: how old someone was on a given day; when someone was born, from the age a census
   or record gives (an age of 34 on 1 June 1880 means born between 2 June 1845 and 1 June 1846); and how long
   between two dates, with the day of the week each fell on.
-- **Tools → Soundex**: the sound-alike code of a surname (used by US census indexes), and the surnames in your
-  tree that share it.
+- **Tools → Soundex**: two sound-alike codes for a surname, **Soundex** (used by US census indexes) and
+  **Metaphone** (which follows how the letters are said, so it also pairs Knight and Night, or Philips and Filips),
+  and the surnames in your tree that share either one, with which code matched.
 - **Tools → Research → Search websites for this person** (or right-click a person → **Search websites**): opens FamilySearch,
   Find a Grave, WikiTree, Ancestry or Google in your web browser, already searching for that person's name and years.
   Nothing is sent anywhere until you choose a site.

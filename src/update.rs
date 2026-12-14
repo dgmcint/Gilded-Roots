@@ -251,7 +251,7 @@ impl App {
             egui::TopBottomPanel::top("save_err").show(ctx, |ui| {
                 ui.colored_label(
                     Color32::from_rgb(225, 70, 70),
-                    crate::i18n::trf("Your latest changes could not be saved: {}. Your tree is still open in the app and it will keep trying. Free up space or fix the folder, and use File > Export GEDCOM now to keep a copy.", &["Your latest changes could not be saved: ", ". Your tree is still open in the app and it will keep trying. Free up space or fix the folder, and use File > Export GEDCOM now to keep a copy."], &[(err).to_string()]),
+                    crate::i18n::trf("Your latest changes could not be saved: {}. Your tree is still open in the app and it will keep trying. Free up space or fix the folder, and use File > GEDCOM: import and export now to keep a copy.", &["Your latest changes could not be saved: ", ". Your tree is still open in the app and it will keep trying. Free up space or fix the folder, and use File > GEDCOM: import and export now to keep a copy."], &[(err).to_string()]),
                 );
             });
         }

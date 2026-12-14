@@ -13,6 +13,7 @@ pub(crate) const LISTS: &[(&str, &str)] = &[
     ("Contact details", "Addresses, phones and emails of living relatives"),
     ("Possible duplicates", "Pairs of people who may be the same person"),
     ("Kinship list", "Everyone related to the home person, and exactly how: grandparents, cousins, in-laws and so on"),
+    ("Missing information", "For each person, what is not recorded yet: birth date or place, death, parents, sources"),
 ];
 
 fn sort_key(p: &Person) -> (String, String, u32) {
@@ -193,6 +194,52 @@ impl App {
                 let who = if db.people.get(&root).is_some_and(|p| p.living && display_name(p).starts_with("Living")) { "the home person".to_string() } else { name(root) };
                 (format!("Everyone related to {}, nearest first. Husbands and wives of relatives come last.", who), self.kinship_table(&db, root))
             }
+            8 => {
+                // what is missing for each person; living people are only asked for a birth date
+                // and place, parents and sources
+                let ix = self.db.index();
+                let year_now = crate::reports::current_year();
+                let mut counts = [0usize; 6];
+                let labels = ["birth date", "birth place", "death date", "parents", "sources", "anything at all"];
+                let mut rows = vec![];
+                for id in &people {
+                    let Some(p) = self.db.people.get(id) else { continue };
+                    let mut miss: Vec<usize> = Vec::new();
+                    if p.bd.trim().is_empty() && p.chd.trim().is_empty() {
+                        miss.push(0);
+                    }
+                    if p.bp.trim().is_empty() && p.chp.trim().is_empty() {
+                        miss.push(1);
+                    }
+                    let born = crate::reports::parse_date(if p.bd.trim().is_empty() { &p.chd } else { &p.bd }).0;
+                    let surely_dead = !p.living || born.is_some_and(|y| year_now - y > 110);
+                    if surely_dead && p.dd.trim().is_empty() && p.bud.trim().is_empty() {
+                        miss.push(2);
+                    }
+                    if ix.child_of.get(id).map_or(true, |v| v.is_empty()) {
+                        miss.push(3);
+                    }
+                    if p.sources.is_empty() {
+                        miss.push(4);
+                    }
+                    if miss.is_empty() {
+                        continue;
+                    }
+                    for m in &miss {
+                        counts[*m] += 1;
+                    }
+                    if miss.len() >= 5 {
+                        counts[5] += 1;
+                    }
+                    let what: Vec<&str> = miss.iter().map(|m| labels[*m]).collect();
+                    rows.push(vec![id.to_string(), name(**id), dp(&db.people[id].bd, &db.people[id].bp), esc(&what.join(", "))]);
+                }
+                let summary = (0..5).filter(|i| counts[*i] > 0).map(|i| format!("{} without {}", counts[i], labels[i])).collect::<Vec<_>>().join(" \u{00B7} ");
+                (
+                    format!("{} of {} people have something still to find. {}", rows.len(), self.db.people.len(), summary),
+                    table(&["ID", "Name", "Born", "Not recorded yet"], &rows),
+                )
+            }
             _ => {
                 let pairs = self.db.duplicate_pairs();
                 let rows: Vec<Vec<String>> = pairs.iter().filter(|(a, b, _)| db.people.contains_key(a) && db.people.contains_key(b)).map(|(a, b, why)| {
@@ -251,6 +298,10 @@ mod tests {
             assert!(h.contains(&esc(LISTS[k].0)), "list {k} has its title");
         }
         assert!(app.list_html(5).contains("555-0100"));
+        // the missing-information list names what is missing
+        let m = app.list_html(8);
+        let _ = std::fs::write(std::env::temp_dir().join("gr_missing.html"), &m);
+        assert!(m.contains("Not recorded yet") && m.contains("sources"));
     }
 
     #[test]

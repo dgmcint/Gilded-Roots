@@ -1464,6 +1464,14 @@ mod edit_tests {
         assert!(has(c, d));
         assert!(has(e, f));
         assert_eq!(sound_key("Smith"), sound_key("Smyth"));
+        // Metaphone pairs names by how they are said
+        assert_eq!(metaphone("Knight"), metaphone("Night"));
+        assert_eq!(metaphone("Philips"), metaphone("Filips"));
+        assert_eq!(metaphone("Smith"), "SM0");
+        assert_eq!(metaphone("McIntosh"), "MSNTX");
+        assert_eq!(metaphone("Harwood"), "HRWT");
+        assert_eq!(metaphone("Wright"), metaphone("Right"));
+        assert_eq!(metaphone(""), "");
         assert_eq!(canon_given("Bill"), "william");
     }
 
@@ -2016,5 +2024,19 @@ mod home_glance {
         assert_eq!(r.current_tree, "Smith research");
         assert_eq!(r.recent_trees.len(), 1);
         assert_eq!(r.tour_done, vec!["basics".to_string()]);
+    }
+
+    /// The Individual summary holds one person's life events, family, notes and sources.
+    #[test]
+    fn individual_summary_report() {
+        let mut app = crate::App::for_test(crate::sample::sample_family());
+        app.settings.hide_living = false;
+        let emily = *app.db.people.iter().find(|(_, p)| p.name.starts_with("Emily")).map(|(k, _)| k).unwrap();
+        let h = app.individual_summary_html(emily);
+        let _ = std::fs::write(std::env::temp_dir().join("gr_individual.html"), &h);
+        assert!(h.contains("Individual summary"));
+        assert!(h.contains("Life events"));
+        assert!(h.contains("Father") && h.contains("Mother"));
+        assert!(h.contains("Brothers and sisters"));
     }
 }

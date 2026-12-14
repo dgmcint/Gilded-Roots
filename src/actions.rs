@@ -223,6 +223,12 @@ impl App {
                     self.open_print(h);
                 }
             }
+            Action::ReportIndividual => {
+                if let Some(r) = self.sel {
+                    let h = self.individual_summary_html(r);
+                    self.open_print(h);
+                }
+            }
             Action::ReportBook => {
                 if let Some(r) = self.sel {
                     let h = self.book_html(r);

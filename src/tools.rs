@@ -242,29 +242,41 @@ impl App {
         let mut go: Option<u32> = None;
         crate::look::window(crate::look::wtitle(crate::i18n::tr("Soundex"))).open(&mut open).default_width(380.0).show(ctx, |ui| {
             ui.label(RichText::new(crate::i18n::tr("Soundex gives surnames that sound alike the same code (Smith, Smyth and Smithe are all S530), as used in US census indexes.")).small().weak());
+            ui.label(RichText::new(crate::i18n::tr("Metaphone is a second code that follows how the letters are said, so it also pairs names like Knight and Night, or Philips and Filips.")).small().weak());
             ui.add(egui::TextEdit::singleline(&mut self.x.soundex_q).hint_text(crate::i18n::tr("a surname, e.g. Harwood")).desired_width(220.0));
             let code = sound_key(&self.x.soundex_q);
             if code.is_empty() {
                 return;
             }
-            ui.label(RichText::new(crate::i18n::trf("Soundex code: {}", &["Soundex code: ", ""], &[(code).to_string()])).strong().size(16.0));
+            let meta = metaphone(&self.x.soundex_q);
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(crate::i18n::trf("Soundex code: {}", &["Soundex code: ", ""], &[(code).to_string()])).strong().size(16.0));
+                ui.add_space(16.0);
+                ui.label(RichText::new(crate::i18n::trf("Metaphone: {}", &["Metaphone: ", ""], &[meta.clone()])).strong().size(16.0));
+            });
+            // surnames that share either code; how each one matches is shown beside it
             let mut same: BTreeMap<String, Vec<u32>> = BTreeMap::new();
             for (id, p) in &self.db.people {
                 for s in [&p.surname, &p.maiden] {
-                    if !s.trim().is_empty() && sound_key(s) == code {
+                    if !s.trim().is_empty() && (sound_key(s) == code || (!meta.is_empty() && metaphone(s) == meta)) {
                         same.entry(s.trim().to_string()).or_default().push(*id);
                     }
                 }
             }
             ui.separator();
             if same.is_empty() {
-                ui.weak(crate::i18n::tr("No surname in this tree has that code."));
+                ui.weak(crate::i18n::tr("No surname in this tree sounds like that."));
                 return;
             }
-            ui.label(crate::i18n::trf("Surnames in this tree with the code {}:", &["Surnames in this tree with the code ", ":"], &[(code).to_string()]));
+            ui.label(crate::i18n::tr("Surnames in this tree that sound alike:"));
             egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
                 for (s, ids) in &same {
-                    egui::CollapsingHeader::new(format!("{} ({})", s, ids.len())).id_salt(("sx", s)).show(ui, |ui| {
+                    let how = match (sound_key(s) == code, metaphone(s) == meta) {
+                        (true, true) => crate::i18n::tr("both codes"),
+                        (true, false) => "Soundex",
+                        _ => "Metaphone",
+                    };
+                    egui::CollapsingHeader::new(format!("{} ({}) \u{00B7} {}", s, ids.len(), how)).id_salt(("sx", s)).show(ui, |ui| {
                         for id in ids.iter().take(200) {
                             if ui.link(self.db.label(*id)).clicked() {
                                 go = Some(*id);

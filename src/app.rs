@@ -464,6 +464,8 @@ pub(crate) enum Action {
     ReportAncestorBook,
     ReportDescendantBook,
     ReportBook,
+    /// Reports > Individual summary: one person on a page or two.
+    ReportIndividual,
     PrintDescendants,
     PrintChart,
     Bookmark(u32),
@@ -601,9 +603,9 @@ impl App {
         let notice = if load_notice.is_empty() { None } else { Some(load_notice) };
         let recovered = notice.is_some();
         let mut status = if db.sample {
-            crate::i18n::tr("Showing sample data. Use File > Import GEDCOM to load your own tree.").to_string()
+            crate::i18n::tr("Showing sample data. Use File > GEDCOM: import and export to load your own tree.").to_string()
         } else if db.people.is_empty() {
-            crate::i18n::tr("Welcome! Add your first person, or import a tree with File > Import tree.").to_string()
+            crate::i18n::tr("Welcome! Add your first person, or bring in a tree with File > GEDCOM: import and export.").to_string()
         } else {
             String::new()
         };

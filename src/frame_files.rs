@@ -103,12 +103,12 @@ impl App {
                 });
                 ui.separator();
                 ui.label(RichText::new(crate::i18n::tr("Quick tips")).strong());
-                ui.label(crate::i18n::tr("- Click a box in the pedigree to highlight it. Double-click to open that person's page."));
+                ui.label(crate::i18n::tr("- Click a card on the Trees tab to highlight it. Double-click it to start the tree with them or open their page."));
                 ui.label(crate::i18n::tr("- Click a blank box to add a father or mother."));
                 ui.label(crate::i18n::tr("- Right-click a box (or use its ... button) for more actions."));
                 ui.label(crate::i18n::tr("- Press Ctrl/Cmd+K to jump to anyone or any command. Press F1 for the user guide."));
                 ui.label(crate::i18n::tr("- Use the arrow on the last column to see older generations."));
-                ui.label(crate::i18n::tr("- Use File > Export GEDCOM to make a backup you can keep anywhere."));
+                ui.label(crate::i18n::tr("- Use File > GEDCOM: import and export to make a copy you can keep anywhere or open in other programs."));
                 ui.separator();
                 ui.label(RichText::new(crate::i18n::tr("Support")).strong());
                 ui.label(crate::i18n::tr("Gilded Roots is free. If you enjoy it and would like to help with its development, a small donation, even $5, is very much appreciated. It is entirely optional."));

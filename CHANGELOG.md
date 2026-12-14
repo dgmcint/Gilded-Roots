@@ -2,6 +2,16 @@
 
 Major work so far, in the order it was done.
 
+## Next version (not released yet)
+
+- **Individual summary** (Reports, and the Print window): one person on a page or two: life events in date order with
+  ages, parents, brothers and sisters, spouses and children, notes and sources.
+- **Metaphone** beside Soundex (Tools > Soundex): a second sound-alike code that follows how letters are said, so it
+  pairs surnames like Knight and Night or Philips and Filips. Matching surnames show which code matched.
+- **Missing information** (Reports > Lists): for each person, what is not recorded yet (birth date or place, death,
+  parents, sources), with totals at the top.
+- Old menu names tidied in messages and tips: they now point to File > GEDCOM: import and export and the Trees tab.
+
 ## 1.2.0 (13 December 2026)
 
 - **The Memories tab as a gallery**, like the genealogy websites: photos fill their tiles, **Group by person** can be

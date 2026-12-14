@@ -111,6 +111,146 @@ pub(crate) const CONFIDENCE: [(&str, &str, [u8; 3]); 5] = [
     ("disputed", "Disputed", [200, 60, 60]),
 ];
 
+/// A second sound-alike key for a surname (Metaphone, after Lawrence Philips' published rules).
+/// It follows how English letters are spoken rather than only which letters there are, so it
+/// pairs names Soundex keeps apart (Knight and Night, Philips and Filips) and keeps apart some
+/// that Soundex pairs. Codes are cut to six letters.
+pub(crate) fn metaphone(s: &str) -> String {
+    let w: Vec<char> = s.chars().filter(|c| c.is_ascii_alphabetic()).map(|c| c.to_ascii_uppercase()).collect();
+    if w.is_empty() {
+        return String::new();
+    }
+    let at = |i: isize| -> char { if i < 0 || i as usize >= w.len() { '\0' } else { w[i as usize] } };
+    let vowel = |c: char| "AEIOU".contains(c) && c != '\0';
+    let front = |c: char| "EIY".contains(c) && c != '\0';
+    let mut out = String::new();
+    let mut i: isize = 0;
+    // letters at the start that are not said, or said differently
+    let start: String = w.iter().take(2).collect();
+    match start.as_str() {
+        "AE" | "GN" | "KN" | "PN" | "WR" => i = 1,
+        _ => {}
+    }
+    if w[0] == 'X' {
+        out.push('S');
+        i = 1;
+    } else if start == "WH" {
+        out.push('W');
+        i = 2;
+    }
+    let n = w.len() as isize;
+    while i < n && out.len() < 6 {
+        let c = at(i);
+        // a doubled letter counts once (but CC can be KS)
+        if c == at(i - 1) && c != 'C' {
+            i += 1;
+            continue;
+        }
+        match c {
+            'A' | 'E' | 'I' | 'O' | 'U' => {
+                if i == 0 {
+                    out.push(c);
+                }
+            }
+            'B' => {
+                // silent at the end after M (Lamb)
+                if !(i == n - 1 && at(i - 1) == 'M') {
+                    out.push('B');
+                }
+            }
+            'C' => {
+                if at(i + 1) == 'I' && at(i + 2) == 'A' {
+                    out.push('X');
+                } else if at(i + 1) == 'H' {
+                    out.push(if at(i - 1) == 'S' { 'K' } else { 'X' });
+                    i += 1;
+                } else if front(at(i + 1)) {
+                    if at(i - 1) != 'S' {
+                        out.push('S');
+                    }
+                } else {
+                    out.push('K');
+                }
+            }
+            'D' => {
+                if at(i + 1) == 'G' && front(at(i + 2)) {
+                    out.push('J');
+                    i += 2;
+                } else {
+                    out.push('T');
+                }
+            }
+            'G' => {
+                let silent = (at(i + 1) == 'H' && !(i + 2 >= n || vowel(at(i + 2))))
+                    || (at(i + 1) == 'N' && (i + 2 == n || (at(i + 2) == 'E' && at(i + 3) == 'D' && i + 4 == n)))
+                    || (i > 0 && at(i - 1) == 'D' && front(at(i + 1)));
+                if !silent {
+                    if front(at(i + 1)) && at(i - 1) != 'G' {
+                        out.push('J');
+                    } else {
+                        out.push('K');
+                    }
+                }
+                if at(i + 1) == 'H' {
+                    i += 1;
+                }
+            }
+            'H' => {
+                if vowel(at(i + 1)) && !"CSPTG".contains(at(i - 1)) {
+                    out.push('H');
+                }
+            }
+            'K' => {
+                if at(i - 1) != 'C' {
+                    out.push('K');
+                }
+            }
+            'P' => {
+                if at(i + 1) == 'H' {
+                    out.push('F');
+                    i += 1;
+                } else {
+                    out.push('P');
+                }
+            }
+            'Q' => out.push('K'),
+            'S' => {
+                if at(i + 1) == 'H' {
+                    out.push('X');
+                    i += 1;
+                } else if at(i + 1) == 'I' && (at(i + 2) == 'O' || at(i + 2) == 'A') {
+                    out.push('X');
+                } else {
+                    out.push('S');
+                }
+            }
+            'T' => {
+                if at(i + 1) == 'I' && (at(i + 2) == 'O' || at(i + 2) == 'A') {
+                    out.push('X');
+                } else if at(i + 1) == 'H' {
+                    out.push('0');
+                    i += 1;
+                } else if !(at(i + 1) == 'C' && at(i + 2) == 'H') {
+                    out.push('T');
+                }
+            }
+            'V' => out.push('F'),
+            'W' | 'Y' => {
+                if vowel(at(i + 1)) {
+                    out.push(c);
+                }
+            }
+            'X' => out.push_str("KS"),
+            'Z' => out.push('S'),
+            'F' | 'J' | 'L' | 'M' | 'N' | 'R' => out.push(c),
+            _ => {}
+        }
+        i += 1;
+    }
+    out.truncate(6);
+    out
+}
+
 /// A sound-alike key for a surname (American Soundex), so spelling variants group together.
 pub(crate) fn sound_key(s: &str) -> String {
     let letters: Vec<char> = s.chars().filter(|c| c.is_ascii_alphabetic()).map(|c| c.to_ascii_uppercase()).collect();

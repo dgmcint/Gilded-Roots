@@ -264,7 +264,7 @@ pub(crate) const LESSONS: &[Lesson] = &[
                 check: Some(|a, _| a.x.practice.is_none()),
             },
             Step {
-                text: "To begin, press Add person and add yourself, then your parents and grandparents from the Family tab. Or bring in a tree from another program with File > Import tree. The User guide (F1) has a step-by-step chapter: Your first family tree.",
+                text: "To begin, press Add person and add yourself, then your parents and grandparents from the Family tab. Or bring in a tree from another program with File > GEDCOM: import and export. The User guide (F1) has a step-by-step chapter: Your first family tree.",
                 targets: &["add", "menu:File"],
                 check: None,
             },
