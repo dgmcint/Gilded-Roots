@@ -135,15 +135,24 @@ impl App {
             ("Date calculator", Jump::Window("calc")),
             ("Find and replace (notes, names, places)", Jump::Window("nfr")),
             ("Soundex", Jump::Window("soundex")),
-            ("List: everyone, alphabetical", Jump::Window("list0")),
-            ("List: marriages", Jump::Window("list1")),
-            ("List: end-of-line ancestors", Jump::Window("list2")),
-            ("List: people linked to nobody", Jump::Window("list3")),
-            ("List: missing LDS ordinances", Jump::Window("list4")),
-            ("List: contact details", Jump::Window("list5")),
-            ("List: possible duplicates", Jump::Window("list6")),
-            ("Import tree", Jump::Window("import")),
-            ("Export GEDCOM", Jump::Window("export")),
+            ("GEDCOM: import and export", Jump::Window("gedcom")),
+            ("Import a tree (GEDCOM, PAF, Ancestral Quest)", Jump::Window("import")),
+            ("Export GEDCOM", Jump::Window("gedcom")),
+            ("Advanced search", Jump::Window("adv")),
+            ("Settings", Jump::Act(Action::OpenSettings(0))),
+            ("Tree title", Jump::Window("title")),
+            ("Back up now", Jump::Window("backup_now")),
+            ("Report: family group sheet", Jump::Act(Action::PrintFamily)),
+            ("Report: ancestors", Jump::Act(Action::ReportAncestors)),
+            ("Report: descendants", Jump::Act(Action::ReportDescendants)),
+            ("Report: individual summary", Jump::Act(Action::ReportIndividual)),
+            ("Report: family book", Jump::Act(Action::ReportBook)),
+            ("Report: ancestor book", Jump::Act(Action::ReportAncestorBook)),
+            ("Report: descendant book", Jump::Act(Action::ReportDescendantBook)),
+            ("Report: Register book (numbered descendants)", Jump::Act(Action::ReportRegister(false))),
+            ("Report: NGSQ book (numbered descendants)", Jump::Act(Action::ReportRegister(true))),
+            ("Report: birthdays and anniversaries", Jump::Act(Action::ReportBirthdays)),
+            ("Report: sources", Jump::Act(Action::ReportSources)),
             ("User guide / help", Jump::Window("help")),
             ("Fit chart to window", Jump::Act(Action::Fit)),
             ("Undo", Jump::Window("undo")),
@@ -159,6 +168,18 @@ impl App {
             cmds.push(("Add brother or sister", Jump::Act(Action::AddFor(i, Kind::Sibling))));
             cmds.push(("Add a research task for this person", Jump::Window("todo_add")));
             cmds.push(("Add photos or documents", Jump::Act(Action::AttachFiles)));
+        }
+        // the lists and the trees, as many as there are
+        let mut more: Vec<(String, String, Jump)> = Vec::new();
+        for (i, (l, _)) in crate::lists::LISTS.iter().enumerate() {
+            let w = ["list0", "list1", "list2", "list3", "list4", "list5", "list6", "list7", "list8", "list9"].get(i).copied().unwrap_or("list0");
+            more.push((format!("{}: {}", crate::i18n::tr("List"), crate::i18n::trv(l)), format!("list: {}", l), Jump::Window(w)));
+        }
+        for (k, l) in crate::lines::TREE_VIEWS.iter().enumerate() {
+            more.push((format!("{}: {}", crate::i18n::tr("Tree"), crate::i18n::trv(l)), format!("tree: {}", l), Jump::Act(Action::TreeView(k as u8))));
+        }
+        for name in recent_others(&self.settings.recent_trees, &self.settings.current_tree) {
+            more.push((format!("{}: {}", crate::i18n::tr("Open tree"), tree_title(&name)), format!("open tree: {}", tree_title(&name)), Jump::Act(Action::OpenTree(name))));
         }
         let hit = |hay: &str| words.iter().all(|w| hay.contains(w));
         if words.is_empty() {
@@ -190,9 +211,16 @@ impl App {
                 out.push((label, "person".into(), Jump::Act(Action::Select(id))));
             }
         }
+        // commands match in English and in the language shown, and are shown in that language
         for (label, j) in cmds {
-            if words.is_empty() || hit(&label.to_lowercase()) {
-                out.push((label.to_string(), "command".into(), j));
+            let shown = crate::i18n::trv(label).to_string();
+            if words.is_empty() || hit(&label.to_lowercase()) || hit(&shown.to_lowercase()) {
+                out.push((shown, "command".into(), j));
+            }
+        }
+        for (shown, english, j) in more {
+            if words.is_empty() || hit(&english.to_lowercase()) || hit(&shown.to_lowercase()) {
+                out.push((shown, "command".into(), j));
             }
         }
         out
@@ -271,6 +299,10 @@ impl App {
                     self.x.renum_preview = None;
                 }
                 "import" => self.imp_open = true,
+                "gedcom" => self.x.ged_open = true,
+                "adv" => self.x.adv_open = true,
+                "title" => self.x.title_open = true,
+                "backup_now" => self.backup_now(true),
                 "export" => self.export(false),
                 "help" => self.help_open = true,
                 "undo" => self.undo_action(),
@@ -321,7 +353,8 @@ impl App {
                 let r = ui.add(egui::TextEdit::singleline(&mut q).hint_text(crate::i18n::tr("Type a name, a year, an ID, or what you want to do...")).desired_width(f32::INFINITY).font(egui::TextStyle::Heading));
                 r.request_focus();
                 ui.add_space(4.0);
-                egui::ScrollArea::vertical().max_height(380.0).show(ui, |ui| {
+                // as tall as the results, up to 380 points; then it scrolls
+                egui::ScrollArea::vertical().max_height(380.0).min_scrolled_height(380.0).show(ui, |ui| {
                     let mut last_kind = String::new();
                     for (k, (label, kind, _)) in results.iter().enumerate() {
                         if *kind != last_kind {

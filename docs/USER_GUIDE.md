@@ -208,6 +208,11 @@ part of a name, a year, an ID (`#123`) or what you want to do ("add spouse", "pl
 to choose and **Enter** to go; **Esc** closes it. With nothing typed it shows your bookmarked people and every
 command. A number on its own finds that ID first.
 
+It works as a command palette too: almost everything in the menus can be found by typing a word of it, such as
+"report" for every report and book, "list" for every list, "tree" for every chart on the Trees tab ("bowtie",
+"fan"), "advanced" for Advanced search, "settings", "back up", or "open tree" for the trees you opened lately.
+Commands can be typed in English or in the language Gilded Roots is showing.
+
 ## The menus
 The menu bar is laid out as in other family history programs: **File, Edit, View, Add, Lists, Search, Reports,
 Tools, Help**.
@@ -622,6 +627,11 @@ Firefox fit the page by themselves.
 - **Descendant book (with index)**: the selected person's descendants, generation by generation. Everyone with a
   family of their own gets a numbered paragraph, with their marriages and a list of their children; a number after a
   child's name points to that child's paragraph. An index of names, spouses included, is at the end.
+- **Register book** and **NGSQ book**: the same descendants in the two standard numbered styles genealogists publish
+  in. Each given name carries its generation as a small raised number (William¹, Thomas²), and each paragraph opens
+  with the line back to the first person: "4. Walter Thomas³ (Thomas James², William¹) Harwood". Spouses are named
+  with their parents. In the lists of children (i, ii, iii...), **+** marks a child with a paragraph of their own;
+  the Register style numbers only those children, the NGSQ style numbers every child.
 - **Lists**: ready-made lists to print: everyone in alphabetical order; marriages; end-of-line ancestors (the
   selected person's ancestors with no parents recorded, where each line stops); people linked to nobody; missing LDS
   ordinances (people who have died, with the ordinances not yet recorded); contact details of living relatives;

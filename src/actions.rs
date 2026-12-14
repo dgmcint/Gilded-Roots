@@ -223,6 +223,12 @@ impl App {
                     self.open_print(h);
                 }
             }
+            Action::ReportRegister(ngsq) => {
+                if let Some(r) = self.sel {
+                    let h = self.register_book_html(r, ngsq);
+                    self.open_print(h);
+                }
+            }
             Action::ReportIndividual => {
                 if let Some(r) = self.sel {
                     let h = self.individual_summary_html(r);

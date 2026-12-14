@@ -1026,6 +1026,13 @@ mod edit_tests {
         let r = app.jump_results("bob");
         assert!(matches!(r.first(), Some((_, k, Jump::Act(Action::Select(i)))) if k == "person" && *i == target));
         assert!(app.jump_results("pedigree").iter().any(|x| x.0 == "Trees view (pedigree charts)"));
+        // menu commands: reports, lists, trees and windows added later are found too
+        let names = |q: &str| app.jump_results(q).into_iter().map(|x| x.0).collect::<Vec<_>>();
+        let r = names("report");
+        assert!(r.iter().any(|x| x == "Report: ancestors") && r.iter().any(|x| x.contains("NGSQ")), "{r:?}");
+        assert!(names("bowtie").iter().any(|x| x.contains("Bowtie")));
+        assert!(names("kinship").iter().any(|x| x.contains("Kinship")));
+        assert!(names("advanced").iter().any(|x| x == "Advanced search"));
     }
 
     #[test]

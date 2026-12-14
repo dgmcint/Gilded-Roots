@@ -281,6 +281,149 @@ impl App {
     }
 }
 
+impl App {
+    /// A descendant book in one of the two standard numbered styles. Register (the New England
+    /// Historic Genealogical Society's style): only children carried forward to a paragraph of
+    /// their own get a number. NGSQ (the National Genealogical Society Quarterly's style): every
+    /// child gets a number, and "+" marks those carried forward. In both, each given name carries
+    /// its generation as a small raised number, and each paragraph opens with the line back to the
+    /// first person: "4. Mary\u{00B3} (John\u{00B2}, William\u{00B9}) Smith".
+    pub(crate) fn register_book_html(&self, root: u32, ngsq: bool) -> String {
+        let db = self.print_db();
+        let Some(rp) = db.people.get(&root) else { return String::new() };
+        // generation by generation, each person once, with the parent they came down through
+        let mut order: Vec<(u32, u32)> = vec![(root, 1)];
+        let mut gen_of: HashMap<u32, u32> = HashMap::from([(root, 1)]);
+        let mut via: HashMap<u32, u32> = HashMap::new();
+        let mut i = 0;
+        while i < order.len() {
+            let (id, g) = order[i];
+            if g < 50 {
+                for f in db.fams_of(id) {
+                    for k in &db.fams[&f].kids {
+                        if db.people.contains_key(k) && !gen_of.contains_key(k) {
+                            gen_of.insert(*k, g + 1);
+                            via.insert(*k, id);
+                            order.push((*k, g + 1));
+                        }
+                    }
+                }
+            }
+            i += 1;
+        }
+        // carried forward: the first person, and anyone with children of their own (or a spouse)
+        let forward = |id: u32| -> bool { id == root || db.fams_of(id).iter().any(|f| !db.fams[f].kids.is_empty() || db.fams[f].h.is_some() && db.fams[f].w.is_some()) };
+        // numbers: Register numbers only those carried forward; NGSQ numbers everyone
+        let mut num: HashMap<u32, usize> = HashMap::new();
+        for (id, _) in &order {
+            if ngsq || forward(*id) {
+                num.insert(*id, num.len() + 1);
+            }
+        }
+        let given = |p: &Person| if p.given.trim().is_empty() { display_name(p) } else { p.given.trim().to_string() };
+        let sup = |g: u32| format!("<sup>{}</sup>", g);
+        let mut b = format!(
+            "<p>The descendants of {} in the {} style. Each given name carries its generation as a small raised number, and each paragraph begins with the line back to {}. {}</p>",
+            esc(&display_name(rp)),
+            if ngsq { "NGSQ (National Genealogical Society Quarterly)" } else { "Register (New England Historic Genealogical Society)" },
+            esc(&given(rp)),
+            if ngsq { "Every child has a number; a + before it means that child has a paragraph of their own." } else { "Children with a paragraph of their own have its number before their name, marked +." }
+        );
+        let mut index: Vec<(String, String)> = vec![];
+        let mut last_gen = 0;
+        for (id, g) in &order {
+            if !forward(*id) {
+                continue;
+            }
+            let p = &db.people[id];
+            let n = num[id];
+            if *g != last_gen {
+                last_gen = *g;
+                b.push_str(&format!("<h2 class=\"gen\">Generation {}</h2>", g));
+            }
+            // the line back: parent, grandparent... to the first person, given names only
+            let mut line: Vec<String> = Vec::new();
+            let mut cur = *id;
+            while let Some(&up) = via.get(&cur) {
+                if let Some(q) = db.people.get(&up) {
+                    line.push(format!("{}{}", esc(&given(q)), sup(gen_of[&up])));
+                }
+                cur = up;
+            }
+            let back = if line.is_empty() { String::new() } else { format!(" ({})", line.join(", ")) };
+            index.push((format!("{} {}", p.surname.to_lowercase(), p.given.to_lowercase()), format!("{} &mdash; {}", short_life(p), n)));
+            let mut s = format!("<p class=\"who\"><b class=\"n\">{}.</b> <b>{}{}</b>{} <b>{}</b> {}", n, esc(&given(p)), sup(*g), back, esc(p.surname.trim()), life_sentences(p));
+            s.push_str("</p>");
+            if !p.notes.trim().is_empty() {
+                s.push_str(&format!("<div class=\"note\">{}</div>", crate::richnote::to_html(p.notes.trim())));
+            }
+            for f in db.fams_of(*id) {
+                let fam = &db.fams[&f];
+                let sp = if fam.h == Some(*id) { fam.w } else { fam.h };
+                let spouse = sp.and_then(|x| db.people.get(&x));
+                if let Some(q) = spouse {
+                    let w = event_words("", &fam.md, &fam.mp).unwrap_or_default();
+                    let life = life_sentences(q);
+                    let (qf, qm) = db.parents(sp.unwrap_or(0));
+                    let qp: Vec<String> = [qf, qm].into_iter().flatten().filter_map(|x| db.people.get(&x)).map(|x| esc(&display_name(x))).collect();
+                    let parents = if qp.is_empty() { String::new() } else { format!(", {} of {}", if q.sex == "F" { "daughter" } else if q.sex == "M" { "son" } else { "child" }, qp.join(" and ")) };
+                    s.push_str(&format!("<p>{} married <b>{}</b>{}{}.{}</p>", pronoun(p), esc(&display_name(q)), parents, w, if life.is_empty() { String::new() } else { format!(" {} {}", esc(&given(q)), life) }));
+                    index.push((format!("{} {}", q.surname.to_lowercase(), q.given.to_lowercase()), format!("{} &mdash; spouse in {}", short_life(q), n)));
+                }
+                let kids: Vec<&u32> = fam.kids.iter().filter(|k| db.people.contains_key(k)).collect();
+                if !kids.is_empty() {
+                    let with = spouse.map(|q| format!(" and {}", esc(&given(q)))).unwrap_or_default();
+                    s.push_str(&format!("<p>Children of {}{}:</p><table class=\"reg\">", esc(&given(p)), with));
+                    for (ci, k) in kids.iter().enumerate() {
+                        let c = &db.people[*k];
+                        let plus = if forward(**k) && **k != root { "+" } else { "" };
+                        let cn = num.get(*k).map(|x| x.to_string()).unwrap_or_default();
+                        let cg = gen_of.get(*k).copied().unwrap_or(g + 1);
+                        // the short form of these lists: "b. 4 Jul 1898, Twin Falls, Idaho"
+                        let short = |tag: &str, d: &str, pl: &str| {
+                            let parts: Vec<String> = [print_date(d).trim().to_string(), pl.trim().to_string()].into_iter().filter(|x| !x.is_empty()).collect();
+                            if parts.is_empty() { String::new() } else { esc(&format!("{} {}", tag, parts.join(", "))) }
+                        };
+                        let born = short("b.", &c.bd, &c.bp);
+                        let died = short("d.", &c.dd, &c.dp);
+                        let life = [born, died].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join("; ");
+                        s.push_str(&format!(
+                            "<tr><td class=\"p\">{}</td><td class=\"c\">{}</td><td class=\"r\">{}.</td><td>{}{} {}{}</td></tr>",
+                            plus,
+                            cn,
+                            roman(ci + 1),
+                            esc(&given(c)),
+                            sup(cg),
+                            esc(c.surname.trim()),
+                            if life.is_empty() { String::new() } else { format!(", {}", life) }
+                        ));
+                        if num.get(*k).is_none() || !forward(**k) {
+                            index.push((format!("{} {}", c.surname.to_lowercase(), c.given.to_lowercase()), format!("{} &mdash; child in {}", short_life(c), n)));
+                        }
+                    }
+                    s.push_str("</table>");
+                }
+            }
+            b.push_str(&s);
+        }
+        b.push_str(&index_html(index));
+        let css = format!("{BOOK_CSS}table.reg{{border:none;margin:2px 0 8px 18px;width:auto}}table.reg td{{border:none;padding:1px 6px 1px 0;vertical-align:top}}table.reg td.p{{width:1em;font-weight:bold}}table.reg td.c{{text-align:right;min-width:2em}}table.reg td.r{{text-align:right;min-width:2.4em;font-style:italic}}sup{{font-size:.7em}}");
+        page_with_css(&format!("{} book: descendants of {}", if ngsq { "NGSQ" } else { "Register" }, display_name(rp)), &b, false, &css, true)
+    }
+}
+
+/// i, ii, iii, iv... for lists of children.
+fn roman(mut n: usize) -> String {
+    let mut s = String::new();
+    for (v, r) in [(10, "x"), (9, "ix"), (5, "v"), (4, "iv"), (1, "i")] {
+        while n >= v {
+            s.push_str(r);
+            n -= v;
+        }
+    }
+    s
+}
+
 fn index_html(mut index: Vec<(String, String)>) -> String {
     index.sort();
     index.dedup();
@@ -324,5 +467,24 @@ mod tests {
         assert!(d.contains("Emily Rose Harwood"));
         assert!(d.contains("Children of William Harwood"));
         assert!(d.contains("&rarr;"), "children with their own paragraph are pointed to");
+    }
+
+    #[test]
+    fn register_and_ngsq_books() {
+        let db = crate::sample::sample_family();
+        let william = *db.people.iter().find(|(_, p)| p.name.starts_with("William Harwood")).map(|(k, _)| k).unwrap();
+        let mut app = App::for_test(db);
+        app.settings.hide_living = false;
+        let r = app.register_book_html(william, false);
+        let n = app.register_book_html(william, true);
+        assert!(r.contains("Register") && n.contains("NGSQ"));
+        // generation numbers raised, and the line back on later paragraphs
+        assert!(r.contains("William<sup>1</sup>"));
+        assert!(r.contains("(William<sup>1</sup>)"));
+        // NGSQ numbers more children than Register does
+        let count = |h: &str| h.matches("<td class=\"c\"></td>").count();
+        assert!(count(&n) < count(&r) || count(&r) == 0);
+        assert_eq!(roman(4), "iv");
+        assert_eq!(roman(9), "ix");
     }
 }

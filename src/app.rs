@@ -472,6 +472,8 @@ pub(crate) enum Action {
     ReportBook,
     /// Reports > Individual summary: one person on a page or two.
     ReportIndividual,
+    /// Reports > Register book (false) or NGSQ book (true).
+    ReportRegister(bool),
     PrintDescendants,
     PrintChart,
     Bookmark(u32),

@@ -180,6 +180,8 @@ impl App {
             ("Family book...", Action::ReportBook),
             ("Ancestor book (with index)...", Action::ReportAncestorBook),
             ("Descendant book (with index)...", Action::ReportDescendantBook),
+            ("Register book (numbered descendants)...", Action::ReportRegister(false)),
+            ("NGSQ book (numbered descendants)...", Action::ReportRegister(true)),
             ("Source list (bibliography)...", Action::ReportSources),
         ] {
             if ui.add_enabled(has, egui::Button::new(crate::i18n::trv(label))).clicked() {

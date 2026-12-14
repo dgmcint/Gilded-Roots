@@ -2,8 +2,13 @@
 
 Major work so far, in the order it was done.
 
-## Next version (not released yet)
+## 1.2.1 (14 December 2026)
 
+- **Quick jump as a command palette** (Ctrl/Cmd+K): finds every report and book, every list, every chart on the
+  Trees tab, Advanced search, Settings, Back up now and the trees opened lately, typed in English or the language
+  shown. The list of results is taller, so more show at once.
+- **Register book and NGSQ book** (Reports): descendants in the two standard numbered styles, with generation
+  numbers on names, the line back to the first person, and + for children carried forward.
 - **Advanced search** (Search menu): find people by several things at once, such as born in Oregon between 1850 and
   1880 with no burial place; print the results or keep them as a group.
 - **Bowtie chart** (Trees tab): a couple in the middle, his ancestors to the left and hers to the right.
