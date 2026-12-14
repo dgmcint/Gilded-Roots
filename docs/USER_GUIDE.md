@@ -359,6 +359,12 @@ changes, you are asked to Save, Discard or Keep editing.
 
 ![The Person page while editing](images/guide/editing.png)
 
+**Your own fact types.** Under **Events** (and a family's events on the Relationships side), each fact has a type
+such as Residence or Occupation. For anything else, choose **New fact type...** at the bottom of the list, type a name
+(Apprenticeship, Ship's crew list, Land grant...) and press **Enter**. It is kept with the tree and listed under
+**Your own** from then on, with any types brought in from other programs. An unused type of your own has a small **×**
+to take it off the list. Your own types go out in GEDCOM files as custom events, so other programs keep them.
+
 **Ditto (repeat the last date or place).** In any empty date or place box, press **Ctrl+D** (**Cmd+D** on a Mac)
 to fill in the last date or place you typed, for example the same town for a whole family of children. Hover over
 an empty box to see what it would fill in.

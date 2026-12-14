@@ -231,15 +231,15 @@ impl App {
             }
             "events" => {
             {
+                let custom = self.db.custom_kinds(false);
+                let mut kind_change: Option<KindChange> = None;
                 let Some(p) = self.db.people.get_mut(&id) else { return };
                 let mut remove: Option<usize> = None;
                 for (i, e) in p.events.iter_mut().enumerate() {
                     ui.horizontal(|ui| {
-                        egui::ComboBox::from_id_salt(("ev", i)).selected_text(if e.kind.is_empty() { crate::i18n::tr("Other") } else { e.kind.as_str() }).width(140.0).show_ui(ui, |ui| {
-                            for k in EVENT_KINDS.iter() {
-                                ui.selectable_value(&mut e.kind, k.to_string(), crate::i18n::trv(*k));
-                            }
-                        });
+                        if let Some(c) = kind_picker(ui, ("ev", i), &mut e.kind, EVENT_KINDS, &custom) {
+                            kind_change = Some(c);
+                        }
                         ditto(ui, &mut e.date, |t| t.hint_text("date").desired_width(110.0), &mut self.x.ditto_date);
                         ditto(ui, &mut e.place, |t| t.hint_text("place").desired_width(150.0), &mut self.x.ditto_place);
                         ui.add(egui::TextEdit::singleline(&mut e.val).hint_text("details").desired_width(150.0));
@@ -262,6 +262,9 @@ impl App {
                             cites_section(ui, ("evsrc", i), &mut e.cites, &mut self.db.sources, &mut self.db.next, &mut self.src_pick);
                         });
                     });
+                }
+                if let Some(c) = kind_change.take() {
+                    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("kind_change"), match c { KindChange::New(n) => (true, n), KindChange::Forget(n) => (false, n) }));
                 }
                 if let Some(i) = remove {
                     p.events.remove(i);

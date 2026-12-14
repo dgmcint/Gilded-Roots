@@ -360,6 +360,77 @@ pub(crate) fn conf_badge(ui: &mut egui::Ui, v: &str) {
 }
 
 /// A drop-down to choose how sure a fact is. Returns true when it changed.
+/// What a fact picker should do after it is drawn.
+pub(crate) enum KindChange {
+    /// A new fact type was made (and chosen).
+    New(String),
+    /// An unused fact type of the user's was taken off the list.
+    Forget(String),
+}
+
+/// The fact type picker: the built-in types, then the user's own (made up here or brought in
+/// from another program), and "New fact type..." to make one up.
+pub(crate) fn kind_picker(ui: &mut egui::Ui, salt: impl std::hash::Hash + Copy, kind: &mut String, builtins: &[&'static str], custom: &[(String, bool)]) -> Option<KindChange> {
+    let tr = crate::i18n::tr;
+    let mut out = None;
+    let new_id = egui::Id::new(("new_fact_type", ui.id(), salt));
+    let mut typing: Option<String> = ui.ctx().data(|d| d.get_temp::<String>(new_id));
+    if let Some(t) = typing.as_mut() {
+        // typing the name of a new fact type in place of the picker
+        let r = ui.add(egui::TextEdit::singleline(t).hint_text(tr("Name of the new fact type")).desired_width(140.0));
+        if r.gained_focus() || !r.has_focus() && ui.ctx().data(|d| d.get_temp::<bool>(new_id.with("f"))).is_none() {
+            r.request_focus();
+            ui.ctx().data_mut(|d| d.insert_temp(new_id.with("f"), true));
+        }
+        let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        let name = t.trim().to_string();
+        if (ui.small_button(tr("Add")).clicked() || enter) && !name.is_empty() {
+            // the same as a built-in or an existing one (in any case) uses that one
+            let same = builtins.iter().map(|b| b.to_string()).chain(custom.iter().map(|c| c.0.clone())).find(|b| b.eq_ignore_ascii_case(&name));
+            *kind = same.clone().unwrap_or(name.clone());
+            if same.is_none() {
+                out = Some(KindChange::New(name));
+            }
+            typing = None;
+        } else if ui.small_button(tr("Cancel")).clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            typing = None;
+        }
+        ui.ctx().data_mut(|d| {
+            match &typing {
+                Some(t) => d.insert_temp(new_id, t.clone()),
+                None => {
+                    d.remove::<String>(new_id);
+                    d.remove::<bool>(new_id.with("f"));
+                }
+            }
+        });
+        return out;
+    }
+    let shown = if kind.is_empty() { tr("Other").to_string() } else { builtins.iter().find(|b| **b == kind.as_str()).map(|b| crate::i18n::trv(b).to_string()).unwrap_or_else(|| kind.clone()) };
+    egui::ComboBox::from_id_salt(salt).selected_text(shown).width(140.0).show_ui(ui, |ui| {
+        for k in builtins.iter() {
+            ui.selectable_value(kind, k.to_string(), crate::i18n::trv(*k));
+        }
+        if !custom.is_empty() {
+            ui.separator();
+            ui.label(RichText::new(tr("Your own")).small().weak());
+            for (k, used) in custom {
+                ui.horizontal(|ui| {
+                    ui.selectable_value(kind, k.clone(), k.as_str());
+                    if !*used && ui.small_button("\u{00D7}").on_hover_text(tr("Take this unused fact type off the list")).clicked() {
+                        out = Some(KindChange::Forget(k.clone()));
+                    }
+                });
+            }
+        }
+        ui.separator();
+        if ui.selectable_label(false, tr("New fact type...")).on_hover_text(tr("Make up a fact type of your own, such as Apprenticeship or Ship's crew list")).clicked() {
+            ui.ctx().data_mut(|d| d.insert_temp(new_id, String::new()));
+        }
+    });
+    out
+}
+
 pub(crate) fn conf_combo(ui: &mut egui::Ui, id: impl std::hash::Hash, v: &mut String) -> bool {
     let mut changed = false;
     let shown = conf_label(v).unwrap_or("How sure? (not rated)");
@@ -836,6 +907,9 @@ pub(crate) struct Db {
     /// Home tab. Kept in the tree, so each tree has its own.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub(crate) title: String,
+    /// Fact types made up by the user ("Apprenticeship", "Ship's crew list"...), kept with the tree.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) fact_types: Vec<String>,
     #[serde(default)]
     pub(crate) people: BTreeMap<u32, Person>,
     #[serde(default)]
@@ -910,7 +984,7 @@ pub(crate) struct Group {
 
 impl Default for Db {
     fn default() -> Self {
-        Db { title: String::new(), people: BTreeMap::new(), fams: Fams::default(), next: 0, media_folders: false, sample: false, sources: BTreeMap::new(), repos: BTreeMap::new(), notes: BTreeMap::new(), records: Vec::new(), bookmarks: Vec::new(), journal: Vec::new(), history: Vec::new(), place_coords: BTreeMap::new(), dna: Vec::new(), ver: 4, home: None, groups: Vec::new(), research: Vec::new(), notepad: Vec::new(), theories: Vec::new(), letters: Vec::new() }
+        Db { title: String::new(), fact_types: Vec::new(), people: BTreeMap::new(), fams: Fams::default(), next: 0, media_folders: false, sample: false, sources: BTreeMap::new(), repos: BTreeMap::new(), notes: BTreeMap::new(), records: Vec::new(), bookmarks: Vec::new(), journal: Vec::new(), history: Vec::new(), place_coords: BTreeMap::new(), dna: Vec::new(), ver: 4, home: None, groups: Vec::new(), research: Vec::new(), notepad: Vec::new(), theories: Vec::new(), letters: Vec::new() }
     }
 }
 

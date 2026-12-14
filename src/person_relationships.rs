@@ -6,6 +6,7 @@ impl App {
     /// The Relationships section while editing: parents, each partnership and its children,
     /// brothers and sisters, and other relationships (godparent, witness...).
     pub(crate) fn edit_relationships(&mut self, ui: &mut egui::Ui, act: &mut Option<Action>, id: u32) {
+        let fam_custom = self.db.custom_kinds(true);
         let (fa, mo) = self.db.parents(id);
         let fl = fa.map(|i| (i, self.db.label(i)));
         let ml = mo.map(|i| (i, self.db.label(i)));
@@ -207,11 +208,9 @@ impl App {
                             let mut remove: Option<usize> = None;
                             for (i, e) in f.events.iter_mut().enumerate() {
                                 ui.horizontal(|ui| {
-                                    egui::ComboBox::from_id_salt(("fev", *fid, i)).selected_text(if e.kind.is_empty() { crate::i18n::tr("Other") } else { e.kind.as_str() }).width(140.0).show_ui(ui, |ui| {
-                                        for k in FAM_KINDS.iter() {
-                                            ui.selectable_value(&mut e.kind, k.to_string(), crate::i18n::trv(*k));
-                                        }
-                                    });
+                                    if let Some(c) = kind_picker(ui, ("fev", *fid, i), &mut e.kind, FAM_KINDS, &fam_custom) {
+                                        ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("kind_change"), match c { KindChange::New(n) => (true, n), KindChange::Forget(n) => (false, n) }));
+                                    }
                                     ditto(ui, &mut e.date, |t| t.hint_text("date").desired_width(100.0), &mut self.x.ditto_date);
                                     ditto(ui, &mut e.place, |t| t.hint_text("place").desired_width(130.0), &mut self.x.ditto_place);
                                     ui.add(egui::TextEdit::singleline(&mut e.note).hint_text("note").desired_width(130.0));

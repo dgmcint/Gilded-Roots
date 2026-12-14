@@ -1412,6 +1412,38 @@ impl Db {
         m
     }
 
+    /// The user's own fact types, with whether each is used: those made up in the app, and any
+    /// used in the tree that are not built in (brought in from another program, say). `family`
+    /// picks family facts (marriage banns and the like) rather than a person's.
+    pub(crate) fn custom_kinds(&self, family: bool) -> Vec<(String, bool)> {
+        let builtins: &[&str] = if family { FAM_KINDS } else { EVENT_KINDS };
+        let mut used: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+        if family {
+            for f in self.fams.values() {
+                for e in &f.events {
+                    used.insert(e.kind.clone());
+                }
+            }
+        } else {
+            for p in self.people.values() {
+                for e in &p.events {
+                    used.insert(e.kind.clone());
+                }
+            }
+        }
+        let mut all: Vec<(String, bool)> = Vec::new();
+        for k in used.iter().filter(|k| !k.trim().is_empty() && !builtins.contains(&k.as_str())) {
+            all.push((k.clone(), true));
+        }
+        for k in &self.fact_types {
+            if !builtins.contains(&k.as_str()) && !all.iter().any(|(a, _)| a == k) {
+                all.push((k.clone(), false));
+            }
+        }
+        all.sort_by_key(|(k, _)| k.to_lowercase());
+        all
+    }
+
     /// Change one spelling of a place to another everywhere. Returns how many were changed.
     pub(crate) fn rename_place(&mut self, from: &str, to: &str) -> usize {
         let (from, to) = (from.trim(), to.trim());

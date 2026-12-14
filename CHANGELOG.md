@@ -4,6 +4,9 @@ Major work so far, in the order it was done.
 
 ## Next version (not released yet)
 
+- **Your own fact types:** "New fact type..." at the bottom of the fact type list makes up a type of your own
+  (Apprenticeship, Ship's crew list...). It is kept with the tree and listed under "Your own", with types brought in
+  from other programs; GEDCOM files carry them as custom events.
 - **Places tidy-up** (Lists > Places): suggestions to fix spacing and commas, spell out US state codes, write the
   United States one way, and fill out shorter names from the one fuller name in the tree, each with Change or Skip,
   or Change all. **Use "..." for all** merges a group of spellings in one click.

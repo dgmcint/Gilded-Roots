@@ -10,6 +10,17 @@ impl eframe::App for App {
             crate::i18n::add_asian_fonts(ctx);
         }
         self.frame(ctx);
+        // a fact type made up (or forgotten) in a fact picker this frame
+        if let Some((new, name)) = ctx.data_mut(|d| d.remove_temp::<(bool, String)>(egui::Id::new("kind_change"))) {
+            if new {
+                if !self.db.fact_types.contains(&name) {
+                    self.db.fact_types.push(name);
+                }
+            } else {
+                self.db.fact_types.retain(|k| *k != name);
+            }
+            self.dirty = true;
+        }
     }
 
     /// Clear to nothing when the window is see-through, so the desktop shows behind.

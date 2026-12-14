@@ -2077,4 +2077,56 @@ mod home_glance {
         assert_eq!(to("Portland, Oregon, USA").as_deref(), Some("Portland, Multnomah, Oregon, USA"));
         assert_eq!(to("Portland, Multnomah, Oregon, USA"), None);
     }
+
+    /// Making up a fact type: "New fact type...", type its name, Enter; the fact takes it, and the
+    /// picker says it is new. A name that matches a built-in type uses that one instead.
+    #[test]
+    fn a_new_fact_type_is_made_from_the_picker() {
+        use crate::model::{kind_picker, KindChange, EVENT_KINDS};
+        use eframe::egui;
+        let ctx = egui::Context::default();
+        let run = |events: Vec<egui::Event>, kind: &mut String, start: bool| -> Option<KindChange> {
+            let mut out = None;
+            let input = egui::RawInput { events, screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0))), ..Default::default() };
+            let _ = ctx.run(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    if start {
+                        let id = egui::Id::new(("new_fact_type", ui.id(), ("ev", 0)));
+                        ui.ctx().data_mut(|d| d.insert_temp(id, String::new()));
+                    }
+                    out = kind_picker(ui, ("ev", 0), kind, EVENT_KINDS, &[]);
+                });
+            });
+            out
+        };
+        let enter = || egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() };
+        let mut kind = String::from("Residence");
+        run(vec![], &mut kind, true);
+        run(vec![], &mut kind, false);
+        run(vec![egui::Event::Text("Apprenticeship".into())], &mut kind, false);
+        let out = run(vec![enter()], &mut kind, false);
+        assert_eq!(kind, "Apprenticeship");
+        assert!(matches!(out, Some(KindChange::New(ref n)) if n == "Apprenticeship"));
+        // typing a built-in name (in any case) picks the built-in one, nothing new
+        let mut kind = String::new();
+        run(vec![], &mut kind, true);
+        run(vec![], &mut kind, false);
+        run(vec![egui::Event::Text("occupation".into())], &mut kind, false);
+        let out = run(vec![enter()], &mut kind, false);
+        assert_eq!(kind, "Occupation");
+        assert!(out.is_none());
+    }
+
+    /// The user's own fact types: made up ones, and ones used in the tree that are not built in.
+    #[test]
+    fn custom_fact_types_are_listed() {
+        let mut db = crate::sample::sample_family();
+        db.fact_types.push("Apprenticeship".into());
+        let some = *db.people.keys().next().unwrap();
+        db.people.get_mut(&some).unwrap().events.push(crate::model::Event { kind: "Ship's crew list".into(), ..Default::default() });
+        let c = db.custom_kinds(false);
+        assert!(c.contains(&("Apprenticeship".to_string(), false)));
+        assert!(c.contains(&("Ship's crew list".to_string(), true)));
+        assert!(!c.iter().any(|(k, _)| k == "Residence"));
+    }
 }
