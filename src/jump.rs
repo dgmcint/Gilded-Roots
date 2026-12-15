@@ -140,6 +140,7 @@ impl App {
             ("Export GEDCOM", Jump::Window("gedcom")),
             ("Advanced search", Jump::Window("adv")),
             ("Settings", Jump::Act(Action::OpenSettings(0))),
+            ("Wallpaper", Jump::Act(Action::OpenSettings(0))),
             ("Tree title", Jump::Window("title")),
             ("Back up now", Jump::Window("backup_now")),
             ("Report: family group sheet", Jump::Act(Action::PrintFamily)),
