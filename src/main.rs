@@ -10,6 +10,7 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
 mod archive;
+mod bookwindow;
 mod census;
 mod forms;
 mod charts;
@@ -124,6 +125,8 @@ fn window_icon() -> Option<egui::IconData> {
 }
 
 fn main() -> eframe::Result<()> {
+    // the photo book's window is a second copy of the program (see bookwindow.rs)
+    bookwindow::run_if_asked();
     // if anything goes badly wrong, say so (and keep a note of it) instead of vanishing
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {

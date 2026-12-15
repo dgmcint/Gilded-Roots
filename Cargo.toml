@@ -31,6 +31,20 @@ muda = { version = "0.17", default-features = false }
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSResponder", "NSWindow"] }
 
+# The photo book's own window (bookwindow.rs): the web view built into macOS and Windows. Linux
+# opens the book in the browser, so the program needs nothing extra installed there.
+[target.'cfg(any(target_os = "macos", windows))'.dependencies]
+wry = { version = "0.58", default-features = false, features = ["os-webview"] }
+tao = { version = "0.38", default-features = false, features = ["rwh_06"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+wry = { version = "0.58", optional = true }
+tao = { version = "0.38", optional = true }
+
+[features]
+# only for trying the photo book's window on Linux (needs libwebkit2gtk-4.1-dev)
+linux-book-window = ["dep:wry", "dep:tao"]
+
 [target.'cfg(windows)'.build-dependencies]
 winres = "0.1"
 

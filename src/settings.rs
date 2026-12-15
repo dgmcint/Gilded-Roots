@@ -163,6 +163,9 @@ pub(crate) struct Settings {
     /// LDS ordinances shown under Facts on the Person page (they show anyway when recorded).
     #[serde(default)]
     pub(crate) show_lds: bool,
+    /// Photo books open in the browser rather than in a window of their own.
+    #[serde(default)]
+    pub(crate) book_browser: bool,
     /// What the Trees tab shows: 0 the pedigree, 1 the fan chart, 2 the hourglass.
     #[serde(default)]
     pub(crate) ped_mode: u8,
@@ -351,7 +354,7 @@ pub(crate) fn default_bg() -> [u8; 3] {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { dark: true, accent: DEFAULT_ACCENT, bg: default_bg(), gens: default_gens(), hide_living: true, mic: String::new(), zoom: 1.0, home: None, dock: default_dock(), dock_w: default_dock_w(), ui_scale: 1.0, name_style: 0, date_style: 0, paper_a4: false, box_photos: true, box_places: false, box_ids: false, photo_size: 1, show_history: true, current_tree: String::new(), recent_trees: Vec::new(), tree_info: Default::default(), backup_every: 0, backup_keep: 14, backup_extra: String::new(), win: None, win_max: false, layouts: Vec::new(), reports: Vec::new(), map_style: 0, light_bg: default_light_bg(), ink: None, mem_kind: 0, mem_by_person: false, pmem_kind: 0, import: ImportChoices::default(), tb_main: true, tb_tab: true, tb_words: true, tb_large: false, tb_hidden: Vec::new(), language: String::new(), tour_done: Vec::new(), system_font: true, auto_log: true, ped_style: 1, ped_colours: 0, ped_band: false, high_contrast: false, cb_colours: false, focus_ring: true, glass: String::new(), start_home: true, home_cards: default_home_cards(), accent_gold: true, auto_dark: false, glass_splash: false, see_through: false, glass_frost: default_frost(), float_tb: true, ped_family: true, ped_siblings: true, ped_marks: true, first_line_mother: false, mem_group: true, mem_tile: 1, facts_family: true, tree_dbl: 0, fam_dbl: 0, bg_family: false, bg_home: false, bg_family_pic: String::new(), bg_home_pic: String::new(), person_tab: default_person_tab(), show_lds: false, ped_mode: 0, tl_mode: 0, gfx_wgpu: false, tree_bg: String::new(), tree_bg_strength: 0.2 }
+        Settings { dark: true, accent: DEFAULT_ACCENT, bg: default_bg(), gens: default_gens(), hide_living: true, mic: String::new(), zoom: 1.0, home: None, dock: default_dock(), dock_w: default_dock_w(), ui_scale: 1.0, name_style: 0, date_style: 0, paper_a4: false, box_photos: true, box_places: false, box_ids: false, photo_size: 1, show_history: true, current_tree: String::new(), recent_trees: Vec::new(), tree_info: Default::default(), backup_every: 0, backup_keep: 14, backup_extra: String::new(), win: None, win_max: false, layouts: Vec::new(), reports: Vec::new(), map_style: 0, light_bg: default_light_bg(), ink: None, mem_kind: 0, mem_by_person: false, pmem_kind: 0, import: ImportChoices::default(), tb_main: true, tb_tab: true, tb_words: true, tb_large: false, tb_hidden: Vec::new(), language: String::new(), tour_done: Vec::new(), system_font: true, auto_log: true, ped_style: 1, ped_colours: 0, ped_band: false, high_contrast: false, cb_colours: false, focus_ring: true, glass: String::new(), start_home: true, home_cards: default_home_cards(), accent_gold: true, auto_dark: false, glass_splash: false, see_through: false, glass_frost: default_frost(), float_tb: true, ped_family: true, ped_siblings: true, ped_marks: true, first_line_mother: false, mem_group: true, mem_tile: 1, facts_family: true, tree_dbl: 0, fam_dbl: 0, bg_family: false, bg_home: false, bg_family_pic: String::new(), bg_home_pic: String::new(), person_tab: default_person_tab(), show_lds: false, book_browser: false, ped_mode: 0, tl_mode: 0, gfx_wgpu: false, tree_bg: String::new(), tree_bg_strength: 0.2 }
     }
 }
 

@@ -5,7 +5,7 @@ Major work so far, in the order it was done.
 ## 1.3.0 (in progress)
 
 - **Photo book** (Reports > Photo book): a coffee table book of one family, filled in from the tree and designed in
-  your browser. Choose from 38 styles, from the monks of Iona to the 1950s and folk painting from where your family
+  a window of its own. Choose from 38 styles, from the monks of Iona to the 1950s and folk painting from where your family
   came from; add and remove pages from a library; click any words or photo to change them; add stickers; and leave
   pages to write in by hand. Memorial and baby books too. Three sizes, with covers (front, spine and back) set up for
   Lulu, Blurb, Mixam, IngramSpark, Amazon and your own printer. **How to make a book** explains the steps. Each book is saved beside its tree, in the **books**

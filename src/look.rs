@@ -764,6 +764,12 @@ impl App {
                     changed |= ui.checkbox(&mut self.settings.box_places, tr("Show birthplace")).changed();
                     changed |= ui.checkbox(&mut self.settings.box_ids, tr("Show person ID")).changed();
                 });
+                if cfg!(any(target_os = "macos", windows)) {
+                    section(ui, tr("Photo books"), &mut |ui| {
+                        changed |= ui.checkbox(&mut self.settings.book_browser, tr("Open photo books in my web browser")).changed();
+                        ui.label(RichText::new(tr("When this is off they open in a window of their own.")).small().weak());
+                    });
+                }
                 section(ui, tr("Profile photo size"), &mut |ui| {
                     ui.horizontal_wrapped(|ui| {
                         for (v, l) in [(0u8, "Small"), (1, "Normal"), (2, "Large"), (3, "Extra large")] {

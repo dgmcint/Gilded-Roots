@@ -237,7 +237,13 @@ fn in_script(v: &serde_json::Value) -> String {
 
 /// The page with the choices saved so far.
 fn with_saved(page: &[u8], dir: &Path) -> Vec<u8> {
-    let saved: serde_json::Value = std::fs::read(dir.join("book.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(serde_json::Value::Null);
+    let read = |f: &str| std::fs::read(dir.join(f)).ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok());
+    let mut saved = read("book.json").unwrap_or(serde_json::Value::Null);
+    // the printer's sizes have a file of their own: they are chosen in the browser while the book
+    // may be open in its window, and neither may undo the other
+    if let (Some(s), Some(p)) = (saved.get_mut("S").and_then(|s| s.as_object_mut()), read("printer.json")) {
+        s.insert("prn".into(), p);
+    }
     String::from_utf8_lossy(page).replacen(SAVED, &format!("\"saved\":{}", in_script(&saved)), 1).into_bytes()
 }
 
@@ -259,6 +265,10 @@ impl App {
         let (page, photos) = book_page(&db, root);
         match lend(Shelf { key: random_key(), page, photos, dir }) {
             Ok(url) => {
+                if !self.settings.book_browser && crate::bookwindow::open(&url) {
+                    self.status = crate::i18n::tr("Opened the photo book in its own window. Keep Gilded Roots open while you work on it: your choices are saved with this tree.").to_string();
+                    return;
+                }
                 open_url(&url);
                 self.status = crate::i18n::tr("Opened the photo book in your browser. Keep Gilded Roots open while you work on it: your choices are saved with this tree.").to_string();
             }
@@ -268,7 +278,7 @@ impl App {
 }
 
 /// Open a web address with the computer's own browser.
-fn open_url(url: &str) {
+pub(crate) fn open_url(url: &str) {
     #[cfg(windows)]
     let _ = std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).spawn();
     #[cfg(not(windows))]
@@ -428,6 +438,13 @@ fn answer(mut c: TcpStream, port: u16, shelves: &Mutex<Vec<Arc<Shelf>>>) -> std:
             let done = match rest {
                 "save" => save_book(&shelf.dir, &body).map(|_| "ok".to_string()),
                 "add" => add_picture(&shelf.dir, &body),
+                "printer" => save_printer(&shelf.dir, &body).map(|_| "ok".to_string()),
+                // Print in the book's own window: printing is done from the browser, which keeps
+                // the page sizes book printers need
+                "print" => {
+                    open_url(&format!("http://{}/{}/#print", me, shelf.key));
+                    Ok("ok".to_string())
+                }
                 _ => return reply(&mut c, "404 Not Found", "text/plain", b""),
             };
             match done {
@@ -442,6 +459,16 @@ fn answer(mut c: TcpStream, port: u16, shelves: &Mutex<Vec<Arc<Shelf>>>) -> std:
 /// A name this program gave to an added picture, and nothing else.
 fn added_name(n: &str) -> bool {
     n.strip_prefix("p-").and_then(|r| r.split_once('.')).map_or(false, |(a, b)| !a.is_empty() && a.len() <= 32 && a.bytes().all(|c| c.is_ascii_hexdigit()) && matches!(b, "jpg" | "png" | "gif" | "webp"))
+}
+
+/// Keep the printer chosen for a book, and the sizes typed in for it.
+fn save_printer(dir: &Path, json: &[u8]) -> Result<(), String> {
+    let v: serde_json::Value = serde_json::from_slice(json).map_err(|e| e.to_string())?;
+    if !v.is_object() || json.len() > 64 * 1024 {
+        return Err("not a printer".into());
+    }
+    std::fs::create_dir_all(dir).map_err(|e| io_msg(&e))?;
+    atomic_write(&dir.join("printer.json"), json).map_err(|e| io_msg(&e))
 }
 
 /// Keep the choices made in a book. The one before is kept too, as book-before.json.

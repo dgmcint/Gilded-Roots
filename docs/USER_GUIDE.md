@@ -642,19 +642,19 @@ Firefox fit the page by themselves.
   the totals at the top, a ready-made research list.
 
 ## Photo books
-**Reports → Photo book...** makes a coffee table book of the selected person's family. It opens in your browser, already
-filled in: a title page, photos, the family's story, a page for each person, pedigrees, family groups, facts, a timeline
+**Reports → Photo book...** makes a coffee table book of the selected person's family. It opens in a window of its own (on Linux, in
+your browser), already filled in: a title page, photos, the family's story, a page for each person, pedigrees, family groups, facts, a timeline
 and an index. Keep Gilded Roots open while you work on it. Your choices are saved as you go, beside your tree.
 
 - **Change anything.** Click any words to edit them, or any photo to choose another from your tree or your computer.
   This changes the book, not your tree.
-- **Style:** books from different times and places, inside and out. Styles that suit your family's birthplaces are
-  marked and listed first. **Type** changes the lettering. **Match the style** uses the
+- **Style:** books from different times and places, inside and out, in groups. Styles that suit your family's
+  birthplaces are listed first. **Middle Ages** and **Scrapbook** each have two looks. **Type** changes the lettering. **Match the style** uses the
   colors that belong with the style, and the color circles beside it change them.
 - **Page library:** add, remove and reorder pages for the whole book or one chapter. Some pages are left to write in by
   hand, and there are ready-made memorial and baby books.
 - **Stickers:** drag them where you like; the blue dot turns and resizes them.
-- **Print:** choose Lulu, Blurb, Mixam, IngramSpark, Amazon, another book printer or your own printer. The inside pages
+- **Print:** this opens the book in your browser, which keeps the page sizes book printers need. Choose Lulu, Blurb, Mixam, IngramSpark, Amazon, another book printer or your own printer. The inside pages
   and the cover (back, spine and front in one piece) are saved as separate PDFs, at the size that printer needs. When
   a printer gives you a cover template, type its numbers into the Print window. Order one copy first and check it.
 
@@ -662,6 +662,9 @@ and an index. Keep Gilded Roots open while you work on it. Your choices are save
 - **LDS ordinances** are left out unless you tick **Include LDS ordinances in this book**, under Book options. This is a
   choice for each book, separate from **Show LDS ordinances** in Settings, so you can see them in the program and keep
   them out of a book for the wider family. Family websites never include them.
+
+To use your browser for the whole book instead of a window, turn on **Open photo books in my web browser** in
+**Settings → Charts**.
 
 The book follows **Keep living people private**, and private note lines (starting with ~) are never in it. To start a
 book with someone else, select them and choose Photo book again. Each book is kept in the **books** folder beside your
