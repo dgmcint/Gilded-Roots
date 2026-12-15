@@ -2,7 +2,7 @@
 
 Major work so far, in the order it was done.
 
-## Next version (in progress)
+## 1.2.2 (15 December 2026)
 
 - **The map opens on the selected person** rather than everyone, with their places listed in order beside it, and
   follows along when someone else is selected.
