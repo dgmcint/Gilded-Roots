@@ -19,7 +19,8 @@ mit = open(os.path.join(os.path.dirname(__file__), 'mit.txt')).read().strip() if
 L = "=" * 78
 out = ["GILDED ROOTS - THIRD-PARTY SOFTWARE NOTICES\n",
        "Gilded Roots is built with the open-source libraries and data listed below, each used under its own licence.",
-       "All of them are permissive (MIT, Apache-2.0, BSD, Zlib, ISC, Unicode, Boost, OFL for fonts and similar).\n",
+       "Nearly all are permissive (MIT, Apache-2.0, BSD, Zlib, ISC, Unicode, Boost, OFL for fonts and similar).",
+       "A few are under the Mozilla Public License 2.0 (marked MPL-2.0). They are used unchanged, and their source code is at the address given for each.\n",
        L, "MAP DATA", L,
        "Country, state and province outlines: Natural Earth (naturalearthdata.com). Public domain.",
        "Town names and positions: GeoNames (www.geonames.org), via github.com/lutangar/cities.json.",

@@ -14,6 +14,13 @@ Major work so far, in the order it was done.
 - **LDS ordinances on or off.** **Show LDS ordinances** in Settings now hides them everywhere in the program, and in
   reports and forms, not only the tab. Photo books have their own choice for each book, off until you turn it on.
   Family websites never include them. Nothing is deleted, and exports keep them.
+- **The map opens on the selected person** rather than everyone, with their places listed in order beside it, and
+  follows along when someone else is selected.
+- **Crowded pins share one circle** with the number of events in it; click it to zoom in until they come apart.
+- **State abbreviations no longer land in other countries.** "Omaha, NE" was shown in Niger, "Boston, MA" in Morocco
+  and "Denver, CO" in Colombia, because those letters are also country codes.
+- **More old place names are found:** the American colonies ("Connecticut Colony, British Colonial America"), the
+  Republic of Texas, territories, older state abbreviations (Penn., Calif.), and places written without commas.
 
 ## 1.2.1 (14 December 2026)
 

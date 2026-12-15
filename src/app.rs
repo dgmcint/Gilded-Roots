@@ -351,6 +351,8 @@ pub(crate) struct Extra {
     /// While exploring the sample family: the real tree and selection, put back afterwards.
     pub(crate) practice: Option<(Db, Option<u32>, View)>,
     pub(crate) map_who: u8,
+    /// The person and choice the map was last fitted to, to follow the selected person.
+    pub(crate) map_for: (Option<u32>, u8),
     pub(crate) map_types: [bool; 5],
     pub(crate) map_year: i32,
     pub(crate) map_play: bool,
