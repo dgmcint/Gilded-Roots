@@ -411,7 +411,7 @@ Undo brings them back). They are kept in a menu because they are rarely needed a
 **Relationships** (parents, spouses and children, brothers and sisters) stay in the panel on the right; drag its edge
 to make it wider. In a narrow window Relationships becomes a tab too.
 
-**Ordinances** is a tab of its own, turned on in **Settings → Names and dates → Ordinances tab on the Person page**.
+**Ordinances** is a tab of its own, turned on in **Settings → Names and dates → Show LDS ordinances**.
 If it is off and someone has ordinances recorded, Facts says so, with a link that turns the tab on. It lists baptism, confirmation, initiatory, endowment, the sealing
 to each set of parents and the sealing to each spouse. Press **Edit**, then **Add** on a line to enter its date,
 temple and status. Choose the temple from the list (type part of the place or its code, such as "logan" or
@@ -649,13 +649,19 @@ and an index. Keep Gilded Roots open while you work on it. Your choices are save
 - **Change anything.** Click any words to edit them, or any photo to choose another from your tree or your computer.
   This changes the book, not your tree.
 - **Style:** books from different times and places, inside and out. Styles that suit your family's birthplaces are
-  marked and listed first. **Type** and the color circles change the lettering and colors.
+  marked and listed first. **Type** changes the lettering. **Match the style** uses the
+  colors that belong with the style, and the color circles beside it change them.
 - **Page library:** add, remove and reorder pages for the whole book or one chapter. Some pages are left to write in by
   hand, and there are ready-made memorial and baby books.
 - **Stickers:** drag them where you like; the blue dot turns and resizes them.
 - **Print:** choose Lulu, Blurb, Mixam, IngramSpark, Amazon, another book printer or your own printer. The inside pages
   and the cover (back, spine and front in one piece) are saved as separate PDFs, at the size that printer needs. When
   a printer gives you a cover template, type its numbers into the Print window. Order one copy first and check it.
+
+- **How to make a book** (the gold button) explains the steps in order.
+- **LDS ordinances** are left out unless you tick **Include LDS ordinances in this book**, under Book options. This is a
+  choice for each book, separate from **Show LDS ordinances** in Settings, so you can see them in the program and keep
+  them out of a book for the wider family. Family websites never include them.
 
 The book follows **Keep living people private**, and private note lines (starting with ~) are never in it. To start a
 book with someone else, select them and choose Photo book again. Each book is kept in the **books** folder beside your

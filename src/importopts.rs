@@ -167,8 +167,16 @@ pub(crate) fn probably_living(p: &Person) -> bool {
     }
 }
 
-fn is_lds(e: &Event) -> bool {
+pub(crate) fn is_lds(e: &Event) -> bool {
     e.kind.starts_with("LDS ") || LDS_TAGS.contains(&e.kind.as_str()) || LDS_TAGS.contains(&e.tag.as_str())
+}
+
+/// The tree with no LDS ordinances in it: what is printed and shown when they are turned off in
+/// Settings. The tree itself always keeps them.
+pub(crate) fn without_lds(mut db: Db) -> Db {
+    db.people.values_mut().for_each(|p| p.events.retain(|e| !is_lds(e)));
+    db.fams.values_mut().for_each(|f| f.events.retain(|e| !is_lds(e)));
+    db
 }
 
 /// What is in a file, for the window.

@@ -121,6 +121,15 @@ impl Db {
 }
 
 impl App {
+    /// Life events without the LDS ordinances when those are turned off in Settings.
+    fn shown_events(&self, mut evs: Vec<LifeEvent>) -> Vec<LifeEvent> {
+        if !self.settings.show_lds {
+            let hide: Vec<String> = EVENT_KINDS.iter().filter(|k| k.starts_with("LDS ")).map(|k| crate::i18n::tr_dyn(k).to_string()).collect();
+            evs.retain(|e| !hide.contains(&e.title));
+        }
+        evs
+    }
+
     /// The Facts tab's list of a person's life, like Ancestry's: the year and their age on the
     /// left; what happened, the date and place, and any note in the middle; sources on the right.
     /// Family events are quieter, with the other person's name to click.
@@ -133,7 +142,7 @@ impl App {
                 }
             });
         });
-        let evs = self.db.life_events(id, self.settings.facts_family);
+        let evs = self.shown_events(self.db.life_events(id, self.settings.facts_family));
         if evs.is_empty() {
             ui.separator();
             ui.label(RichText::new(crate::i18n::tr("No dates or places yet. Press Edit to add them.")).italics().weak());
@@ -209,7 +218,7 @@ impl App {
             }
         });
         ui.separator();
-        let evs = self.db.life_events(id, true);
+        let evs = self.shown_events(self.db.life_events(id, true));
         if evs.is_empty() {
             ui.label(RichText::new(crate::i18n::tr("Add dates to see a timeline.")).italics().weak());
             return;

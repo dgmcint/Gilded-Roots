@@ -725,8 +725,8 @@ impl App {
                     ui.label(RichText::new(tr("Only changes how dates look. What you typed is kept.")).small().weak());
                 });
                 section(ui, tr("Latter-day Saint ordinances"), &mut |ui| {
-                    changed |= ui.checkbox(&mut self.settings.show_lds, tr("Ordinances tab on the Person page")).changed();
-                    ui.label(RichText::new(tr("Baptism, confirmation, initiatory, endowment and sealings, on a tab of their own.")).small().weak());
+                    changed |= ui.checkbox(&mut self.settings.show_lds, tr("Show LDS ordinances")).changed();
+                    ui.label(RichText::new(tr("Baptism, confirmation, initiatory, endowment and sealings. Off hides them in the program and leaves them out of reports and forms. Nothing is deleted. Photo books have a separate choice, under Book options in the book.")).small().weak());
                 });
             }
             5 => {

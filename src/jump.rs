@@ -172,7 +172,7 @@ impl App {
         }
         // the lists and the trees, as many as there are
         let mut more: Vec<(String, String, Jump)> = Vec::new();
-        for (i, (l, _)) in crate::lists::LISTS.iter().enumerate() {
+        for (i, (l, _)) in crate::lists::LISTS.iter().enumerate().filter(|(_, x)| self.settings.show_lds || !x.0.contains("LDS")) {
             let w = ["list0", "list1", "list2", "list3", "list4", "list5", "list6", "list7", "list8", "list9"].get(i).copied().unwrap_or("list0");
             more.push((format!("{}: {}", crate::i18n::tr("List"), crate::i18n::trv(l)), format!("list: {}", l), Jump::Window(w)));
         }

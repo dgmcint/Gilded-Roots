@@ -156,6 +156,7 @@ impl App {
 
     fn design_rows(&self, d: &Design) -> (Db, Vec<u32>) {
         let db = if d.hide_living { self.db.sanitized() } else { self.db.clone() };
+        let db = if self.settings.show_lds { db } else { crate::importopts::without_lds(db) };
         let ids = self.design_people(d, &db);
         (db, ids)
     }

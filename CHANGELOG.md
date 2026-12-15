@@ -2,15 +2,18 @@
 
 Major work so far, in the order it was done.
 
-## Next version (in progress)
+## 1.3.0 (in progress)
 
 - **Photo book** (Reports > Photo book): a coffee table book of one family, filled in from the tree and designed in
   your browser. Choose from 38 styles, from the monks of Iona to the 1950s and folk painting from where your family
   came from; add and remove pages from a library; click any words or photo to change them; add stickers; and leave
   pages to write in by hand. Memorial and baby books too. Three sizes, with covers (front, spine and back) set up for
-  Lulu, Blurb, Mixam, IngramSpark, Amazon and your own printer. Each book is saved beside its tree, in the **books**
+  Lulu, Blurb, Mixam, IngramSpark, Amazon and your own printer. **How to make a book** explains the steps. Each book is saved beside its tree, in the **books**
   folder, and goes with backups and Family Tree Archives. Nothing is sent over the internet, and the book follows
   the privacy settings for living people and private notes.
+- **LDS ordinances on or off.** **Show LDS ordinances** in Settings now hides them everywhere in the program, and in
+  reports and forms, not only the tab. Photo books have their own choice for each book, off until you turn it on.
+  Family websites never include them. Nothing is deleted, and exports keep them.
 
 ## 1.2.1 (14 December 2026)
 

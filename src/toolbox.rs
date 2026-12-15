@@ -141,18 +141,20 @@ impl App {
                 self.open_print(forms::blank_pedigree(5));
                 ui.close_menu();
             }
-            ui.separator();
-            if ui.button(crate::i18n::tr("Family group sheet with LDS ordinances")).clicked() {
-                self.open_print(forms::blank_family_group_lds());
-                ui.close_menu();
-            }
-            if ui.button(crate::i18n::tr("Pedigree chart with LDS ordinances, 4 generations")).clicked() {
-                self.open_print(forms::blank_pedigree_lds(4));
-                ui.close_menu();
-            }
-            if ui.button(crate::i18n::tr("Pedigree chart with LDS ordinances, 5 generations")).clicked() {
-                self.open_print(forms::blank_pedigree_lds(5));
-                ui.close_menu();
+            if self.settings.show_lds {
+                ui.separator();
+                if ui.button(crate::i18n::tr("Family group sheet with LDS ordinances")).clicked() {
+                    self.open_print(forms::blank_family_group_lds());
+                    ui.close_menu();
+                }
+                if ui.button(crate::i18n::tr("Pedigree chart with LDS ordinances, 4 generations")).clicked() {
+                    self.open_print(forms::blank_pedigree_lds(4));
+                    ui.close_menu();
+                }
+                if ui.button(crate::i18n::tr("Pedigree chart with LDS ordinances, 5 generations")).clicked() {
+                    self.open_print(forms::blank_pedigree_lds(5));
+                    ui.close_menu();
+                }
             }
             ui.separator();
             if ui.button(crate::i18n::tr("Census forms...")).on_hover_text(crate::i18n::tr("United States 1790-1950, Canada 1851-1931, United Kingdom 1841-1921")).clicked() {
@@ -161,7 +163,7 @@ impl App {
             }
         });
         ui.menu_button(crate::i18n::tr("Lists"), |ui| {
-            for (i, (l, tip)) in lists::LISTS.iter().enumerate() {
+            for (i, (l, tip)) in lists::LISTS.iter().enumerate().filter(|(_, x)| self.settings.show_lds || !x.0.contains("LDS")).collect::<Vec<_>>() {
                 if ui.button(crate::i18n::trv(*l)).on_hover_text(crate::i18n::trv(*tip)).clicked() {
                     let html = self.list_html(i);
                     self.open_print(html);

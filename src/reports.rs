@@ -572,11 +572,14 @@ impl App {
     }
 
     pub(crate) fn print_db(&self) -> Db {
-        if self.settings.hide_living {
-            self.db.sanitized()
-        } else {
-            notes::without_private_notes(self.db.clone())
-        }
+        let db = self.book_db();
+        if self.settings.show_lds { db } else { crate::importopts::without_lds(db) }
+    }
+
+    /// The same, with any LDS ordinances kept. Only the photo book uses this: it has a choice of
+    /// its own, off until it is turned on for that book, whatever the program itself shows.
+    pub(crate) fn book_db(&self) -> Db {
+        if self.settings.hide_living { self.db.sanitized() } else { notes::without_private_notes(self.db.clone()) }
     }
 
     /// One spouse's block on a family group sheet: name, the four life events with date and

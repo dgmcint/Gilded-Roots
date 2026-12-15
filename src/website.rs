@@ -374,7 +374,8 @@ pub(crate) fn write_website(db: &Db, parent: &Path, opts: &WebOpts) -> Result<We
     if opts.title.trim().is_empty() {
         opts.title = tr("Our Family History");
     }
-    let clean = db.sanitized();
+    // a website is for everyone to see, so LDS ordinances never go on it
+    let clean = crate::importopts::without_lds(db.sanitized());
     // the folder is named after the title, keeping spaces but nothing a file system could object to
     let mut name: String = opts.title.trim().chars().map(|c| if c.is_alphanumeric() || " -_'&,.()".contains(c) { c } else { '-' }).collect();
     name = name.trim_matches(|c: char| c == '.' || c == ' ' || c == '-').chars().take(80).collect();

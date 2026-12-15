@@ -103,6 +103,11 @@ fn picture_size(p: &Path) -> Option<(u32, u32)> {
 }
 
 /// The family as the page wants it, and the photo files it refers to by number.
+/// An LDS ordinance's temple, for the book (None for any other event).
+fn ordinance(e: &Event) -> Option<String> {
+    (crate::importopts::is_lds(e) && !e.temp.trim().is_empty()).then(|| crate::temples::temple_name(e.temp.trim()).map_or(e.temp.trim().to_string(), |t| format!("{} Temple", t)))
+}
+
 pub(crate) fn book_data(db: &Db, root: u32) -> (serde_json::Value, Vec<(PathBuf, Option<[f32; 4]>)>) {
     use serde_json::{json, Map, Value};
     let ids = book_people(db, root);
@@ -142,7 +147,7 @@ pub(crate) fn book_data(db: &Db, root: u32) -> (serde_json::Value, Vec<(PathBuf,
                 notes.push_str(n.text.trim());
             }
         }
-        let events: Vec<Value> = p.events.iter().map(|e| json!({"kind": if e.typ.is_empty() { &e.kind } else { &e.typ }, "date": e.date, "place": e.place, "val": e.val})).collect();
+        let events: Vec<Value> = p.events.iter().map(|e| json!({"kind": if e.typ.is_empty() { &e.kind } else { &e.typ }, "date": e.date, "place": e.place, "val": ordinance(e).unwrap_or_else(|| e.val.clone())})).collect();
         let pics = media(&p.media);
         let mut one = json!({
             "name": if p.name.trim().is_empty() { display_name(p) } else { p.name.clone() }, "given": p.given, "surname": p.surname, "sex": p.sex, "nick": p.nick,
@@ -163,6 +168,17 @@ pub(crate) fn book_data(db: &Db, root: u32) -> (serde_json::Value, Vec<(PathBuf,
             one["portraitId"] = m["id"].clone();
         }
         people.insert(id.to_string(), one);
+    }
+    // a couple's sealing belongs to the family; in the book it is told with each of them
+    for f in db.fams.values() {
+        for e in f.events.iter().filter(|e| crate::importopts::is_lds(e)) {
+            let one = json!({"kind": e.kind, "date": e.date, "place": e.place, "val": ordinance(e).unwrap_or_default()});
+            for i in [f.h, f.w].into_iter().flatten().filter(|i| ids.contains(i) && !db.people[i].living) {
+                if let Some(v) = people.get_mut(&i.to_string()).and_then(|p| p["events"].as_array_mut()) {
+                    v.push(one.clone());
+                }
+            }
+        }
     }
     let mut fams = Map::new();
     for (fid, f) in db.fams.iter() {
@@ -238,7 +254,7 @@ fn book_page(db: &Db, root: u32) -> (Vec<u8>, Vec<(PathBuf, Option<[f32; 4]>)>) 
 impl App {
     /// Open the photo book of the selected person's family in the browser.
     pub(crate) fn open_photo_book(&mut self, root: u32) {
-        let db = self.print_db();
+        let db = self.book_db();
         let dir = books_dir().join(format!("person-{}", root));
         let (page, photos) = book_page(&db, root);
         match lend(Shelf { key: random_key(), page, photos, dir }) {
@@ -552,7 +568,7 @@ mod tests {
         db.fams.insert(1, Family { h: Some(1), w: Some(2), kids: vec![3], md: "1895".into(), ..Default::default() });
         let mut app = App::for_test(db);
         app.settings.hide_living = true;
-        let (page, photos) = book_page(&app.print_db(), 1);
+        let (page, photos) = book_page(&app.book_db(), 1);
         let page = String::from_utf8(page).unwrap();
         let at = page.find("window.GR=").expect("the family is in the page");
         let gr = &page[at + 10..page[at..].find(";</script>").unwrap() + at];
@@ -573,7 +589,31 @@ mod tests {
         assert_eq!((cut.width(), cut.height()), (30, 40));
         // with the setting off, the living are there (the page itself still hides their details at first)
         app.settings.hide_living = false;
-        assert!(book_data(&app.print_db(), 1).0.to_string().contains("Secret Grandchild"));
+        assert!(book_data(&app.book_db(), 1).0.to_string().contains("Secret Grandchild"));
+    }
+
+    #[test]
+    fn ordinances_are_the_books_own_choice() {
+        let mut db = Db::default();
+        let ord = |k: &str| Event { kind: k.into(), date: "3 MAY 1890".into(), temp: "LOGAN".into(), ..Default::default() };
+        db.people.insert(1, Person { name: "John Smith".into(), dd: "1940".into(), events: vec![ord("LDS baptism"), Event { kind: "Occupation".into(), val: "Farmer".into(), ..Default::default() }], ..Default::default() });
+        db.people.insert(2, Person { name: "Mary Jones".into(), dd: "1950".into(), ..Default::default() });
+        db.fams.insert(1, Family { h: Some(1), w: Some(2), events: vec![ord("LDS spouse sealing")], ..Default::default() });
+        let mut app = App::for_test(db);
+        for show in [false, true] {
+            app.settings.show_lds = show;
+            // the book gets them under their own names, so its own switch can leave them out
+            let v = book_data(&app.book_db(), 1).0;
+            assert_eq!(v["people"]["1"]["events"].as_array().unwrap().len(), 3);
+            assert!(v["people"]["1"]["events"][0]["val"].as_str().unwrap().starts_with("Logan"));
+            assert_eq!(v["people"]["2"]["events"][0]["kind"], "LDS spouse sealing");
+            // reports follow the program's setting
+            let p = app.print_db();
+            assert_eq!(p.people[&1].events.len(), if show { 2 } else { 1 });
+            assert_eq!(p.fams[&1].events.len(), usize::from(show));
+        }
+        // the tree itself is never changed
+        assert_eq!(app.db.people[&1].events.len(), 2);
     }
 
     #[test]
@@ -662,7 +702,7 @@ mod tests {
         app.settings.hide_living = true;
         for round in 0..2 {
             let dir = books_dir().join(format!("person-{}", first));
-            let (page, photos) = book_page(&app.print_db(), first);
+            let (page, photos) = book_page(&app.book_db(), first);
             println!("BOOK {} {}", round, lend(Shelf { key: random_key(), page, photos, dir }).unwrap());
             std::thread::sleep(std::time::Duration::from_secs(secs));
         }
