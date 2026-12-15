@@ -2602,5 +2602,11 @@
  "Transparent window: your desktop shows behind the glass": "Fenêtre transparente : votre bureau apparaît derrière le verre",
  "User guide        F1 (Mac: Cmd+?)": "Guide de l'utilisateur        F1 (Mac : Cmd+?)",
  "shown on chart": "affiché sur le graphique",
- "{} is now the home person. Use the Home button, View > Go to home person, or the Home key to return.": "{} est maintenant la personne de référence. Utilisez le bouton Accueil, Affichage > Aller à la personne de référence ou la touche Début pour y revenir."
+ "{} is now the home person. Use the Home button, View > Go to home person, or the Home key to return.": "{} est maintenant la personne de référence. Utilisez le bouton Accueil, Affichage > Aller à la personne de référence ou la touche Début pour y revenir.",
+ "No places are recorded for {} yet.": "Aucun lieu n’est encore enregistré pour {}.",
+ "None of the places recorded for {} could be found on the map.": "Aucun des lieux enregistrés pour {} n’a été trouvé sur la carte.",
+ "Show ancestors": "Afficher les ancêtres",
+ "Show descendants": "Afficher les descendants",
+ "Show everyone": "Afficher tout le monde",
+ "{} events in {} places. Click to zoom in.": "{} événements dans {} lieux. Cliquez pour agrandir."
 }

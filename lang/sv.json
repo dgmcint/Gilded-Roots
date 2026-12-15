@@ -2602,5 +2602,11 @@
  "Transparent window: your desktop shows behind the glass": "Genomskinligt fönster: skrivbordet syns bakom glaset",
  "User guide        F1 (Mac: Cmd+?)": "Användarhandbok        F1 (Mac: Cmd+?)",
  "shown on chart": "visad i diagrammet",
- "{} is now the home person. Use the Home button, View > Go to home person, or the Home key to return.": "{} är nu huvudperson. Använd Hem-knappen, Visa > Gå till huvudpersonen eller Home-tangenten för att komma tillbaka."
+ "{} is now the home person. Use the Home button, View > Go to home person, or the Home key to return.": "{} är nu huvudperson. Använd Hem-knappen, Visa > Gå till huvudpersonen eller Home-tangenten för att komma tillbaka.",
+ "No places are recorded for {} yet.": "Inga platser är registrerade för {} ännu.",
+ "None of the places recorded for {} could be found on the map.": "Ingen av platserna som är registrerade för {} hittades på kartan.",
+ "Show ancestors": "Visa anor",
+ "Show descendants": "Visa ättlingar",
+ "Show everyone": "Visa alla",
+ "{} events in {} places. Click to zoom in.": "{} händelser på {} platser. Klicka för att zooma in."
 }

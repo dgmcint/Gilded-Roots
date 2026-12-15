@@ -3,6 +3,7 @@
 Major work so far, in the order it was done.
 
 ## 1.3.0 (in progress)
+## 1.2.2 (15 December 2026)
 
 - **Photo book** (Reports > Photo book): a coffee table book of one family, filled in from the tree and designed in
   a window of its own. Choose from 38 styles, from the monks of Iona to the 1950s and folk painting from where your family
@@ -14,6 +15,9 @@ Major work so far, in the order it was done.
 - **LDS ordinances on or off.** **Show LDS ordinances** in Settings now hides them everywhere in the program, and in
   reports and forms, not only the tab. Photo books have their own choice for each book, off until you turn it on.
   Family websites never include them. Nothing is deleted, and exports keep them.
+
+## 1.2.2 (15 December 2026)
+
 - **The map opens on the selected person** rather than everyone, with their places listed in order beside it, and
   follows along when someone else is selected.
 - **Crowded pins share one circle** with the number of events in it; click it to zoom in until they come apart.
