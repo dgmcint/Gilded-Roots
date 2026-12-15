@@ -714,7 +714,13 @@ The **Map** tab shows pins where people were born (green), married (purple), die
 or had other events (blue). It works without the internet: the world map and about 170,000 town names are built in.
 - **Show:** this person, their ancestors, their descendants, or everyone. Tick or untick each kind of event.
 - **Up to the year:** drag the slider, or press **Play** to watch the family move over the years.
-- The map first opens on everyone's places. **Fit to pins** shows all the pins, but never closer than about a
+- The map opens on the selected person, with their places listed in order beside it, and follows along when you select
+  someone else. With no places recorded, it offers their ancestors, descendants or everyone instead.
+- Pins that are too close together share one circle with the number of events in it. Click it to zoom in until they
+  come apart.
+- State abbreviations are understood ("Omaha, NE", "Boston, Mass."), and so are names from before statehood, such as
+  "Massachusetts Bay Colony, British Colonial America" and "Republic of Texas".
+- **Fit to pins** shows all the pins, but never closer than about a
   continent, so one or two pins don't fill the screen with an empty close-up. Drag to move the map and scroll (or
   pinch) to zoom in further. **World** shows the whole world.
 - The map wraps around: keep dragging east or west and the world carries on, so Pacific moves (to Hawaii, Samoa or
