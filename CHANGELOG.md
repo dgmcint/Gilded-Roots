@@ -10,6 +10,8 @@ Major work so far, in the order it was done.
   Lulu, Blurb, Mixam, IngramSpark, Amazon and your own printer. **How to make a book** explains the steps. Each book is saved beside its tree, in the **books**
   folder, and goes with backups and Family Tree Archives. Nothing is sent over the internet, and the book follows
   the privacy settings for living people and private notes.
+- **Wallpaper** (Settings > Appearance): your own photo, or one that comes with Gilded Roots, behind the whole window, as
+  faint or strong as you like.
 - **LDS ordinances on or off.** **Show LDS ordinances** in Settings now hides them everywhere in the program, and in
   reports and forms, not only the tab. Photo books have their own choice for each book, off until you turn it on.
   Family websites never include them. Nothing is deleted, and exports keep them.

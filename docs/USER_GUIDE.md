@@ -267,6 +267,13 @@ Arrange the Home tab your way:
 
 Gilded Roots remembers the layout next time. In a narrow window the cards stack in one column.
 
+## Wallpaper
+**Settings → Appearance → Wallpaper** puts a picture behind the whole window. **Use your own photo...** adds one of yours,
+turned the right way up and cut to fit, never stretched; or choose one of the few that come with Gilded Roots. **Faint
+... Strong** sets how much it shows, and text stays easy to read at any strength. Your photos are copied into the
+**backgrounds** folder beside your tree, so they go with your backups; the **x** under one removes the copy, never the
+original.
+
 ## Pictures behind the tabs
 **Settings → Appearance** (or **Charts**) **→ Pictures behind the tabs** puts a photo (a family home, a landscape, an
 old document) softly behind the Trees, Family and Home tabs. **Trees tab → Choose a picture...** sets the one behind

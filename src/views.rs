@@ -442,6 +442,15 @@ impl App {
 
     /// The backdrop behind a tree chart, darker (or on light, greyer) than the cards on it.
     pub(crate) fn chart_stage(&self, ui: &egui::Ui) -> Color32 {
+        let c = self.chart_stage_solid(ui);
+        if self.settings.glass.is_empty() && !self.settings.wallpaper.is_empty() {
+            // over a wallpaper: deeper than the panel it sits on, but still letting some through
+            return glass_rgba(c.r(), c.g(), c.b(), 110);
+        }
+        c
+    }
+
+    fn chart_stage_solid(&self, ui: &egui::Ui) -> Color32 {
         if !self.settings.glass.is_empty() {
             // glass: the backdrop shows through, only a little deeper behind the cards
             let up = |lo: u8, hi: u8| frost_between(&self.settings, lo, hi);

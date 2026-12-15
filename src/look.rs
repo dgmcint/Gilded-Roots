@@ -585,6 +585,9 @@ impl App {
                         });
                     });
                 });
+                section(ui, tr("Wallpaper"), &mut |ui| {
+                    changed |= crate::wallpaper::settings_ui(ui, &mut self.settings, &mut self.status);
+                });
                 section(ui, tr("Pictures behind the tabs"), &mut |ui| {
                     changed |= self.tab_pictures_ui(ui);
                 });

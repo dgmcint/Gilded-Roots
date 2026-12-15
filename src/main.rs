@@ -68,6 +68,7 @@ mod files;
 mod windows;
 mod jump;
 mod views;
+mod wallpaper;
 mod person;
 mod person_relationships;
 mod person_edit;

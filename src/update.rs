@@ -28,7 +28,9 @@ impl eframe::App for App {
         if crate::settings::see_through_now(&self.settings) {
             [0.0; 4]
         } else {
-            visuals.panel_fill.to_normalized_gamma_f32()
+            // (opaque, also when the panels are see-through over a wallpaper)
+            let p = visuals.panel_fill;
+            Color32::from_rgb(p.r(), p.g(), p.b()).to_normalized_gamma_f32()
         }
     }
 }
@@ -72,6 +74,7 @@ impl App {
         }
         crate::look::note_screen(ctx);
         paint_glass_backdrop(ctx, &self.settings);
+        crate::wallpaper::paint(ctx, &self.settings);
         let mut act: Option<Action> = None;
         self.type_pending_letter(ctx);
         NAME_STYLE.store(self.settings.name_style, Ordering::Relaxed);
