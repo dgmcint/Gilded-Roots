@@ -1,0 +1,6 @@
+node_modules/
+package-lock.json
+index.html
+app.html
+__pycache__/
+blender/out/

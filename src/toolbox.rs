@@ -178,6 +178,7 @@ impl App {
             ("Birthdays and anniversaries...", Action::ReportBirthdays),
             ("Individual summary...", Action::ReportIndividual),
             ("Family book...", Action::ReportBook),
+            ("Photo book...", Action::PhotoBook),
             ("Ancestor book (with index)...", Action::ReportAncestorBook),
             ("Descendant book (with index)...", Action::ReportDescendantBook),
             ("Register book (numbered descendants)...", Action::ReportRegister(false)),

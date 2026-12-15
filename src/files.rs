@@ -11,6 +11,9 @@ impl App {
         let live = media_dir();
         let copy = data_dir().join("backups").join("media");
         std::thread::spawn(move || {
+            if !restore {
+                crate::photobook::back_up_books();
+            }
             let r = if restore { mirror_dir(&copy, &live, true, false) } else { mirror_dir(&live, &copy, false, false) };
             let _ = tx.send((restore, r.0, r.1, r.2));
         });

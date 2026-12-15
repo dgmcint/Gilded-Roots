@@ -90,6 +90,7 @@ mod letters;
 mod groups;
 mod lists;
 mod books;
+mod photobook;
 mod tools;
 mod notes;
 mod templates;

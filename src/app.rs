@@ -468,6 +468,7 @@ pub(crate) enum Action {
     ReportBirthdays,
     ReportSources,
     ReportAncestorBook,
+    PhotoBook,
     ReportDescendantBook,
     ReportBook,
     /// Reports > Individual summary: one person on a page or two.

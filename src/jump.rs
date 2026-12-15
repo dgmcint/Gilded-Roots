@@ -147,6 +147,7 @@ impl App {
             ("Report: descendants", Jump::Act(Action::ReportDescendants)),
             ("Report: individual summary", Jump::Act(Action::ReportIndividual)),
             ("Report: family book", Jump::Act(Action::ReportBook)),
+            ("Report: photo book", Jump::Act(Action::PhotoBook)),
             ("Report: ancestor book", Jump::Act(Action::ReportAncestorBook)),
             ("Report: descendant book", Jump::Act(Action::ReportDescendantBook)),
             ("Report: Register book (numbered descendants)", Jump::Act(Action::ReportRegister(false))),

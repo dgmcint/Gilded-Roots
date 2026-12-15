@@ -620,6 +620,8 @@ Firefox fit the page by themselves.
   ages), parents, brothers and sisters, spouses and children, notes and sources. Also in the **Print** window.
 - **Family book**: one person's whole record on paper (facts, notes, sources, photos, documents and a timeline).
   Also **Family book** on the Person tab's toolbar.
+- **Photo book**: a coffee table book of the selected person's family, filled in from your tree and designed in your
+  browser. See **Photo books** below.
 - **Ancestor book (with index)**: the selected person's ancestors written as paragraphs, generation by generation.
   Everyone is numbered the usual genealogy way: the person is 1, a father is twice his child's number and a mother
   twice plus one, so the parents of number 5 are 10 and 11. Someone who appears on two lines is written once, and the
@@ -638,6 +640,26 @@ Firefox fit the page by themselves.
   possible duplicates; the kinship list; and **missing information**: for each person, what is not recorded yet
   (birth date or place, a death for someone who has died or was born over 110 years ago, parents, sources), with
   the totals at the top, a ready-made research list.
+
+## Photo books
+**Reports → Photo book...** makes a coffee table book of the selected person's family. It opens in your browser, already
+filled in: a title page, photos, the family's story, a page for each person, pedigrees, family groups, facts, a timeline
+and an index. Keep Gilded Roots open while you work on it. Your choices are saved as you go, beside your tree.
+
+- **Change anything.** Click any words to edit them, or any photo to choose another from your tree or your computer.
+  This changes the book, not your tree.
+- **Style:** books from different times and places, inside and out. Styles that suit your family's birthplaces are
+  marked and listed first. **Type** and the color circles change the lettering and colors.
+- **Page library:** add, remove and reorder pages for the whole book or one chapter. Some pages are left to write in by
+  hand, and there are ready-made memorial and baby books.
+- **Stickers:** drag them where you like; the blue dot turns and resizes them.
+- **Print:** choose Lulu, Blurb, Mixam, IngramSpark, Amazon, another book printer or your own printer. The inside pages
+  and the cover (back, spine and front in one piece) are saved as separate PDFs, at the size that printer needs. When
+  a printer gives you a cover template, type its numbers into the Print window. Order one copy first and check it.
+
+The book follows **Keep living people private**, and private note lines (starting with ~) are never in it. To start a
+book with someone else, select them and choose Photo book again. Each book is kept in the **books** folder beside your
+tree, and goes with backups and Family Tree Archives. Nothing is sent over the internet.
 
 ## Report designer
 **Reports → Report designer** makes your own report: choose who (everyone, ancestors or descendants of the selected

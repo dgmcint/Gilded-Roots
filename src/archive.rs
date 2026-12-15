@@ -120,6 +120,12 @@ pub fn write_archive_locked(db: &Db, path: &Path, password: Option<&str>) -> Res
             }
         }
     }
+    // photo books made from this tree, with the pictures added in them
+    for (name, path) in crate::photobook::book_files() {
+        if let Ok(bytes) = std::fs::read(&path) {
+            put(&mut z, &format!("books/{}", name), &bytes, if name.ends_with(".json") { packed } else { stored })?;
+        }
+    }
     let manifest = format!(
         "Gilded Roots Family Tree Archive\nformat 1\nmade {}\nprogram {}\npeople {}\nfamilies {}\nmedia {}\nmissing media {}\n{}",
         info.made,
@@ -232,6 +238,18 @@ pub fn read_archive_with(path: &Path, password: Option<&str>) -> Result<(Db, usi
             None => z.by_index(i).map_err(|e| e.to_string())?,
         };
         let Ok(name) = e.name().map(|n| n.to_string()) else { continue };
+        if let Some(dst) = name.strip_prefix("books/").and_then(crate::photobook::book_file) {
+            // a photo book already here is kept: it may be newer than the one in the archive
+            if !e.is_dir() && !dst.exists() && e.size() < 200_000_000 {
+                let mut bytes = Vec::new();
+                e.read_to_end(&mut bytes).map_err(|e| io_msg(&e))?;
+                if let Some(d) = dst.parent() {
+                    std::fs::create_dir_all(d).map_err(|e| io_msg(&e))?;
+                }
+                atomic_write(&dst, &bytes).map_err(|e| io_msg(&e))?;
+            }
+            continue;
+        }
         let Some(file) = name.strip_prefix("media/") else { continue };
         // only plain file names, never folders or ".." (a damaged or hostile zip cannot write elsewhere)
         let Some(dst) = safe_media_path(file) else { continue };

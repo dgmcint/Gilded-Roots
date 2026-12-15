@@ -28,6 +28,7 @@ Each file should report `LOST 0`.
 | `src/files.rs` | Import, export, archives, backups and switching trees (the menu actions) |
 | `src/media.rs` | Photos, recordings, the Gallery and Memories |
 | `src/reports.rs` | Printable reports (HTML) |
+| `src/photobook.rs` | The photo book: the family for its page, its private server, saved books. The page itself is made in `tools/photobook` |
 | `src/views.rs` | Menus, navigation, pedigree and family views |
 | `src/person.rs` | The Individual page |
 | `src/windows.rs` | Pop-up windows (renumber, versions, history, to-do, welcome, trees, places) |

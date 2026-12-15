@@ -211,6 +211,11 @@ impl App {
                 let h = self.sources_html();
                 self.open_print(h);
             }
+            Action::PhotoBook => {
+                if let Some(r) = self.sel {
+                    self.open_photo_book(r);
+                }
+            }
             Action::ReportAncestorBook => {
                 if let Some(r) = self.sel {
                     let h = self.ancestor_book_html(r);
