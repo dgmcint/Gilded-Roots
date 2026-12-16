@@ -678,6 +678,52 @@ fn inside(db: &Db, q: &str, docs: &filewords::Docs) -> HashSet<u32> {
         .collect()
 }
 
+/// As many files as are taken from one drop, so a whole disk let go by mistake does no harm.
+pub(crate) const MOST_AT_ONCE: usize = 2000;
+
+/// The files meant by what was chosen or dropped: folders are opened, with the folders inside them,
+/// and from those only the kinds wanted. Says too whether there were more than are taken at once.
+pub(crate) fn files_in(from: Vec<PathBuf>, want: impl Fn(&str) -> bool) -> (Vec<PathBuf>, bool) {
+    let mailbox = |p: &Path| p.join("mbox").is_file();
+    let mut out = Vec::new();
+    // (last in, first out: put in backwards, so they come out in order)
+    let mut todo: Vec<(PathBuf, u8)> = from.into_iter().rev().map(|p| (p, 0)).collect();
+    while let Some((p, deep)) = todo.pop() {
+        if out.len() >= MOST_AT_ONCE {
+            return (out, true);
+        }
+        if !p.is_dir() || mailbox(&p) {
+            out.push(p);
+            continue;
+        }
+        let Ok(rd) = std::fs::read_dir(&p) else { continue };
+        let mut v: Vec<PathBuf> = rd
+            .flatten()
+            .filter(|e| {
+                let n = e.file_name().to_string_lossy().to_string();
+                // (a link to a folder is passed over: it could lead round in a circle)
+                let folder = e.file_type().is_ok_and(|t| t.is_dir());
+                !n.starts_with('.') && if folder { deep < 8 } else { e.path().is_file() && want(&n) }
+            })
+            .map(|e| e.path())
+            .collect();
+        // the files first, then the folders, each in order
+        v.sort_by_key(|p| (p.is_dir(), p.clone()));
+        todo.extend(v.into_iter().rev().map(|p| (p, deep + 1)));
+    }
+    (out, false)
+}
+
+/// Is this very file among the research files already?
+fn already_kept(db: &Db, p: &Path) -> bool {
+    let Some(name) = p.file_name().map(|n| n.to_string_lossy().to_string()) else { return false };
+    let Ok(size) = std::fs::metadata(p).map(|m| m.len()) else { return false };
+    db.research.iter().filter(|r| r.name == name && !r.file.is_empty()).any(|r| {
+        let kept = mfile(&r.file);
+        std::fs::metadata(&kept).is_ok_and(|m| m.is_file() && m.len() == size) && matches!((std::fs::read(&kept), std::fs::read(p)), (Ok(a), Ok(b)) if a == b)
+    })
+}
+
 impl ResearchItem {
     /// Its own file and any email attachments.
     pub(crate) fn files(&self) -> impl Iterator<Item = &String> {
@@ -705,22 +751,15 @@ impl App {
 
     /// Bring these in as research files; a folder brings in the files inside it.
     pub(crate) fn research_add_paths(&mut self, from: Vec<PathBuf>) {
-        let mut paths: Vec<PathBuf> = Vec::new();
-        for dir in from {
-            if !dir.is_dir() || dir.join("mbox").is_file() {
-                paths.push(dir);
-            } else if let Ok(rd) = std::fs::read_dir(&dir) {
-                let mut v: Vec<PathBuf> = rd.flatten().map(|e| e.path()).filter(|p| p.is_file() || p.join("mbox").is_file()).collect();
-                v.sort();
-                paths.extend(v.into_iter().filter(|p| {
-                    let n = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-                    !n.starts_with('.') && (is_media_name(&n) || matches!(ext_of(&n).as_str(), "eml" | "emlx" | "mbox" | "msg") || p.is_dir())
-                }));
-            }
-        }
-        let (mut n, mut errs) = (0, Vec::new());
+        let (paths, more) = files_in(from, |n| is_media_name(n) || matches!(ext_of(n).as_str(), "eml" | "emlx" | "mbox" | "msg"));
+        let (mut n, mut had, mut errs) = (0, 0, Vec::new());
         let link = if self.x.research_link_sel { self.sel.filter(|s| self.db.people.contains_key(s)) } else { None };
         for p in paths {
+            // the same file again (a folder dropped a second time for its new letters) is not kept twice
+            if already_kept(&self.db, &p) {
+                had += 1;
+                continue;
+            }
             match items_from_file(&p) {
                 Ok(items) => {
                     for mut it in items {
@@ -740,11 +779,18 @@ impl App {
             self.dirty = true;
             self.log_research(&format!("Added {} research file(s)", n), link);
         }
-        self.status = match (n, errs.first()) {
-            (_, Some(e)) if n == 0 => e.clone(),
-            (_, Some(e)) => format!("Added {} item(s). {} could not be added: {}", n, errs.len(), e),
-            _ => format!("Added {} item(s) to Research.", n),
-        };
+        use crate::i18n::trf;
+        let mut say = vec![trf("Added {} item(s) to Research.", &["Added ", " item(s) to Research."], &[n.to_string()])];
+        if had > 0 {
+            say.push(trf("{} already here.", &["", " already here."], &[had.to_string()]));
+        }
+        if let Some(e) = errs.first() {
+            say.push(trf("{} could not be added: {}", &["", " could not be added: ", ""], &[errs.len().to_string(), e.clone()]));
+        }
+        if more {
+            say.push(trf("Only the first {} files were taken.", &["Only the first ", " files were taken."], &[MOST_AT_ONCE.to_string()]));
+        }
+        self.status = say.join(" ");
     }
 
     /// The Research tab.
@@ -851,8 +897,16 @@ impl App {
                         let weak = ui.visuals().weak_text_color();
                         let badge = crate::i18n::trv(RKINDS.get(r.kind as usize).copied().unwrap_or("Other"));
                         ui.painter().text(rect.left_top(), Align2::LEFT_TOP, format!("{}  {}", r.title, r.date), FontId::proportional(14.0), col);
-                        let sub = if people.is_empty() { badge.to_string() } else { format!("{badge} · {}", people.join(", ")) };
-                        ui.painter().text(rect.left_bottom(), Align2::LEFT_BOTTOM, sub, FontId::proportional(11.5), weak);
+                        let mut sub = if people.is_empty() { badge.to_string() } else { format!("{badge} · {}", people.join(", ")) };
+                        // found by the words inside it: show them
+                        if within.contains(id) && !matches(&self.db, r, &q) {
+                            let kept = filewords::docs();
+                            let words: Vec<String> = q.split_whitespace().map(str::to_string).collect();
+                            if let Some(d) = r.files().filter_map(|f| kept.get(f)?.as_ref()).find(|d| words.iter().any(|w| d.low.contains(w))) {
+                                sub = format!("{sub} · {}", crate::searchall::snippet(&d.text, &words));
+                            }
+                        }
+                        ui.painter().with_clip_rect(rect.intersect(ui.clip_rect())).text(rect.left_bottom(), Align2::LEFT_BOTTOM, sub, FontId::proportional(11.5), weak);
                         if resp.clicked() {
                             self.x.research_sel = Some(*id);
                         }
@@ -1235,6 +1289,23 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_folder_is_opened_with_the_folders_inside_it() {
+        let d = std::env::temp_dir().join(format!("gr-files-in-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("b/c")).unwrap();
+        std::fs::create_dir_all(d.join(".hidden")).unwrap();
+        for f in ["z.pdf", "a.pdf", "prog.exe", ".x.pdf", "b/one.pdf", "b/c/two.pdf", ".hidden/no.pdf"] {
+            std::fs::write(d.join(f), "x").unwrap();
+        }
+        let (v, more) = files_in(vec![d.join("prog.exe"), d.clone()], |n| n.ends_with(".pdf"));
+        let v: Vec<String> = v.iter().map(|p| p.strip_prefix(&d).unwrap().to_string_lossy().replace('\\', "/")).collect();
+        // (a file chosen by name is always passed on, so its trouble can be told)
+        assert_eq!(v, ["prog.exe", "a.pdf", "z.pdf", "b/one.pdf", "b/c/two.pdf"]);
+        assert!(!more);
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     const EML: &str = "From: =?UTF-8?Q?Ren=C3=A9e_Harwood?= <renee@example.com>\r\nTo: Doyle <d@example.com>\r\nSubject: =?utf-8?B?R3JhbmRwYSdzIGxldHRlcnMg4pyJ?=\r\nDate: Tue, 3 Mar 2015 10:12:00 -0800\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"XYZ\"\r\n\r\n--XYZ\r\nContent-Type: multipart/alternative; boundary=\"ALT\"\r\n\r\n--ALT\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\nHere are the letters from Caf=C3=A9 Street.=\r\n See you soon.\r\n--ALT\r\nContent-Type: text/html\r\n\r\n<p>Here</p>\r\n--ALT--\r\n--XYZ\r\nContent-Type: application/pdf; name=\"census.pdf\"\r\nContent-Disposition: attachment; filename=\"census.pdf\"\r\nContent-Transfer-Encoding: base64\r\n\r\nJVBERi0xLjQK\r\n--XYZ\r\nContent-Type: application/x-msdownload; name=\"virus.exe\"\r\nContent-Transfer-Encoding: base64\r\n\r\nTVo=\r\n--XYZ--\r\n";
 

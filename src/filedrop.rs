@@ -23,12 +23,17 @@ impl App {
         if !new.is_empty() {
             let n = new.len();
             new.retain(|p| !is_tree(p));
-            if new.is_empty() {
+            // (said for a tree file among others too, so it is not left out in silence)
+            let tree = new.len() < n;
+            if tree {
                 self.status = tr("That is a family tree file. To bring it in, use the File menu.").to_string();
-            } else if self.view == View::Research && self.x.research_tab == 0 && n == new.len() {
+            }
+            if new.is_empty() {
+            } else if self.view == View::Research && self.x.research_tab == 0 && !tree {
                 self.research_add_paths(new);
             } else {
-                self.x.dropped = new;
+                // (more may be dropped while the question is still open)
+                self.x.dropped.extend(new);
             }
         }
         if self.x.dropped.is_empty() {

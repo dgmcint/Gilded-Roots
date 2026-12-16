@@ -896,7 +896,8 @@ media folder; the originals are never changed.
 1. Click **+ Add**, then **Files...** to choose files, or **A whole folder...** to bring in everything in a folder.
    Tick **Link new files to** first to link them all to the selected person.
    You can also **drag files or a folder onto the window** from the Finder or File Explorer. On any other tab you are
-   asked whether they belong to the selected person or with your research files.
+   asked whether they belong to the selected person or with your research files. Folders inside a folder are
+   brought in too, and a file that is already here is not added twice.
 2. Choose an item in the list on the left. On the right you can change its title, date and kind, open or play it,
    and type a **transcription** of what a scan or letter says, so it can be searched.
 3. Under **About**, click **+ Link** to link the selected person, **+ Fact** to say which fact it is about (their

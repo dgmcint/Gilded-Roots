@@ -293,6 +293,7 @@ impl App {
     pub(crate) fn attach_paths(&mut self, id: u32, paths: Vec<PathBuf>) {
         let mut n = 0;
         let mut left = Vec::new();
+        let (paths, _) = crate::research::files_in(paths, is_media_name);
         for p in paths {
             let name = p.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
             match Some(&p).filter(|p| p.is_file()).and_then(|p| import_one(p, &name)) {

@@ -264,6 +264,8 @@ mod tests {
             let v = ctx.style().visuals.clone();
             let b = if dark { s.bg } else { s.light_bg };
             let back = worst(&s, Color32::from_rgb(b[0], b[1], b[2]));
+            let faint = crate::settings::contrast(v.weak_text_color(), back);
+            assert!(faint >= 2.6, "dark {dark}, strength {show}: faint text only {faint}");
             for w in [&v.widgets.noninteractive, &v.widgets.inactive] {
                 let c = crate::settings::contrast(w.fg_stroke.color, back);
                 assert!(c >= 4.4, "dark {dark}, strength {show}: contrast only {c}");

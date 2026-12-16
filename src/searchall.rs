@@ -26,7 +26,7 @@ pub(crate) struct Found {
 }
 
 /// The words around the first match, on one line.
-fn snippet(text: &str, words: &[String]) -> String {
+pub(crate) fn snippet(text: &str, words: &[String]) -> String {
     let flat: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
     let low = flat.to_lowercase();
     let at = words.iter().filter_map(|w| low.find(w.as_str())).min().unwrap_or(0);
