@@ -210,7 +210,7 @@ fn in_wedge(ch: &mut Chart, c: (f32, f32), (r0, r1): (f32, f32), (a0, a1): (f32,
 }
 
 /// "1850–1912", "b. 1850" or "d. 1912".
-fn life(p: &Person) -> String {
+pub(super) fn life(p: &Person) -> String {
     let (b, d) = (year(&p.bd), year(&p.dd));
     match (b.is_empty(), d.is_empty()) {
         (true, true) => String::new(),

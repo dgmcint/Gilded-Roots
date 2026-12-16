@@ -12,6 +12,12 @@ pub(crate) fn form_gens(o: &Opts) -> usize {
     if o.up >= FORM_MOST { 9 } else { (o.up + 1).max(3) }
 }
 
+/// A form with a place for everyone doubles with each generation, so past ten (or when no lines are
+/// wanted for those not known) only the people in the tree are drawn, as close as they will go.
+pub(super) fn packed(o: &Opts) -> bool {
+    !o.blank && (o.up >= FORM_MOST || !o.write_in)
+}
+
 /// One column of the form.
 #[derive(Clone, Copy, Default)]
 struct Col {
@@ -28,7 +34,7 @@ struct Col {
     lines: usize,
 }
 
-fn heading(g: usize) -> String {
+pub(super) fn heading(g: usize) -> String {
     match g {
         0 => String::new(),
         1 => tr("Parents").to_string(),
@@ -361,6 +367,47 @@ mod tests {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn thirty_generations_in_pedigree_form() {
+        // a father's line thirty generations long, each mother with four generations of her own
+        let mut db = Db::default();
+        let mut next = 1u32;
+        let mut new = |db: &mut Db| {
+            next += 1;
+            db.people.insert(next, Person { name: format!("Alexander Mackintosh {next}"), bd: "12 May 1500".into(), bp: "Moy, Inverness-shire, Scotland".into(), dd: "1560".into(), ..Default::default() });
+            next
+        };
+        db.people.insert(1, Person { name: "Me".into(), ..Default::default() });
+        let mut at = 1;
+        for _ in 0..30 {
+            let (f, m) = (new(&mut db), new(&mut db));
+            db.fams.insert(f, Family { h: Some(f), w: Some(m), kids: vec![at], ..Default::default() });
+            let mut row = vec![m];
+            for _ in 0..3 {
+                for k in std::mem::take(&mut row) {
+                    let (a, b) = (new(&mut db), new(&mut db));
+                    db.fams.insert(a, Family { h: Some(a), w: Some(b), kids: vec![k], ..Default::default() });
+                    row.extend([a, b]);
+                }
+            }
+            at = f;
+        }
+        let all = db.people.len();
+        let src = Source::new(db, 1);
+        for (size, turn) in [(5, false), (11, true), (ROLL, false)] {
+            let o = Opts { kind: FORM, size, turn, pt: 9.0, ..Opts::default() };
+            let ch = layout(&src, &o);
+            assert!(!ch.off_paper && ch.boxes.len() == all, "{size}");
+            let r = rects(&ch);
+            assert!(r.iter().any(|r| r.1 == (1u64 << 30).to_string()), "the thirtieth father is numbered");
+            for (i, (a, s)) in r.iter().enumerate() {
+                for (b, t) in &r[i + 1..] {
+                    assert!(!(a[0] < b[2] - 0.05 && b[0] < a[2] - 0.05 && a[1] < b[3] - 0.05 && b[1] < a[3] - 0.05), "\"{s}\" and \"{t}\" touch on {size}");
                 }
             }
         }

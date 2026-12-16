@@ -1750,10 +1750,11 @@ impl Db {
 }
 
 pub(crate) fn ordinal(n: usize) -> String {
-    match n {
-        1 => "1st".to_string(),
-        2 => "2nd".to_string(),
-        3 => "3rd".to_string(),
-        _ => format!("{}th", n),
+    match (n % 10, n % 100) {
+        (_, 11..=13) => format!("{n}th"),
+        (1, _) => format!("{n}st"),
+        (2, _) => format!("{n}nd"),
+        (3, _) => format!("{n}rd"),
+        _ => format!("{n}th"),
     }
 }

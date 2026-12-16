@@ -65,7 +65,7 @@ fn suits(kind: u8) -> &'static [(u8, bool)] {
         FAN => &[(3, false), (9, false)],
         WHEEL => &[(9, false), (15, false)],
         TIMELINE => &[(5, false), (11, false), (ROLL, false)],
-        FORM => &[(3, true), (5, true)],
+        FORM => &[(3, true), (5, true), (11, false), (ROLL, false)],
         _ => &[(3, false), (5, false)],
     }
 }
@@ -249,6 +249,11 @@ struct Card {
     h: f32,
     pic: bool,
     hue: usize,
+    /// On the pedigree form: the person's number, and how far down the line under the name is.
+    num: String,
+    rule: f32,
+    /// Which line of the name the years stand beside.
+    beside: usize,
 }
 
 /// Where one box stands in its group: in from the left, down from the top, and the box its own
@@ -291,6 +296,8 @@ struct Writer<'a> {
     o: &'a Opts,
     look: &'a Look,
     w: f32,
+    /// On the pedigree form: how much is said of those far back (0 everything, 2 the years only).
+    detail: u8,
 }
 
 impl Writer<'_> {
@@ -356,7 +363,86 @@ impl Writer<'_> {
             }
         }
         let text: f32 = lines.iter().map(|l| l.2 * 1.18).sum();
-        Card { id, h: (text + 2.0 * PAD - 1.0).max(if pic { PIC_H + 2.0 * PAD - 3.0 } else { 0.0 }), lines, pic, hue }
+        Card { id, h: (text + 2.0 * PAD - 1.0).max(if pic { PIC_H + 2.0 * PAD - 3.0 } else { 0.0 }), lines, pic, hue, num: String::new(), rule: 0.0, beside: 0 }
+    }
+
+    /// A person on the pedigree form: a number and a name standing on a line, the facts under it.
+    /// `first`: the number they already have, when they are on the chart twice.
+    fn lined(&self, id: u32, hue: usize, marriage: Option<(&str, &str)>, num: u128, first: Option<u128>, depth: usize) -> Card {
+        let p = self.src.db.people.get(&id);
+        let bold = self.look.bold();
+        let num = num.to_string();
+        // far back, where there are many, a shorter form can be used so all the words are larger
+        let short = if depth >= 5 { self.detail } else { 0 };
+        let years = match p {
+            Some(p) if short == 2 && self.o.dates && first.is_none() => more::life(p),
+            _ => String::new(),
+        };
+        let yw = if years.is_empty() { 0.0 } else { text_w(self.look.plain(), FACT, &years) + 4.0 };
+        let room = self.w - 4.0 - text_w(bold, FACT, &num) - yw;
+        let name = p.map(display_name).unwrap_or_default();
+        let mut size = NAME * (room / text_w(bold, NAME, &name).max(1.0)).clamp(0.74, 1.0);
+        let mut names = vec![name.clone()];
+        let mut beside = 0;
+        if text_w(bold, size, &name) > room + 0.01 {
+            // on two lines, broken wherever leaves room for the years beside one of them
+            // (the upper line starts at the edge, over the number, so it has all the width)
+            let upper = self.w - 4.0;
+            let lower = room + yw;
+            let words: Vec<&str> = name.split_whitespace().collect();
+            size = NAME * 0.92;
+            while size > NAME * 0.5 {
+                let fits = |l: &str, w: f32| text_w(bold, size, l) <= w;
+                let found = if words.len() < 2 {
+                    fits(&name, room).then(|| (vec![name.clone()], 0))
+                } else {
+                    (1..words.len()).rev().find_map(|k| {
+                        let (a, b) = (words[..k].join(" "), words[k..].join(" "));
+                        if fits(&a, upper - yw) && fits(&b, lower) {
+                            Some((vec![a, b], 0))
+                        } else if fits(&a, upper) && fits(&b, room) {
+                            Some((vec![a, b], 1))
+                        } else {
+                            None
+                        }
+                    })
+                };
+                if let Some(f) = found {
+                    (names, beside) = f;
+                    break;
+                }
+                size *= 0.96;
+            }
+        }
+        let mut lines: Vec<(String, Face, f32, bool)> = names.into_iter().map(|l| (l, bold, size, true)).collect();
+        let rule = 1.0 + lines.iter().map(|l| l.2 * 1.18).sum::<f32>() + 1.0;
+        let mut below = Vec::new();
+        if let Some(n) = first {
+            below.push(trf("the same person as no. {}", &["the same person as no. ", ""], &[n.to_string()]));
+        } else if short == 0 {
+            below = self.facts(id, marriage);
+        } else if let Some(p) = p.filter(|_| short == 1) {
+            // as much of the place as fits on the line, in whole parts
+            let place: Vec<&str> = [&p.bp, &p.chp, &p.dp].into_iter().find(|s| !s.trim().is_empty() && self.o.places).map(|s| s.split(',').map(str::trim).filter(|s| !s.is_empty()).take(2).collect()).unwrap_or_default();
+            let l = if self.o.dates { more::life(p) } else { String::new() };
+            let with = |n: usize| [l.clone(), place[..n].join(", ")].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ");
+            let n = (0..=place.len()).rev().find(|n| text_w(self.look.plain(), FACT, &with(*n)) <= self.w - 6.0).unwrap_or(0);
+            below.push(with(n));
+        }
+        for f in below {
+            let face = if first.is_some() { self.look.slant() } else { self.look.plain() };
+            let mut v = wrap(face, FACT, &f, self.w - 6.0);
+            if short == 1 && v.len() > 1 {
+                v.truncate(1);
+                v[0].push('…');
+            }
+            lines.extend(v.into_iter().map(|l| (l, face, FACT, false)));
+        }
+        if !years.is_empty() {
+            lines.push((years, self.look.plain(), FACT, true));
+        }
+        let h = rule + 1.5 + lines.iter().filter(|l| !l.3).map(|l| l.2 * 1.18).sum::<f32>() + 2.5;
+        Card { id, lines, h, pic: false, hue, num, rule, beside }
     }
 }
 
@@ -379,6 +465,9 @@ struct Grow<'a> {
     nodes: Vec<Node>,
     seen: HashSet<u32>,
     cut: bool,
+    /// On the pedigree form: the number of the next person, and everyone's number so far.
+    num: u128,
+    nums: HashMap<u32, u128>,
 }
 
 impl Grow<'_> {
@@ -414,7 +503,14 @@ impl Grow<'_> {
         let famc = db.famc(id);
         // a marriage goes with the husband, as on a printed pedigree
         let own: Option<(String, String)> = db.fams_of(id).iter().filter_map(|f| db.fams.get(f)).find(|f| f.h == Some(id) && f.kids.iter().any(|k| self.seen.contains(k))).map(|f| (f.md.clone(), f.mp.clone()));
-        let card = self.wr.card(id, self.hue(branch.0, depth), own.as_ref().map(|m| (m.0.as_str(), m.1.as_str())), again);
+        let wed = own.as_ref().map(|m| (m.0.as_str(), m.1.as_str()));
+        let num = self.num;
+        let card = if self.wr.o.kind == FORM {
+            self.wr.lined(id, self.hue(branch.0, depth), wed, num, again.then(|| self.nums[&id]), depth.unsigned_abs() as usize)
+        } else {
+            self.wr.card(id, self.hue(branch.0, depth), wed, again)
+        };
+        self.nums.entry(id).or_insert(num);
         let n = self.node(vec![card], depth);
         if !again && left > 0 {
             if let Some(f) = famc.and_then(|f| db.fams.get(&f)) {
@@ -426,6 +522,8 @@ impl Grow<'_> {
                         1 => (branch.0 + i, 2),
                         _ => branch,
                     };
+                    // a father's number is twice his child's, a mother's one more
+                    self.num = num.saturating_mul(2).saturating_add(i as u128);
                     if let Some(k) = self.ancestors(p, depth + step, step, left - 1, b) {
                         self.nodes[n].kids.push((0, k));
                     }
@@ -475,8 +573,8 @@ impl Grow<'_> {
 const GAP_D: f32 = 26.0;
 
 /// Everyone on the chart, each generation packed as tightly as it goes.
-fn grow(src: &Source, o: &Opts, look: &Look, w: f32) -> Tree {
-    let mut g = Grow { wr: Writer { src, o, look, w }, cards: Vec::new(), nodes: Vec::new(), seen: HashSet::new(), cut: false };
+fn grow(src: &Source, o: &Opts, look: &Look, w: f32, detail: u8) -> Tree {
+    let mut g = Grow { wr: Writer { src, o, look, w, detail }, cards: Vec::new(), nodes: Vec::new(), seen: HashSet::new(), cut: false, num: 1, nums: HashMap::new() };
     let root = src.root;
     match o.kind {
         DESCENDANTS => {
@@ -748,7 +846,7 @@ pub(crate) fn layout(src: &Source, o: &Opts) -> Chart {
     };
     let has_sub = !o.subtitle.trim().is_empty();
     let mut ch = Chart { scene: Scene::default(), pics: Vec::new(), smallest: f32::MAX, names: 0.0, people: 0, cut: false, tree: [0.0; 4], off_paper: false, squeezed: false, undated: 0, title, boxes: Vec::new() };
-    if o.kind == FORM {
+    if o.kind == FORM && !form::packed(o) {
         form::form(src, o, look, &mut ch, has_sub);
     } else if o.kind == WHEEL {
         more::wheel(src, o, look, &mut ch, has_sub);
@@ -800,7 +898,18 @@ fn extents(t: &Tree, gap: f32, fb: f32) -> (Vec<(i32, f32)>, f32, f32, f32, f32)
 fn boxes(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
     let widths: &[f32] = if o.photos { &[104.0, 128.0, 160.0, 200.0, 250.0] } else { &[72.0, 88.0, 106.0, 130.0, 160.0, 200.0, 250.0] };
     let size = o.sheet_size();
-    let grown: Vec<Tree> = widths.iter().map(|w| grow(src, o, look, *w)).collect();
+    let mut grown: Vec<Tree> = widths.iter().map(|w| grow(src, o, look, *w, 0)).collect();
+    // the pedigree form: names on lines joined by brackets, rather than boxes
+    let lined = o.kind == FORM;
+    let gap0 = if lined { 8.0 } else { GAP_D };
+    let way = if lined { 1 } else { o.way };
+    let frame = |o: &Opts, short: f32, sub: bool| {
+        let mut f = frame(o, short, sub);
+        if lined {
+            f.top += short / 34.0; // the names of the generations
+        }
+        f
+    };
     // ancestors grow upward; everything else reads downward, or left to right
     let up = |upright: bool| (upright && o.kind == ANCESTORS) != o.turn;
     struct Best {
@@ -810,32 +919,40 @@ fn boxes(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
         pw: f32,
         ph: f32,
         squeezed: bool,
+        step: usize,
     }
     let mut best: Option<Best> = None;
     // First every family spread out as a tree. Only if that is too small to read, or needs too
     // long a roll, are small families listed under their parents, then larger ones.
-    for most in [0usize, 4, 8, 14, 24, 40, 70, 130, 260, 520, 1040] {
+    // On the form, less is said of those far back instead.
+    for (step, most) in [0usize, 4, 8, 14, 24, 40, 70, 130, 260, 520, 1040].into_iter().enumerate() {
+        if lined && step > 2 {
+            break;
+        }
+        if lined && step > 0 {
+            grown = widths.iter().map(|w| grow(src, o, look, *w, step as u8)).collect();
+        }
         for upright in [false, true] {
-            if (o.way == 1 && upright) || (o.way == 2 && !upright) {
+            if (way == 1 && upright) || (way == 2 && !upright) {
                 continue;
             }
-            if most > 0 && !(o.stack && upright) {
+            if most > 0 && !lined && !(o.stack && upright) {
                 continue;
             }
             for g in &grown {
                 // narrow boxes suit a tree going down, wide ones a tree going across
-                if !upright && g.w < 104.0 || upright && g.w > 190.0 {
+                if !upright && g.w < if lined { 88.0 } else { 104.0 } || upright && g.w > 190.0 {
                     continue;
                 }
                 let mut t = g.clone();
-                if most > 0 {
+                if most > 0 && !lined {
                     hang(&mut t, most, up(upright));
                 }
                 arrange(&mut t, upright);
-                let (_, _, dl, lo, hi) = extents(&t, GAP_D, 1.0);
+                let (_, _, dl, lo, hi) = extents(&t, gap0, 1.0);
                 let (tw, th) = if upright { (hi - lo, dl) } else { (dl, hi - lo) };
                 // a list is less like a tree, so it has to be well worth it
-                let bar = |b: &Best| if t.nodes.len() != b.t.live().count() && most > 0 { b.good * 1.12 } else { b.good * 1.01 };
+                let bar = |b: &Best| if b.step != step { b.good * 1.12 } else { b.good * 1.01 };
                 match size {
                     Some((pw, ph)) => {
                         let f = frame(o, pw.min(ph), has_sub);
@@ -843,7 +960,7 @@ fn boxes(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
                         // a small tree on a big sheet does not need letters two inches high
                         let s = (aw / tw).min(ah / th).min(pw.min(ph) / 420.0).max(0.001);
                         if best.as_ref().is_none_or(|b| s > bar(b)) {
-                            best = Some(Best { good: s, scale: s, t, pw, ph, squeezed: false });
+                            best = Some(Best { good: s, scale: s, t, pw, ph, squeezed: false, step });
                         }
                     }
                     None => {
@@ -861,7 +978,7 @@ fn boxes(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
                             if best.as_ref().is_none_or(|b| good > bar(b)) {
                                 let len = ((len / 36.0).ceil() * 36.0).min(pdfout::MAX_SIDE); // whole half inches
                                 let (pw, ph) = if along_x { (len, r) } else { (r, len) };
-                                best = Some(Best { good, scale: s, t: t.clone(), pw, ph, squeezed: s < want * 0.995 });
+                                best = Some(Best { good, scale: s, t: t.clone(), pw, ph, squeezed: s < want * 0.995, step });
                             }
                         }
                     }
@@ -884,8 +1001,8 @@ fn boxes(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
     let (aw, ah) = (pw - f.l - f.r, ph - f.top - f.bottom);
     let (ad, ab) = if upright { (ah, aw) } else { (aw, ah) };
     // use the rest of the sheet by letting the boxes stand further apart
-    let (mid0, _, dl, lo, hi) = extents(&t, GAP_D, 1.0);
-    let (mut gap, mut fb) = (GAP_D, 1.0);
+    let (mid0, _, dl, lo, hi) = extents(&t, gap0, 1.0);
+    let (mut gap, mut fb) = (gap0, 1.0);
     if o.spread {
         if mid0.len() > 1 {
             let most = if upright { 110.0 } else { 150.0 };
@@ -926,8 +1043,27 @@ fn boxes(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
         (w * s / 2.0, h * s / 2.0)
     };
     // lines first, so the boxes cover their ends
-    let lw = (0.9 * s).max(0.4);
-    for n in t.live() {
+    let lw = (if lined { 0.65 } else { 0.9 } * s).max(0.3);
+    if lined {
+        let level = |n: &Node, y: f32, hh: f32| y - hh + t.cards[n.cards[0].card].rule * s;
+        for n in t.live() {
+            let (x, y) = place(n);
+            let (hw, hh) = half(n);
+            let colour = |c: &Card| if o.colours == 2 { look.soft } else if n.depth == 0 && c.hue == 0 && std::ptr::eq(c, &t.cards[0]) { look.gilt } else { mix(look.hues[c.hue % 8], look.ink, 0.15) };
+            let mine = level(n, y, hh);
+            let sg = if up { -1.0 } else { 1.0 };
+            let mut end = x + sg * hw;
+            for (_, k) in &n.kids {
+                let k = &t.nodes[*k];
+                let ((kx, ky), (kw, kh)) = (place(k), half(k));
+                end = kx - sg * kw;
+                // the bracket, from this line up or down to the parent's
+                ch.scene.line((end, mine), (end, level(k, ky, kh)), colour(&t.cards[k.cards[0].card]), lw);
+            }
+            ch.scene.line((x - sg * hw, mine), (end, mine), colour(&t.cards[n.cards[0].card]), lw);
+        }
+    }
+    for n in t.live().filter(|_| !lined) {
         let (x, y) = place(n);
         let (hw, hh) = half(n);
         for (from, k) in n.kids.iter().chain(&n.back) {
@@ -971,10 +1107,60 @@ fn boxes(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
         }
         for (ci, c) in n.cards.iter().enumerate() {
             let (cx, cy) = at(c);
+            if lined {
+                draw_lined(ch, look, &t.cards[c.card], if o.colours == 2 { look.soft } else { mix(look.hues[t.cards[c.card].hue % 8], look.ink, 0.15) }, cx, cy, s);
+                continue;
+            }
             draw_card(ch, o, look, &t.cards[c.card], cx, cy, t.w, s, i == 0 && (ci == 0 || o.kind == COUPLE));
         }
     }
+    if lined {
+        // the name of each generation, above its column
+        let size = pw.min(ph) / 80.0 * o.zoom.clamp(0.2, 4.0);
+        let wide = (t.w + gap) * s * 0.92;
+        // all one size; where the columns are narrow, a number says it shorter
+        let most = t.rows.keys().copied().max().unwrap_or(0).max(0) as usize;
+        let fits = |f: &dyn Fn(usize) -> String| (1..=most).map(|d| wide / text_w(look.slant(), 1.0, &f(d)).max(0.1)).fold(size, f32::min);
+        let number = |d: usize| trf("Generation {}", &["Generation ", ""], &[(d + 1).to_string()]);
+        let short = fits(&form::heading) < size * 0.7;
+        let size = if short { fits(&number) } else { fits(&form::heading) };
+        for d in t.rows.keys().filter(|d| **d > 0) {
+            let Some(n) = t.live().find(|n| n.depth == *d) else { continue };
+            let words = if short { number(*d as usize) } else { form::heading(*d as usize) };
+            ch.scene.text(place(n).0 - half(n).0, bb[1] - size * 0.9, size, look.slant(), look.soft, words);
+        }
+        bb[1] -= size * 1.6;
+    }
     ch.tree = bb;
+}
+
+/// A person on the pedigree form: the number and name above their line, the facts below it.
+fn draw_lined(ch: &mut Chart, look: &Look, c: &Card, ink: Rgb, x: f32, y: f32, s: f32) {
+    let nx = x + (2.0 + text_w(look.bold(), FACT, &c.num)) * s + 1.5 * s;
+    let mut up = c.lines.iter().filter(|l| l.3 && l.1 == look.bold()).map(|l| l.2 * 1.18).sum::<f32>();
+    let mut down = c.rule + 1.5;
+    ch.scene.text(x + 1.5 * s, y + (c.rule - 2.6) * s, FACT * s, look.bold(), ink, c.num.clone());
+    let mut end = nx;
+    let mut beside = (nx, 0.0);
+    for (i, (l, face, size, name)) in c.lines.iter().enumerate() {
+        ch.smallest = ch.smallest.min(size * s);
+        if *name && *face == look.bold() {
+            up -= size * 1.18;
+            let nx = if up > 0.1 { x + 1.5 * s } else { nx };
+            ch.scene.text(nx, y + (c.rule - up - 2.6) * s, size * s, *face, look.ink, l.clone());
+            end = end.max(nx + text_w(*face, size * s, l));
+            if i == c.beside {
+                beside = (nx + text_w(*face, size * s, l), up);
+            }
+        } else if *name {
+            // the years, after the name
+            ch.scene.text(beside.0 + 3.0 * s, y + (c.rule - beside.1 - 2.6) * s, size * s, *face, look.soft, l.clone());
+        } else {
+            down += size * 1.18;
+            ch.scene.text(x + 4.0 * s, y + (down - size * 0.25) * s, size * s, *face, look.soft, l.clone());
+        }
+    }
+    ch.boxes.push((c.id, [x, y, end, y + c.h * s]));
 }
 
 /// A line from one box to the next, with soft corners or one long curve.
@@ -1189,7 +1375,7 @@ fn fan(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
             _ => look.gilt,
         }
     };
-    let wr = Writer { src, o, look, w: 0.0 };
+    let wr = Writer { src, o, look, w: 0.0, detail: 0 };
     let mut r0 = ring(0) * u;
     for g in 1..=gens {
         let r1 = r0 + ring(g) * u;
@@ -1437,7 +1623,7 @@ pub(crate) struct State {
 
 fn smallest_words(names: f32, least: f32) -> (&'static str, bool) {
     if least < 5.0 || names < 6.0 {
-        ("Too small to read. Choose a larger sheet, fewer generations or a roll.", false)
+        ("Too small to read. A larger sheet, a wider roll, more strips or fewer generations would help.", false)
     } else if names < 8.0 || least < 6.0 {
         ("Small: ink spreads a little on plan paper, so keep names at 8 pt or more if you can.", false)
     } else if names < 10.0 {
@@ -1598,7 +1784,7 @@ impl App {
                 ui.label(RichText::new(trf("Left out because nothing says when they lived: {}", &["Left out because nothing says when they lived: ", ""], &[s.undated.to_string()])).weak());
             }
             if s.off_paper {
-                ui.label(RichText::new(tr("Part of the tree is off the paper or in the margin. Make it smaller, move it, or press Centre.")).color(warn));
+                ui.label(RichText::new(tr("Part of the tree is off the paper or in the margin. Make it smaller, move it, or press Center.")).color(warn));
             }
             if s.squeezed {
                 ui.label(RichText::new(tr("The names are smaller than you asked for, so the tree fits across the roll. A wider roll or more strips gives them room.")).color(warn));
@@ -1801,15 +1987,21 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
     };
     match o.kind {
         FORM => {
-            let mut g = form::form_gens(o);
-            ui.horizontal(|ui| {
-                ui.label(tr("Generations:"));
-                if ui.add(egui::Slider::new(&mut g, 4..=FORM_MOST)).changed() {
-                    o.up = g - 1;
-                }
-            });
             ui.checkbox(&mut o.blank, tr("Empty form, to fill in by hand"));
-            ui.add_enabled(!o.blank, egui::Checkbox::new(&mut o.write_in, tr("Leave lines to write in what is missing")));
+            if o.blank {
+                let mut g = form::form_gens(o);
+                ui.horizontal(|ui| {
+                    ui.label(tr("Generations:"));
+                    if ui.add(egui::Slider::new(&mut g, 4..=FORM_MOST)).changed() {
+                        o.up = g - 1;
+                    }
+                });
+            } else {
+                gens(ui, &mut o.up, tr("Generations back:"), ALL);
+                if o.up < FORM_MOST {
+                    ui.checkbox(&mut o.write_in, tr("Leave lines to write in what is missing"));
+                }
+            }
         }
         FAN => {
             let mut g = o.up.min(FAN_MOST);
@@ -1904,7 +2096,7 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
     ui.horizontal(|ui| {
         ui.label(tr("Margin:"));
         side(ui, &mut o.margin, 0.25, 6.0);
-        pick(ui, &mut o.cm, &[(false, "Inches"), (true, "Centimetres")]);
+        pick(ui, &mut o.cm, &[(false, "Inches"), (true, "Centimeters")]);
     });
 
     head(ui, tr("Place on the sheet"));
@@ -1923,7 +2115,7 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
                 o.dy += y;
             }
         }
-        if ui.button(tr("Centre")).on_hover_text(tr("Back to the middle, at the size that fits")).clicked() {
+        if ui.button(tr("Center")).on_hover_text(tr("Back to the middle, at the size that fits")).clicked() {
             (o.dx, o.dy, o.zoom) = (0.0, 0.0, 1.0);
         }
     });
@@ -1952,13 +2144,13 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
     let before = o.look;
     pick(ui, &mut o.look, &[(0, "Heirloom"), (1, "Classic"), (2, "Modern"), (3, "Midnight"), (4, "Black and white")]);
     if o.look == 4 {
-        ui.label(RichText::new(tr("Only black and grey on white, for a plan or engineering print, which costs far less than a colour poster.")).weak().small());
+        ui.label(RichText::new(tr("Only black and grey on white, for a plan or engineering print, which costs far less than a color poster.")).weak().small());
     }
     if before != o.look {
         o.sheet = true;
     }
     if LOOKS[(o.look as usize).min(4)].sheet != [255, 255, 255] && o.look != 3 {
-        ui.checkbox(&mut o.sheet, tr("Colour the whole sheet")).on_hover_text(tr("Turn off if the chart will be printed on coloured or cream paper"));
+        ui.checkbox(&mut o.sheet, tr("Color the whole sheet")).on_hover_text(tr("Turn off if the chart will be printed on colored or cream paper"));
     }
     let mut edge = if !o.border { 0 } else if o.braid { 2 } else { 1 };
     pick(ui, &mut edge, &[(1, "Ruled border"), (2, "Braided border"), (0, "No border")]);
@@ -1966,7 +2158,7 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
     if tree {
         pick(ui, &mut o.curved, &[(true, "Curved lines"), (false, "Square lines")]);
     }
-    pick(ui, &mut o.colours, &[(0, "Colour by branch"), (1, "By generation"), (2, "One colour")]);
+    pick(ui, &mut o.colours, &[(0, "Color by branch"), (1, "By generation"), (2, "One color")]);
     ui.add_space(10.0);
 }
 
@@ -1977,7 +2169,7 @@ const KINDS: [(&str, &str); 9] = [
     ("Bow-tie: ancestors of a couple", "Husband and wife in the middle, his family on one side and hers on the other"),
     ("Hourglass: ancestors and descendants", "The person in the middle, with the family before and after"),
     ("Fan", "Ancestors in rings around the person"),
-    ("Pedigree form, numbered", "A column for each generation, with every ancestor numbered and lines to write in what is missing"),
+    ("Pedigree form, numbered", "Names on lines joined by brackets, a column for each generation, as far back as the tree goes, with every ancestor numbered"),
     ("Wheel of descendants", "The first couple in the middle and each generation in a ring around them"),
     ("Timeline of lives", "Each life as a bar on a calendar, with what was happening in the world"),
 ];
@@ -2247,6 +2439,8 @@ mod tests {
             ("strips", Opts { size: ROLL, strips: 3, ..Opts::default() }),
             ("banner", Opts { kind: DESCENDANTS, size: 13, ..Opts::default() }),
             ("panorama", Opts { kind: COUPLE, size: 11, ..Opts::default() }),
+            ("formdeep", Opts { kind: FORM, size: ROLL, pt: 9.0, ..Opts::default() }),
+            ("formsheet", Opts { kind: FORM, size: 11, look: 1, ..Opts::default() }),
             ("form10", Opts { kind: FORM, up: 9, size: 5, tall: true, ..Opts::default() }),
             ("wheel", Opts { kind: WHEEL, size: 9, ..Opts::default() }),
             ("timeline", Opts { kind: TIMELINE, size: 5, ..Opts::default() }),
@@ -2257,12 +2451,19 @@ mod tests {
             ("formblank", Opts { kind: FORM, up: 8, tall: true, blank: true, look: 4, ..Opts::default() }),
             ("growing", Opts { way: 2, photos: true, tall: true, title_at: 1, ..Opts::default() }),
         ] {
+            if std::env::var("WALL_ONLY").is_ok_and(|w| !w.split(',').any(|w| w == n)) {
+                continue;
+            }
             let t = std::time::Instant::now();
             let ch = layout(&src, &o);
             let t1 = t.elapsed();
             let b = pdf(&src, &ch, 250.0, Sheets::One).unwrap();
             let t2 = t.elapsed();
             std::fs::write(dir.join(format!("{n}.pdf")), &b).unwrap();
+            if std::env::var("WALL_ONLY").is_ok() {
+                println!("{n}: {:.1}x{:.1} in, {} people, names {:.1}, smallest {:.1}", ch.scene.w / 72.0, ch.scene.h / 72.0, ch.people, ch.names, ch.smallest);
+                continue;
+            }
             let img = pdfview::render_page(&Arc::new(b.clone()), 0, 1500.0 / ch.scene.w.max(ch.scene.h)).unwrap().1;
             let px: Vec<u8> = img.pixels.iter().flat_map(|c| [c.r(), c.g(), c.b()]).collect();
             image::save_buffer(dir.join(format!("{n}.png")), &px, img.size[0] as u32, img.size[1] as u32, image::ColorType::Rgb8).unwrap();
