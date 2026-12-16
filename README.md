@@ -76,7 +76,7 @@ and photos came across, and anything that could not be carried over. Your origin
 
 ## Planned
 
-- Automatic updates: when a new version is released, ask whether to update, then download it, verify it and restart
+- Updating from inside the app: download the new version, verify it and restart
 - Optional online features, such as working with FamilySearch, that stay off until you turn them on yourself
 
 ## Install

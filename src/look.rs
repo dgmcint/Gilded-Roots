@@ -820,6 +820,9 @@ impl App {
                 section(ui, tr("Privacy"), &mut |ui| {
                     changed |= ui.checkbox(&mut self.settings.hide_living, tr("Keep living people private")).on_hover_text(tr("Printed charts, sheets and reports show living people as \"Living\" with no dates or places")).changed();
                 });
+                section(ui, tr("New versions"), &mut |ui| {
+                    changed |= self.new_version_choice(ui);
+                });
                 section(ui, tr("Paper"), &mut |ui| {
                     for (v, l) in [(false, "US Letter (8.5 x 11 in)"), (true, "A4 (210 x 297 mm)")] {
                         if ui.radio(self.settings.paper_a4 == v, crate::i18n::trv(l)).clicked() {

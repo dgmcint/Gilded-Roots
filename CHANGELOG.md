@@ -28,6 +28,9 @@ Major work so far, in the order it was done.
   saved as ordinary sheets to print at home and tape together.
 - **Reports, lists and blank forms open in a window of their own** on Mac and Windows instead of the web browser, with
   buttons to print and to open the page in your browser. To always use the browser, choose it in Settings.
+- **Help > Check for a new version** says whether there is a newer Gilded Roots and opens the download page. To be told
+  without asking, turn on **Tell me when there is a new version** (Settings > Printing and privacy). It is off until you
+  turn it on, sends nothing about you or your family, and installs nothing by itself.
 - All the forms are together in **Reports > Forms**, and their previews are sharp, with **Look closer** for the small print.
 - **A traditional pedigree wall chart**, evenly spaced with a place for everyone, that goes on from sheet to sheet for 15,
   30 or more generations, with boxes for LDS ordinances if you want them.
