@@ -790,7 +790,7 @@ pub(crate) const DONATE_URL: &str = "https://www.paypal.me/doylemcintosh";
 pub(crate) const PROJECT_URL: &str = "";
 pub(crate) const NOT_AFFILIATED: &str = "Gilded Roots is an independent project. It is not affiliated with, endorsed by or connected to FamilySearch, The Church of Jesus Christ of Latter-day Saints, Ancestry, MyHeritage, RootsMagic or any other company named in it. Personal Ancestral File (PAF) and the other product names are trademarks of their owners and are used only to describe compatibility.";
 /// The licences of every library the program is built from (generated from Cargo.lock).
-pub(crate) const THIRD_PARTY: &str = concat!(include_str!("../THIRD_PARTY_LICENSES.txt"), "\n\n", include_str!("../assets/photobook/FONTS.txt"));
+pub(crate) const THIRD_PARTY: &str = concat!(include_str!("../THIRD_PARTY_LICENSES.txt"), "\n\n", include_str!("../assets/photobook/FONTS.txt"), "\n\n", include_str!("../assets/fonts/FONTS.txt"));
 pub(crate) const PARENT_RELS: &[(&str, &str)] = &[
     ("Natural", "Biological"),
     ("Adopted", "Adopted"),

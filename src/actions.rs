@@ -216,6 +216,11 @@ impl App {
                     self.open_photo_book(r);
                 }
             }
+            Action::WallChart => {
+                if let Some(r) = self.sel {
+                    self.open_wallchart(r);
+                }
+            }
             Action::ReportAncestorBook => {
                 if let Some(r) = self.sel {
                     let h = self.ancestor_book_html(r);

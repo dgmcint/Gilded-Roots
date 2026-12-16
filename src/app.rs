@@ -310,6 +310,7 @@ pub(crate) struct Extra {
     pub(crate) web_job: Option<std::sync::mpsc::Receiver<Result<crate::website::WebInfo, String>>>,
     pub(crate) paf_help: bool,
     pub(crate) designer_open: bool,
+    pub(crate) wall: crate::wallchart::State,
     pub(crate) design: designer::Design,
     pub(crate) trees_open: bool,
     pub(crate) tree_new: String,
@@ -471,6 +472,8 @@ pub(crate) enum Action {
     ReportSources,
     ReportAncestorBook,
     PhotoBook,
+    /// Reports > Wall chart: the tree on one very large sheet.
+    WallChart,
     ReportDescendantBook,
     ReportBook,
     /// Reports > Individual summary: one person on a page or two.

@@ -648,6 +648,31 @@ Firefox fit the page by themselves.
   (birth date or place, a death for someone who has died or was born over 110 years ago, parents, sources), with
   the totals at the top, a ready-made research list.
 
+## Wall charts
+**Reports → Wall chart...** puts the tree of the selected person on one very large sheet, to be printed on the plotter or
+poster printer of a print shop. The picture in the window is the sheet as it will be printed.
+
+- **Chart**: ancestors, descendants, ancestors on both sides of a person, the ancestors of a couple, ancestors and
+  descendants together, or a fan. Choose how many generations, and whether the tree runs sideways or up and down
+  (**Best fit** picks whichever gives larger words).
+- **Paper**: the usual poster sizes, A2 to A0, a size of your own, or **a roll**. On a sheet the tree is made to fit the
+  paper. On a roll you choose the size of the names, and the paper is made as long as it needs to be.
+- **Place on the sheet**: drag the tree in the picture, or use the arrows and the size slider. **Centre** puts it back.
+- **List small branches when room is short**: in a tree that runs up and down, the far ends are listed in columns, each
+  person indented from the one they belong to, instead of side by side, so more people fit with larger words.
+- **Names and smallest words** above the picture are the sizes on paper, in points (a book is about 11). A warning shows when
+  words would be too small to read: use a larger sheet, fewer generations or a roll, or turn off places.
+- **Look closer** shows the sheet about as large as it will be printed.
+- The rest is how it looks: photos, dates, places and marriages; title and border; five looks; and colours by branch or
+  generation. **Ink saver** is plain black lines on white, for the cheaper black and white plan prints.
+
+**Save for the print shop** makes one PDF exactly the size of the sheet. Ask the shop to print it **at actual size
+(100%)**, not "fit to page". **Save as small sheets** makes the same chart on Letter or A4 paper: print at actual size, cut
+along the dashed lines, and lay each sheet over the edge of the one before.
+
+Someone who appears in the tree twice (when cousins married) is drawn in both places, and their own ancestors only
+once. Wall charts follow the privacy settings: with living people hidden, they are shown only as "Living".
+
 ## Photo books
 **Reports → Photo book...** makes a coffee table book of the selected person's family. It opens in a window of its own (on Linux, in
 your browser), already filled in: a title page, photos, the family's story, a page for each person, pedigrees, family groups, facts, a timeline

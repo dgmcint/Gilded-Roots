@@ -218,6 +218,40 @@ fn unescape(s: &str) -> String {
     s.replace("{{", "{").replace("}}", "}")
 }
 
+/// Where each computer keeps its Japanese, Chinese and Korean fonts: (path, index in a font
+/// collection). The first one found for each language is used.
+pub(crate) static ASIAN_FONTS: &[&[(&str, u32)]] = &[
+    // Japanese
+    &[
+        ("/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc", 0),
+        ("/System/Library/Fonts/Hiragino Sans GB.ttc", 0),
+        ("C:\\Windows\\Fonts\\YuGothM.ttc", 0),
+        ("C:\\Windows\\Fonts\\meiryo.ttc", 0),
+        ("C:\\Windows\\Fonts\\msgothic.ttc", 0),
+        ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", 0),
+        ("/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc", 0),
+        ("/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc", 0),
+    ],
+    // Chinese
+    &[
+        ("/System/Library/Fonts/STHeiti Light.ttc", 0),
+        ("/System/Library/Fonts/Hiragino Sans GB.ttc", 0),
+        ("C:\\Windows\\Fonts\\msyh.ttc", 0),
+        ("C:\\Windows\\Fonts\\simsun.ttc", 0),
+        ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", 2),
+        ("/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc", 2),
+        ("/usr/share/fonts/truetype/wqy/wqy-microhei.ttc", 0),
+    ],
+    // Korean
+    &[
+        ("/System/Library/Fonts/AppleSDGothicNeo.ttc", 0),
+        ("C:\\Windows\\Fonts\\malgun.ttf", 0),
+        ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", 1),
+        ("/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc", 1),
+        ("/usr/share/fonts/truetype/nanum/NanumGothic.ttf", 0),
+    ],
+];
+
 /// Japanese, Chinese and Korean letters are not in the program's own fonts, so they are taken
 /// from the fonts that come with the computer, when it has them. They are added after the
 /// program's fonts, so they are only used for those letters. Done once, when first needed.
@@ -229,38 +263,7 @@ pub(crate) fn add_asian_fonts(ctx: &eframe::egui::Context) {
     }
     let _ = ASIAN_DONE.set(());
     use eframe::egui::FontData;
-    // (path, index in a font collection). The first one found for each language is used.
-    let groups: &[&[(&str, u32)]] = &[
-        // Japanese
-        &[
-            ("/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc", 0),
-            ("/System/Library/Fonts/Hiragino Sans GB.ttc", 0),
-            ("C:\\Windows\\Fonts\\YuGothM.ttc", 0),
-            ("C:\\Windows\\Fonts\\meiryo.ttc", 0),
-            ("C:\\Windows\\Fonts\\msgothic.ttc", 0),
-            ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", 0),
-            ("/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc", 0),
-            ("/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc", 0),
-        ],
-        // Chinese
-        &[
-            ("/System/Library/Fonts/STHeiti Light.ttc", 0),
-            ("/System/Library/Fonts/Hiragino Sans GB.ttc", 0),
-            ("C:\\Windows\\Fonts\\msyh.ttc", 0),
-            ("C:\\Windows\\Fonts\\simsun.ttc", 0),
-            ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", 2),
-            ("/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc", 2),
-            ("/usr/share/fonts/truetype/wqy/wqy-microhei.ttc", 0),
-        ],
-        // Korean
-        &[
-            ("/System/Library/Fonts/AppleSDGothicNeo.ttc", 0),
-            ("C:\\Windows\\Fonts\\malgun.ttf", 0),
-            ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", 1),
-            ("/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc", 1),
-            ("/usr/share/fonts/truetype/nanum/NanumGothic.ttf", 0),
-        ],
-    ];
+    let groups = ASIAN_FONTS;
     let mut found: Vec<(String, FontData)> = Vec::new();
     let mut added = Vec::new();
     let mut seen: Vec<(&str, u32)> = Vec::new();
