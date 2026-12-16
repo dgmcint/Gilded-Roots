@@ -467,7 +467,10 @@ fn blurred(ctx: &egui::Context, path: &std::path::Path, amount: f32) -> Option<e
 
 pub(crate) fn card(painter: &egui::Painter, rect: Rect, rounding: f32, fill: Color32, edge: Stroke, dark: bool) {
     let shadow = egui::epaint::Shadow { offset: vec2(0.0, 2.0), blur: 8.0, spread: 0.0, color: Color32::from_black_alpha(if dark { 110 } else { 48 }) };
-    painter.add(shadow.as_shape(rect, rounding));
+    // (a shadow is filled in, so under a see-through card it would hide the picture)
+    if fill.a() == 255 {
+        painter.add(shadow.as_shape(rect, rounding));
+    }
     painter.rect(rect, rounding, fill, edge);
 }
 
