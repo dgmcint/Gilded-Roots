@@ -17,9 +17,19 @@ pub(crate) const BOTH_SIDES: u8 = 2;
 pub(crate) const COUPLE: u8 = 3;
 pub(crate) const HOURGLASS: u8 = 4;
 pub(crate) const FAN: u8 = 5;
+pub(crate) const FORM: u8 = 6;
+
+#[path = "wallform.rs"]
+mod form;
+use form::FORM_MOST;
+pub(crate) const WHEEL: u8 = 7;
+pub(crate) const TIMELINE: u8 = 8;
+
+#[path = "wallmore.rs"]
+mod more;
 
 /// Sheets to choose from: name, short and long side in inches.
-pub(crate) const SIZES: [(&str, f32, f32); 10] = [
+pub(crate) const SIZES: [(&str, f32, f32); 17] = [
     ("16 × 20 in", 16.0, 20.0),
     ("18 × 24 in", 18.0, 24.0),
     ("22 × 28 in", 22.0, 28.0),
@@ -29,11 +39,31 @@ pub(crate) const SIZES: [(&str, f32, f32); 10] = [
     ("A2 (42 × 59 cm)", 16.535, 23.386),
     ("A1 (59 × 84 cm)", 23.386, 33.11),
     ("A0 (84 × 119 cm)", 33.11, 46.811),
+    ("36 × 36 in, square", 36.0, 36.0),
+    ("24 × 48 in, panorama", 24.0, 48.0),
+    ("36 × 60 in, panorama", 36.0, 60.0),
+    ("24 × 72 in, banner", 24.0, 72.0),
+    ("36 × 108 in, banner", 36.0, 108.0),
+    ("36 × 96 in, banner", 36.0, 96.0),
+    ("42 × 42 in, square", 42.0, 42.0),
     ("Your own size", 0.0, 0.0),
 ];
-const OWN: u8 = 9;
+const OWN: u8 = 16;
 /// After the sheets: a roll, as long as the tree needs.
-const ROLL: u8 = 10;
+const ROLL: u8 = 17;
+
+/// Sheets that suit each kind of chart: which, and whether it stands tall.
+fn suits(kind: u8) -> &'static [(u8, bool)] {
+    match kind {
+        DESCENDANTS => &[(12, false), (13, false), (ROLL, false)],
+        BOTH_SIDES | COUPLE | HOURGLASS => &[(10, false), (11, false), (14, false)],
+        FAN => &[(3, false), (9, false)],
+        WHEEL => &[(9, false), (15, false)],
+        TIMELINE => &[(5, false), (11, false), (ROLL, false)],
+        FORM => &[(3, true), (5, true)],
+        _ => &[(3, false), (5, false)],
+    }
+}
 
 /// More boxes than this and the rest are left off, with a note saying so.
 const MOST: usize = 12000;
@@ -49,6 +79,13 @@ pub(crate) struct Opts {
     pub(crate) way: u8,
     /// Small families may be listed under their parents when the sheet is short of room.
     pub(crate) stack: bool,
+    /// On the pedigree form: leave lines to write what is not known, or print the whole form empty.
+    pub(crate) write_in: bool,
+    #[serde(skip)]
+    pub(crate) blank: bool,
+    /// On the timeline: 0 ancestors, 1 descendants, 2 both; and what was happening in the world.
+    pub(crate) lives: u8,
+    pub(crate) events: bool,
     pub(crate) turn: bool,
     pub(crate) fan: u16,
     pub(crate) size: u8,
@@ -79,6 +116,7 @@ pub(crate) struct Opts {
     pub(crate) look: u8,
     pub(crate) sheet: bool,
     pub(crate) border: bool,
+    pub(crate) braid: bool,
     pub(crate) colours: u8,
     pub(crate) curved: bool,
 }
@@ -86,10 +124,10 @@ pub(crate) struct Opts {
 impl Default for Opts {
     fn default() -> Self {
         Opts {
-            kind: ANCESTORS, up: 30, down: 30, way: 0, stack: true, turn: false, fan: 180, size: 3, tall: false, own_w: 40.0, own_h: 30.0, roll: 36.0,
+            kind: ANCESTORS, up: 30, down: 30, way: 0, stack: true, write_in: true, blank: false, lives: 0, events: true, turn: false, fan: 180, size: 3, tall: false, own_w: 40.0, own_h: 30.0, roll: 36.0,
             cm: false, margin: 0.75, pt: 12.0, spread: true, zoom: 1.0, dx: 0.0, dy: 0.0, photos: false, dates: true, places: true,
             marriages: true, title: String::new(), subtitle: String::new(), title_at: 0, title_size: 1.0, footer: true, look: 0, sheet: true,
-            border: true, colours: 0, curved: true,
+            border: true, braid: false, colours: 0, curved: true,
         }
     }
 }
@@ -129,8 +167,8 @@ const LOOKS: [Look; 5] = [
     Look { sheet: [250, 250, 248], ink: [32, 36, 42], soft: [92, 98, 108], gilt: [150, 156, 164], card: Some([255, 255, 255]), serif: false, hues: [[200, 84, 60], [226, 160, 56], [48, 124, 140], [76, 92, 150], [112, 148, 78], [150, 88, 140], [64, 150, 126], [140, 110, 84]] },
     // Midnight
     Look { sheet: [22, 32, 52], ink: [246, 236, 214], soft: [196, 188, 170], gilt: [212, 176, 98], card: Some([33, 45, 70]), serif: true, hues: [[214, 128, 106], [142, 180, 138], [128, 170, 214], [222, 184, 104], [186, 150, 204], [120, 190, 190], [224, 154, 110], [178, 186, 130]] },
-    // Ink saver
-    Look { sheet: [255, 255, 255], ink: [0, 0, 0], soft: [50, 50, 50], gilt: [110, 110, 110], card: None, serif: false, hues: OLD_HUES },
+    // Black and white
+    Look { sheet: [255, 255, 255], ink: [0, 0, 0], soft: [50, 50, 50], gilt: [110, 110, 110], card: None, serif: false, hues: [[0; 3], [90; 3], [45; 3], [125; 3], [20; 3], [105; 3], [65; 3], [140; 3]] },
 ];
 
 impl Look {
@@ -613,6 +651,8 @@ pub(crate) struct Chart {
     pub(crate) off_paper: bool,
     /// The names had to be made smaller than asked to fit the roll.
     pub(crate) squeezed: bool,
+    /// People left off the timeline because nothing says when they lived.
+    pub(crate) undated: usize,
     pub(crate) title: String,
     /// Where each box is, the first person's first. A fan has none.
     pub(crate) boxes: Vec<(u32, [f32; 4])>,
@@ -630,7 +670,7 @@ struct Frame {
 
 fn frame(o: &Opts, short: f32, has_sub: bool) -> Frame {
     let m = o.margin.clamp(0.25, 6.0) * IN;
-    let edge = m + if o.border { short / 45.0 } else { 0.0 };
+    let edge = m + if o.border && o.braid { short / 28.0 } else if o.border { short / 45.0 } else { 0.0 };
     let title = short / 24.0 * o.title_size.clamp(0.3, 3.0);
     let block = if o.title_at == 2 { 0.0 } else { title * if has_sub { 2.35 } else { 1.75 } };
     let foot = if o.footer { short / 60.0 } else { 0.0 };
@@ -647,7 +687,9 @@ pub(crate) fn layout(src: &Source, o: &Opts) -> Chart {
         o.title.trim().to_string()
     } else {
         match o.kind {
-            DESCENDANTS => trf("Descendants of {}", &["Descendants of ", ""], &[name.clone()]),
+            FORM if o.blank => tr("Family pedigree").to_string(),
+            TIMELINE if o.lives != 0 => trf("The family of {}", &["The family of ", ""], &[name.clone()]),
+            DESCENDANTS | WHEEL => trf("Descendants of {}", &["Descendants of ", ""], &[name.clone()]),
             HOURGLASS => trf("The family of {}", &["The family of ", ""], &[name.clone()]),
             COUPLE if src.couple().is_some() => {
                 let (a, b) = src.couple().unwrap();
@@ -658,8 +700,14 @@ pub(crate) fn layout(src: &Source, o: &Opts) -> Chart {
         }
     };
     let has_sub = !o.subtitle.trim().is_empty();
-    let mut ch = Chart { scene: Scene::default(), pics: Vec::new(), smallest: f32::MAX, names: 0.0, people: 0, cut: false, tree: [0.0; 4], off_paper: false, squeezed: false, title, boxes: Vec::new() };
-    if o.kind == FAN {
+    let mut ch = Chart { scene: Scene::default(), pics: Vec::new(), smallest: f32::MAX, names: 0.0, people: 0, cut: false, tree: [0.0; 4], off_paper: false, squeezed: false, undated: 0, title, boxes: Vec::new() };
+    if o.kind == FORM {
+        form::form(src, o, look, &mut ch, has_sub);
+    } else if o.kind == WHEEL {
+        more::wheel(src, o, look, &mut ch, has_sub);
+    } else if o.kind == TIMELINE {
+        more::timeline(src, o, look, &mut ch, has_sub);
+    } else if o.kind == FAN {
         fan(src, o, look, &mut ch, has_sub);
     } else {
         boxes(src, o, look, &mut ch, has_sub);
@@ -938,7 +986,10 @@ fn background(o: &Opts, look: &Look, ch: &mut Chart, f: &Frame, has_sub: bool) {
     let m = o.margin.clamp(0.25, 6.0) * IN;
     if o.border {
         let u = short / 900.0;
-        if look.serif {
+        if o.braid {
+            let sheet = if o.sheet { look.sheet } else { [255, 255, 255] };
+            more::braid(&mut ch.scene, look, sheet, m, short / 42.0);
+        } else if look.serif {
             // two rules, the inner one stepping in at the corners, as on old certificates
             ch.scene.path(round_rect(m, m, w - 2.0 * m, h - 2.0 * m, 0.0), None, Some((look.gilt, 2.6 * u)));
             let i = m + 6.5 * u;
@@ -1000,7 +1051,7 @@ fn background(o: &Opts, look: &Look, ch: &mut Chart, f: &Frame, has_sub: bool) {
             _ => t.clone(),
         };
         let size = (short / 130.0).clamp(6.0, 22.0);
-        let s = format!("{n}  ·  {day}  ·  Gilded Roots");
+        let s = if ch.people == 0 { "Gilded Roots".to_string() } else { format!("{n}  ·  {day}  ·  Gilded Roots") };
         let y = h - f.l.min(f.r) - size * 0.15;
         ch.scene.centred(w / 2.0, y, size, look.plain(), look.soft, &s);
     }
@@ -1308,6 +1359,7 @@ struct Shown {
     cut: bool,
     off_paper: bool,
     squeezed: bool,
+    undated: usize,
     img: egui::ColorImage,
 }
 
@@ -1334,13 +1386,15 @@ pub(crate) struct State {
     error: String,
 }
 
-fn smallest_words(pt: f32) -> (&'static str, bool) {
-    if pt >= 8.5 {
-        ("Easy to read up close.", true)
-    } else if pt >= 5.5 {
-        ("Readable up close, like a phone book.", true)
-    } else {
+fn smallest_words(names: f32, least: f32) -> (&'static str, bool) {
+    if least < 5.0 || names < 6.0 {
         ("Too small to read. Choose a larger sheet, fewer generations or a roll.", false)
+    } else if names < 8.0 || least < 6.0 {
+        ("Small: ink spreads a little on plan paper, so keep names at 8 pt or more if you can.", false)
+    } else if names < 10.0 {
+        ("Readable up close. To read it standing back, names should be 10 to 12 pt or more.", true)
+    } else {
+        ("A good size to read on a wall.", true)
     }
 }
 
@@ -1452,7 +1506,7 @@ impl App {
                 let ch = layout(&src, &o2);
                 let long = ch.scene.w.max(ch.scene.h);
                 let scale = if close { (most.min(9000.0) / long).min(1.6) } else { 1500.0 / long };
-                let r = pdf(&src, &ch, if close { 72.0 } else { 30.0 }, Sheets::One).and_then(|b| pdfview::render_page(&Arc::new(b), 0, scale)).map(|(_, img)| Shown { w: ch.scene.w, h: ch.scene.h, tree: ch.tree, first: ch.boxes.first().map(|b| ((b.1[0] + b.1[2]) / 2.0, (b.1[1] + b.1[3]) / 2.0)).unwrap_or((ch.scene.w / 2.0, ch.scene.h / 2.0)), smallest: ch.smallest, names: ch.names, people: ch.people, cut: ch.cut, off_paper: ch.off_paper, squeezed: ch.squeezed, img });
+                let r = pdf(&src, &ch, if close { 72.0 } else { 30.0 }, Sheets::One).and_then(|b| pdfview::render_page(&Arc::new(b), 0, scale)).map(|(_, img)| Shown { w: ch.scene.w, h: ch.scene.h, tree: ch.tree, first: ch.boxes.first().map(|b| ((b.1[0] + b.1[2]) / 2.0, (b.1[1] + b.1[3]) / 2.0)).unwrap_or((ch.scene.w / 2.0, ch.scene.h / 2.0)), smallest: ch.smallest, names: ch.names, people: ch.people, cut: ch.cut, off_paper: ch.off_paper, squeezed: ch.squeezed, undated: ch.undated, img });
                 let _ = tx.send(r);
                 ctx2.request_repaint();
             });
@@ -1486,8 +1540,14 @@ impl App {
         });
         if let Some((s, _)) = &w.shown {
             let warn = ui.visuals().warn_fg_color;
-            let (words, fine) = smallest_words(s.smallest);
+            let (words, fine) = smallest_words(s.names, s.smallest);
             if fine { ui.label(RichText::new(tr_dyn(words)).weak()) } else { ui.label(RichText::new(tr_dyn(words)).color(warn)) };
+            if !fine && o.size != ROLL && !matches!(o.kind, FAN | WHEEL) && ui.button(tr("Use a roll, with names at 10 pt")).clicked() {
+                (o.size, o.pt, o.zoom) = (ROLL, 10.0, 1.0);
+            }
+            if s.undated > 0 {
+                ui.label(RichText::new(trf("Left out because nothing says when they lived: {}", &["Left out because nothing says when they lived: ", ""], &[s.undated.to_string()])).weak());
+            }
             if s.off_paper {
                 ui.label(RichText::new(tr("Part of the tree is off the paper or in the margin. Make it smaller, move it, or press Centre.")).color(warn));
             }
@@ -1644,7 +1704,8 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
         ui.label(RichText::new(s).strong());
     };
     head(ui, tr("Chart"));
-    egui::ComboBox::from_id_salt("wall-kind").width(250.0).selected_text(tr_dyn(KINDS[(o.kind as usize).min(5)].0)).show_ui(ui, |ui| {
+    let was = o.kind;
+    egui::ComboBox::from_id_salt("wall-kind").width(250.0).selected_text(tr_dyn(KINDS[(o.kind as usize).min(8)].0)).show_ui(ui, |ui| {
         for (i, (n, why)) in KINDS.iter().enumerate() {
             if i as u8 == COUPLE && src.couple().is_none() {
                 continue;
@@ -1652,6 +1713,11 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
             ui.selectable_value(&mut o.kind, i as u8, tr_dyn(n)).on_hover_text(tr_dyn(why));
         }
     });
+    // a tree of boxes and lines, rather than a circle, a form or a calendar
+    let tree = o.kind < FAN;
+    if o.kind == FORM && was != FORM {
+        o.tall = true; // the last column is long
+    }
     let gens = |ui: &mut egui::Ui, v: &mut usize, label: &str, most: usize| {
         ui.horizontal(|ui| {
             ui.label(label);
@@ -1671,6 +1737,17 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
         });
     };
     match o.kind {
+        FORM => {
+            let mut g = form::form_gens(o);
+            ui.horizontal(|ui| {
+                ui.label(tr("Generations:"));
+                if ui.add(egui::Slider::new(&mut g, 4..=FORM_MOST)).changed() {
+                    o.up = g - 1;
+                }
+            });
+            ui.checkbox(&mut o.blank, tr("Empty form, to fill in by hand"));
+            ui.add_enabled(!o.blank, egui::Checkbox::new(&mut o.write_in, tr("Leave lines to write in what is missing")));
+        }
         FAN => {
             let mut g = o.up.min(FAN_MOST);
             ui.horizontal(|ui| {
@@ -1681,14 +1758,24 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
             });
             pick(ui, &mut o.fan, &[(180, "Half circle"), (240, "Open fan"), (360, "Full circle")]);
         }
-        DESCENDANTS => gens(ui, &mut o.down, tr("Generations forward:"), 30),
+        TIMELINE => {
+            pick(ui, &mut o.lives, &[(0, "Ancestors"), (1, "Descendants"), (2, "Both")]);
+            if o.lives != 1 {
+                gens(ui, &mut o.up, tr("Generations back:"), 30);
+            }
+            if o.lives != 0 {
+                gens(ui, &mut o.down, tr("Generations forward:"), 30);
+            }
+            ui.checkbox(&mut o.events, tr("What was happening in the world"));
+        }
+        DESCENDANTS | WHEEL => gens(ui, &mut o.down, tr("Generations forward:"), 30),
         HOURGLASS => {
             gens(ui, &mut o.up, tr("Generations back:"), 30);
             gens(ui, &mut o.down, tr("Generations forward:"), 30);
         }
         _ => gens(ui, &mut o.up, tr("Generations back:"), 30),
     }
-    if o.kind != FAN {
+    if tree {
         pick(ui, &mut o.way, &[(0, "Best fit"), (1, "Sideways"), (2, "Up and down")]);
         ui.checkbox(&mut o.turn, tr("Turn it round")).on_hover_text(tr("Start from the other end of the sheet"));
         if o.way != 1 {
@@ -1697,10 +1784,20 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
     }
 
     head(ui, tr("Paper"));
-    let name = |i: u8| if i == ROLL { tr("A roll, as long as it needs").to_string() } else { tr_dyn(SIZES[(i as usize).min(9)].0) };
+    let name = |i: u8| if i == ROLL { tr("A roll, as long as it needs").to_string() } else { tr_dyn(SIZES[(i as usize).min(OWN as usize)].0) };
     egui::ComboBox::from_id_salt("wall-size").width(250.0).selected_text(name(o.size)).show_ui(ui, |ui| {
-        for i in 0..=ROLL {
+        for i in [0, 1, 2, 3, 4, 5, 9, 15, 10, 11, 12, 14, 13, 6, 7, 8, OWN, ROLL] {
             ui.selectable_value(&mut o.size, i, name(i));
+        }
+    });
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new(tr("Good for this chart:")).weak());
+        for (i, tall) in suits(o.kind) {
+            let here = o.size == *i && (*i >= OWN || SIZES[*i as usize].1 == SIZES[*i as usize].2 || o.tall == *tall);
+            let short = if *i == ROLL { tr("Roll").to_string() } else { format!("{:.0} × {:.0}", SIZES[*i as usize].1, SIZES[*i as usize].2) };
+            if ui.add_enabled(!here, egui::Button::new(short).small()).clicked() {
+                (o.size, o.tall) = (*i, *tall);
+            }
         }
     });
     // inches inside, shown in whichever the person uses
@@ -1715,12 +1812,12 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
     if o.size == ROLL {
         ui.horizontal_wrapped(|ui| {
             ui.label(tr("Roll width:"));
-            for r in [24.0, 36.0, 42.0] {
+            for r in [24.0, 36.0, 42.0, 44.0] {
                 ui.selectable_value(&mut o.roll, r, if cm { format!("{:.0} cm", r * 2.54) } else { format!("{r:.0} in") });
             }
             side(ui, &mut o.roll, 8.0, 100.0);
         });
-        if o.kind != FAN {
+        if !matches!(o.kind, FAN | WHEEL) {
             ui.add(egui::Slider::new(&mut o.pt, 6.0..=36.0).text(tr("Size of names (pt)")));
             ui.label(RichText::new(tr("The sheet is made as long as the tree needs at this size.")).weak().small());
         }
@@ -1731,7 +1828,10 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
             ui.label(tr("High:"));
             side(ui, &mut o.own_h, 5.0, 200.0);
         });
-    } else {
+        if ![o.own_w, o.own_h].iter().any(|v| [24.0, 36.0, 42.0, 44.0].iter().any(|r| (v - r).abs() < 0.2)) {
+            ui.label(RichText::new(tr("Rolls of paper are 24, 36, 42 or 44 inches wide. Making one side match saves trimming.")).weak().small());
+        }
+    } else if o.size != 9 && o.size != 15 {
         pick(ui, &mut o.tall, &[(false, "Wide"), (true, "Tall")]);
     }
     ui.horizontal(|ui| {
@@ -1741,7 +1841,7 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
     });
 
     head(ui, tr("Place on the sheet"));
-    if o.kind != FAN {
+    if tree {
         ui.checkbox(&mut o.spread, tr("Spread out to fill the sheet"));
     }
     let mut z = o.zoom * 100.0;
@@ -1764,7 +1864,9 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
 
     head(ui, tr("What to show"));
     ui.horizontal_wrapped(|ui| {
-        ui.checkbox(&mut o.photos, tr("Photos"));
+        if o.kind <= FAN {
+            ui.checkbox(&mut o.photos, tr("Photos"));
+        }
         ui.checkbox(&mut o.dates, tr("Dates"));
         ui.checkbox(&mut o.places, tr("Places"));
         ui.checkbox(&mut o.marriages, tr("Marriages"));
@@ -1781,28 +1883,36 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
 
     head(ui, tr("Look"));
     let before = o.look;
-    pick(ui, &mut o.look, &[(0, "Heirloom"), (1, "Classic"), (2, "Modern"), (3, "Midnight"), (4, "Ink saver")]);
+    pick(ui, &mut o.look, &[(0, "Heirloom"), (1, "Classic"), (2, "Modern"), (3, "Midnight"), (4, "Black and white")]);
+    if o.look == 4 {
+        ui.label(RichText::new(tr("Only black and grey on white, for a plan or engineering print, which costs far less than a colour poster.")).weak().small());
+    }
     if before != o.look {
         o.sheet = true;
     }
     if LOOKS[(o.look as usize).min(4)].sheet != [255, 255, 255] && o.look != 3 {
         ui.checkbox(&mut o.sheet, tr("Colour the whole sheet")).on_hover_text(tr("Turn off if the chart will be printed on coloured or cream paper"));
     }
-    ui.checkbox(&mut o.border, tr("Border"));
-    if o.kind != FAN {
+    let mut edge = if !o.border { 0 } else if o.braid { 2 } else { 1 };
+    pick(ui, &mut edge, &[(1, "Ruled border"), (2, "Braided border"), (0, "No border")]);
+    (o.border, o.braid) = (edge > 0, edge == 2);
+    if tree {
         pick(ui, &mut o.curved, &[(true, "Curved lines"), (false, "Square lines")]);
     }
     pick(ui, &mut o.colours, &[(0, "Colour by branch"), (1, "By generation"), (2, "One colour")]);
     ui.add_space(10.0);
 }
 
-const KINDS: [(&str, &str); 6] = [
+const KINDS: [(&str, &str); 9] = [
     ("Ancestors", "Parents, grandparents and back"),
     ("Descendants", "Children, grandchildren and on, with their husbands and wives"),
     ("Ancestors, both sides", "The person in the middle, the father's family on one side and the mother's on the other"),
-    ("Ancestors of a couple", "Husband and wife in the middle, his family on one side and hers on the other"),
-    ("Ancestors and descendants", "The person in the middle, with the family before and after"),
+    ("Bow-tie: ancestors of a couple", "Husband and wife in the middle, his family on one side and hers on the other"),
+    ("Hourglass: ancestors and descendants", "The person in the middle, with the family before and after"),
     ("Fan", "Ancestors in rings around the person"),
+    ("Pedigree form, numbered", "A column for each generation, with every ancestor numbered and lines to write in what is missing"),
+    ("Wheel of descendants", "The first couple in the middle and each generation in a ring around them"),
+    ("Timeline of lives", "Each life as a bar on a calendar, with what was happening in the world"),
 ];
 
 #[cfg(test)]
@@ -2029,6 +2139,16 @@ mod tests {
             ("fan240", Opts { kind: FAN, up: 6, fan: 240, look: 2, ..Opts::default() }),
             ("fan360", Opts { kind: FAN, up: 8, fan: 360, look: 3, size: OWN, own_w: 36.0, own_h: 36.0, ..Opts::default() }),
             ("roll", Opts { size: ROLL, way: 2, look: 4, ..Opts::default() }),
+            ("banner", Opts { kind: DESCENDANTS, size: 13, ..Opts::default() }),
+            ("panorama", Opts { kind: COUPLE, size: 11, ..Opts::default() }),
+            ("form10", Opts { kind: FORM, up: 9, size: 5, tall: true, ..Opts::default() }),
+            ("wheel", Opts { kind: WHEEL, size: 9, ..Opts::default() }),
+            ("timeline", Opts { kind: TIMELINE, size: 5, ..Opts::default() }),
+            ("timelinedesc", Opts { kind: TIMELINE, size: 11, lives: 2, look: 2, ..Opts::default() }),
+            ("braid", Opts { braid: true, kind: FAN, up: 6, ..Opts::default() }),
+            ("form", Opts { kind: FORM, up: 8, tall: true, ..Opts::default() }),
+            ("form6", Opts { kind: FORM, up: 5, look: 1, size: 1, colours: 2, ..Opts::default() }),
+            ("formblank", Opts { kind: FORM, up: 8, tall: true, blank: true, look: 4, ..Opts::default() }),
             ("growing", Opts { way: 2, photos: true, tall: true, title_at: 1, ..Opts::default() }),
         ] {
             let t = std::time::Instant::now();

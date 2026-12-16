@@ -655,16 +655,24 @@ poster printer of a print shop. The picture in the window is the sheet as it wil
 - **Chart**: ancestors, descendants, ancestors on both sides of a person, the ancestors of a couple, ancestors and
   descendants together, or a fan. Choose how many generations, and whether the tree runs sideways or up and down
   (**Best fit** picks whichever gives larger words).
-- **Paper**: the usual poster sizes, A2 to A0, a size of your own, or **a roll**. On a sheet the tree is made to fit the
-  paper. On a roll you choose the size of the names, and the paper is made as long as it needs to be.
+- **Pedigree form, numbered**: a column for each generation, four to ten of them, with every ancestor numbered (a father's
+  number is twice his child's, a mother's is one more). Lines are left to write in what is missing. Tick **Empty form** to
+  print one with no names at all, to fill in by hand. A small arrow marks a line that goes back further than the sheet.
+- **Wheel of descendants**: the first couple in the middle and each generation in a ring around them. It suits a square sheet.
+- **Timeline of lives**: each life is a bar on a calendar, with what was happening in the world above. Lives with a guessed
+  beginning or end are drawn dashed, and an arrow means the person is living. People with nothing to say when they lived are
+  left out, and the window says how many.
+- **Paper**: the usual poster sizes, a square, panoramas and banners, A2 to A0, a size of your own, or **a roll**. On a sheet the tree is made to fit the
+  paper. Sheets that suit the chart are suggested. On a roll you choose the size of the names, and the paper is made as long as it needs to be.
 - **Place on the sheet**: drag the tree in the picture, or use the arrows and the size slider. **Centre** puts it back.
 - **List small branches when room is short**: in a tree that runs up and down, the far ends are listed in columns, each
   person indented from the one they belong to, instead of side by side, so more people fit with larger words.
-- **Names and smallest words** above the picture are the sizes on paper, in points (a book is about 11). A warning shows when
-  words would be too small to read: use a larger sheet, fewer generations or a roll, or turn off places.
+- **Names and smallest words** above the picture are the sizes on paper, in points (a book is about 11). Keep names at
+  8 points or more on plan paper, and 10 to 12 to read them standing back. A warning shows when words are small: use a larger sheet, fewer generations or a roll, or turn off places.
 - **Look closer** shows the sheet about as large as it will be printed.
 - The rest is how it looks: photos, dates, places and marriages; title and border; five looks; and colours by branch or
-  generation. **Ink saver** is plain black lines on white, for the cheaper black and white plan prints.
+  generation. **Black and white** is only black and grey on white, for a plan or
+  engineering print on bond paper, which costs far less than a colour poster. The border can be ruled or braided.
 
 **Save for the print shop** makes one PDF exactly the size of the sheet. Ask the shop to print it **at actual size
 (100%)**, not "fit to page". **Save as small sheets** makes the same chart on Letter or A4 paper: print at actual size, cut

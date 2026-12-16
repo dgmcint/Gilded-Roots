@@ -60,7 +60,7 @@ pub const HISTORY: &[(i32, i32, &str, &str)] = &[
 ];
 
 /// Which regions a person's places belong to.
-fn regions_of(p: &Person) -> Vec<&'static str> {
+pub(crate) fn regions_of(p: &Person) -> Vec<&'static str> {
     let mut all = String::new();
     for s in [&p.bp, &p.dp, &p.chp, &p.bup] {
         all.push_str(&s.to_lowercase());

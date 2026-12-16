@@ -11,7 +11,8 @@ Major work so far, in the order it was done.
   folder, and goes with backups and Family Tree Archives. Nothing is sent over the internet, and the book follows
   the privacy settings for living people and private notes.
 - **Wall chart** (Reports > Wall chart): a family tree on one very large sheet, for a print shop's plotter or poster
-  printer. Ancestors, descendants, both sides of a family, a couple, before and after, or a fan; sheets from 16 x 20 inches to
+  printer. Ancestors, descendants, both sides of a family, a couple, before and after, a fan, a wheel of descendants, a timeline of lives
+  with world events, or a numbered pedigree form with lines to write in (or left quite empty to fill in by hand); sheets from 16 x 20 inches to
   A0, your own size, or a roll as long as the tree needs. Drag the tree to where it looks best, make it larger or smaller,
   and choose the title, border, colours, photos and look. The PDF is exactly the size of the sheet. It can also be
   saved as ordinary sheets to print at home and tape together.
