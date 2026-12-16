@@ -864,6 +864,19 @@ pub(crate) fn apply_theme(ctx: &egui::Context, settings: &Settings) {
             w.fg_stroke.color = c;
         }
     }
+    // Faint text over a wallpaper: a picture can leave any shade behind it, so it is kept nearer to
+    // the text colour, but not so near that a hint in an empty box looks typed. (Faint text is
+    // halfway between the text and this.)
+    if !settings.wallpaper.is_empty() {
+        let under = crate::wallpaper::worst(settings, behind);
+        let ink = v.widgets.noninteractive.fg_stroke.color;
+        let enough = (contrast(ink, under) * 0.6).min(4.5);
+        let mut i = 0;
+        while contrast(mix(ink, v.widgets.noninteractive.weak_bg_fill, 0.5), under) < enough && i < 30 {
+            v.widgets.noninteractive.weak_bg_fill = mix(v.widgets.noninteractive.weak_bg_fill, ink, 0.9);
+            i += 1;
+        }
+    }
     let (sel_bg, sel_fg) = readable_selection(accent, behind, &texts);
     v.selection.bg_fill = sel_bg;
     v.selection.stroke = Stroke::new(if settings.high_contrast { 2.0_f32 } else { 1.0_f32 }, sel_fg);
