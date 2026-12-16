@@ -1348,6 +1348,22 @@ fn wedge(c: (f32, f32), r0: f32, r1: f32, a: f32, b: f32) -> Vec<Seg> {
 /// The most generations a fan can hold and still be read.
 pub(crate) const FAN_MOST: usize = 10;
 
+/// Shorter ways to write a name: without what is in brackets, with initials for the middle names,
+/// and without them.
+fn shorter(name: &str) -> Vec<String> {
+    let plain = name.split_once('(').and_then(|(a, b)| Some(format!("{} {}", a.trim(), b.split_once(')')?.1.trim()))).unwrap_or_else(|| name.to_string());
+    let w: Vec<&str> = plain.split_whitespace().collect();
+    let mut v = vec![w.join(" ")];
+    if let [first, mid @ .., last] = &w[..] {
+        if !mid.is_empty() {
+            v.push(format!("{first} {} {last}", mid.iter().filter_map(|m| m.chars().next()).map(|c| format!("{c}.")).collect::<Vec<_>>().join(" ")));
+            v.push(format!("{first} {last}"));
+        }
+    }
+    v.retain(|x| x != name);
+    v
+}
+
 fn fan(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
     use std::f32::consts::PI;
     let (pw, ph) = o.sheet_size().unwrap_or_else(|| {
@@ -1410,6 +1426,75 @@ fn fan(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
         let a = total / slots as f32;
         let along = g <= 3;
         let pad = u * 0.06;
+        type Lines = Vec<(String, Face, f32, Rgb)>;
+        // up to five lines following the curve, no larger than `most`
+        let curved = |id: u32, p: &Person, most: f32| -> (Lines, f32) {
+            let name = display_name(p);
+            let room = a * r0.max(u) * 0.95 - 2.0 * pad;
+            let mut size = most;
+            loop {
+                let mut lines: Lines = wrap(look.bold(), size, &name, room).into_iter().map(|l| (l, look.bold(), size, look.ink)).collect();
+                let fs = size * 0.72;
+                for f in wr.facts(id, None) {
+                    lines.extend(wrap(look.plain(), fs, &f, room).into_iter().map(|l| (l, look.plain(), fs, look.soft)));
+                }
+                let tall: f32 = lines.iter().map(|l| l.2 * 1.2).sum();
+                let wide = lines.iter().map(|l| text_w(l.1, l.2, &l.0)).fold(0.0, f32::max);
+                if (tall <= (r1 - r0) - 1.6 * pad && wide <= room) || size < u * 0.05 {
+                    return (lines, size);
+                }
+                size *= 0.95;
+            }
+        };
+        // outward, like the spokes of a wheel: the sizes of the lines are parts of the name's
+        let deep = r1 - r0 - 2.0 * pad;
+        let thick = a * r0 * 0.94;
+        let spoke = |p: &Person, name: &str, most: f32| -> (Lines, f32) {
+            let l2 = if o.dates { life(p) } else { String::new() };
+            let l3 = if o.places { p.bp.split(',').map(str::trim).filter(|s| !s.is_empty()).take(2).collect::<Vec<_>>().join(", ") } else { String::new() };
+            let mut lines: Lines = vec![(name.to_string(), look.bold(), 1.0f32, look.ink)];
+            for x in [l2, l3] {
+                if !x.is_empty() {
+                    lines.push((x, look.plain(), 0.76, look.soft));
+                }
+            }
+            // far out there is only room for the name, then for name and years
+            while lines.len() > 1 && thick / (lines.iter().map(|l| l.2).sum::<f32>() * 1.18) < u * 0.085 {
+                lines.pop();
+            }
+            let wide = text_w(look.bold(), 1.0, name);
+            let mut size = (thick / (lines.iter().map(|l| l.2).sum::<f32>() * 1.18)).min(most);
+            if size * wide > deep {
+                // two lines for a long name if they come out larger
+                let one = deep / wide;
+                let mut two = (thick / ((lines.iter().map(|l| l.2).sum::<f32>() + 1.0) * 1.18)).min(most);
+                size = one;
+                while two > one {
+                    let half = wrap(look.bold(), two, name, deep);
+                    if half.len() == 2 && half.iter().all(|l| text_w(look.bold(), two, l) <= deep) {
+                        size = two;
+                        lines.splice(0..1, half.into_iter().map(|l| (l, look.bold(), 1.0, look.ink)));
+                        break;
+                    }
+                    two *= 0.96;
+                }
+            }
+            for l in lines.iter_mut().filter(|l| l.1 == look.plain()) {
+                let w = text_w(l.1, size * l.2, &l.0);
+                if w > deep {
+                    l.2 *= deep / w;
+                }
+            }
+            (lines, size)
+        };
+        // everyone in a ring is written at about the same size: what suits nearly all of them
+        let mut all: Vec<f32> = (0..slots)
+            .filter_map(|i| at(g, i).and_then(|id| Some((id, src.db.people.get(&id)?))))
+            .map(|(id, p)| if along { curved(id, p, u * 0.185).1 } else { spoke(p, &display_name(p), u * 0.17).1 })
+            .collect();
+        all.sort_by(f32::total_cmp);
+        let usual = all.get(all.len() / 4).copied().unwrap_or(u * 0.1);
+        let most = (usual * 1.12).min(u * if along { 0.185 } else { 0.17 });
         for i in 0..slots {
             let (a0, a1) = (-total / 2.0 + a * i as f32, -total / 2.0 + a * (i + 1) as f32);
             let who = at(g, i).and_then(|id| Some((id, src.db.people.get(&id)?)));
@@ -1425,24 +1510,8 @@ fn fan(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
             let name = display_name(p);
             let t = (a0 + a1) / 2.0;
             if along {
-                // up to five lines following the curve
                 let rm = (r0 + r1) / 2.0;
-                let room = a * r0.max(u) * 0.95 - 2.0 * pad;
-                let mut size = u * 0.185;
-                let mut lines: Vec<(String, Face, f32, Rgb)>;
-                loop {
-                    lines = wrap(look.bold(), size, &name, room).into_iter().map(|l| (l, look.bold(), size, look.ink)).collect();
-                    let fs = size * 0.72;
-                    for f in wr.facts(id, None) {
-                        lines.extend(wrap(look.plain(), fs, &f, room).into_iter().map(|l| (l, look.plain(), fs, look.soft)));
-                    }
-                    let tall: f32 = lines.iter().map(|l| l.2 * 1.2).sum();
-                    let wide = lines.iter().map(|l| text_w(l.1, l.2, &l.0)).fold(0.0, f32::max);
-                    if (tall <= (r1 - r0) - 1.6 * pad && wide <= room) || size < u * 0.05 {
-                        break;
-                    }
-                    size *= 0.95;
-                }
+                let (lines, size) = curved(id, p, most);
                 let tall: f32 = lines.iter().map(|l| l.2 * 1.2).sum();
                 // below the middle the words are turned round, so they are never upside down
                 let flip = t.abs() > PI * 0.56;
@@ -1455,39 +1524,15 @@ fn fan(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
                 }
                 ch.names = if g == gens { size } else { ch.names };
             } else {
-                // outward, like the spokes of a wheel
-                let deep = r1 - r0 - 2.0 * pad;
-                let thick = a * r0 * 0.94;
-                let l2 = if o.dates { life(p) } else { String::new() };
-                let l3 = if o.places { p.bp.split(',').map(str::trim).filter(|s| !s.is_empty()).take(2).collect::<Vec<_>>().join(", ") } else { String::new() };
-                let mut lines = vec![(name.clone(), look.bold(), 1.0f32, look.ink)];
-                for x in [l2, l3] {
-                    if !x.is_empty() {
-                        lines.push((x, look.plain(), 0.76, look.soft));
+                let (mut lines, mut size) = spoke(p, &name, most);
+                // a long name is shortened rather than written far smaller than its neighbors
+                for n in shorter(&name) {
+                    if size >= usual * 0.8 {
+                        break;
                     }
-                }
-                let limit = u * 0.17;
-                // far out there is only room for the name, then for name and years
-                while lines.len() > 1 && thick / (lines.iter().map(|l| l.2).sum::<f32>() * 1.18) < limit * 0.5 {
-                    lines.pop();
-                }
-                let wide = text_w(look.bold(), 1.0, &name);
-                let mut size = (thick / (lines.iter().map(|l| l.2).sum::<f32>() * 1.18)).min(limit);
-                if size * wide > deep {
-                    // two lines for a long name if they come out larger
-                    let two = (thick / ((lines.iter().map(|l| l.2).sum::<f32>() + 1.0) * 1.18)).min(limit);
-                    let half = wrap(look.bold(), two, &name, deep);
-                    if half.len() == 2 && two > deep / wide {
-                        size = two;
-                        lines.splice(0..1, half.into_iter().map(|l| (l, look.bold(), 1.0, look.ink)));
-                    } else {
-                        size = deep / wide;
-                    }
-                }
-                for l in &mut lines[1..] {
-                    let w = text_w(l.1, size * l.2, &l.0);
-                    if w > deep {
-                        l.2 *= deep / w;
+                    let t = spoke(p, &n, most);
+                    if t.1 > size {
+                        (lines, size) = t;
                     }
                 }
                 let tall: f32 = lines.iter().map(|l| l.2 * size * 1.18).sum();

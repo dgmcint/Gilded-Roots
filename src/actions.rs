@@ -136,8 +136,7 @@ impl App {
             }
             Action::PrintChart => {
                 if let Some((title, body)) = self.chart_page() {
-                    let landscape = self.x.chart != ChartKind::Fan || self.x.fan_deg < 359.0;
-                    self.open_print(page(&title, &body, landscape));
+                    self.open_print(crate::reports::chart_page_html(&title, &body));
                 }
             }
             Action::PrintFamily => {

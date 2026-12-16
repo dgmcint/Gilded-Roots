@@ -400,6 +400,52 @@ pub(crate) fn page(title: &str, body: &str, landscape: bool) -> String {
     page_with_css(title, body, landscape, "", true)
 }
 
+/// A chart or form that belongs on one sheet. It is laid out at one width on screen and on paper,
+/// and when it is too tall it is made smaller until it fits, so it never runs on to a second page.
+/// The printed page is then that width scaled to the paper, whatever the browser or printer.
+pub(crate) fn one_page(title: &str, body: &str, landscape: bool, extra: &str, show_title: bool) -> String {
+    let a4 = PAPER_A4.load(Ordering::Relaxed);
+    // the paper inside the margins (12 mm, and 14 at the foot): its height as a part of its width
+    let (w, h) = match (a4, landscape) {
+        (false, false) => (215.9, 279.4),
+        (false, true) => (279.4, 215.9),
+        (true, false) => (210.0, 297.0),
+        (true, true) => (297.0, 210.0),
+    };
+    let ratio = (h - 26.0) / (w - 24.0) * 0.965;
+    // wide enough that browsers scale it down to the paper, and not so wide that they stop short
+    let wide = if landscape { 1060 } else { 790 };
+    let css = format!(
+        "{extra}body.one{{width:{wide}px!important;max-width:none;padding:0;margin:14px auto}}body.one svg{{max-height:none!important}}@media print{{body.one{{margin:0}}}}"
+    );
+    let fit = format!(
+        "<script>(function(){{function fit(){{var M={wide}*{ratio:.4};var L=document.querySelectorAll('.cs');if(!L.length)L=document.querySelectorAll('.sheet');\
+        L.forEach(function(s){{var n=s.firstElementChild;if(!n||n.className!='in'){{n=document.createElement('div');n.className='in';while(s.firstChild)n.appendChild(s.firstChild);s.appendChild(n)}}\
+        var v=n.querySelector('svg'),H=function(){{return s.getBoundingClientRect().height}};n.style.zoom='';if(v)v.style.height='';var h=H();if(h<=M)return;\
+        if(v){{var a=M-(h-v.getBoundingClientRect().height);if(a>M*.4){{v.style.height=Math.floor(a)+'px';return}}}}\
+        for(var i=0,k=1;i<5&&h>M;i++){{k*=M/h*.998;n.style.zoom=k;h=H()}}}})}}\
+        fit();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit)}})()</script>"
+    );
+    let heading = if show_title { format!("<h1>{}</h1><hr class=\"rule\">", esc(title)) } else { String::new() };
+    let body = format!("<div class=\"sheet\">{heading}{body}</div>{fit}");
+    let html = page_with_css(title, &body, landscape, &css, false);
+    html.replacen("<body class=\"land", "<body class=\"land one", 1).replacen("<body class=\"port", "<body class=\"port one", 1)
+}
+
+/// A chart on one sheet, turned whichever way makes it larger.
+pub(crate) fn chart_page_html(title: &str, svg: &str) -> String {
+    one_page(title, svg, sideways(svg).unwrap_or(true), "", true)
+}
+
+/// Is a drawing larger on paper that lies on its side?
+fn sideways(svg: &str) -> Option<bool> {
+    let v = svg.split_once("viewBox=\"").or_else(|| svg.split_once("viewBox='"))?.1;
+    let n: Vec<f32> = v.split(['"', '\'']).next()?.split([' ', ',']).filter_map(|x| x.parse().ok()).collect();
+    let [_, _, w, h] = n[..] else { return None };
+    // inches left for it on each, under the title
+    Some((10.0 / w).min(6.8 / h) >= (7.5 / w).min(9.3 / h))
+}
+
 pub(crate) fn page_with_css(title: &str, body: &str, landscape: bool, extra: &str, show_title: bool) -> String {
     // One look for every printed page. Long text (web addresses in sources) wraps instead of
     // pushing the right edge off the paper; tables have fixed column widths that fit the page.
@@ -427,7 +473,6 @@ pub(crate) fn page_with_css(title: &str, body: &str, landscape: bool, extra: &st
         .noprint button{font-size:14px;padding:6px 14px}\
         @media print{.noprint{display:none}body{padding:0}svg{max-height:150mm}.foot{display:none}}\
         @media print{body.port{width:7.25in}body.land{width:9.75in}body.port.a4{width:180mm}body.land.a4{width:265mm}}\
-        @media print and (orientation:portrait){body.land{width:7.25in}body.land.a4{width:180mm}}\
         .safari{display:none;background:#fff6d6;border:1px solid #e0c97a;padding:6px 10px;margin:8px 0;font-size:13px}";
     let a4 = PAPER_A4.load(Ordering::Relaxed);
     let heading = if show_title { format!("<h1>{}</h1><hr class=\"rule\">", esc(title)) } else { String::new() };
@@ -710,7 +755,7 @@ impl App {
     pub(crate) fn pedigree_html(&self, root: u32) -> String {
         let db = self.print_db();
         let svg = self.pedigree_svg(&db, root);
-        page(&format!("Pedigree chart of {}", db.people[&root].name), &svg, true)
+        chart_page_html(&format!("Pedigree chart of {}", db.people[&root].name), &svg)
     }
 
     pub(crate) fn pedigree_svg(&self, db: &Db, root: u32) -> String {
@@ -1002,7 +1047,7 @@ impl App {
     pub(crate) fn descendant_html(&self, root: u32) -> String {
         let db = self.print_db();
         let svg = self.descendant_svg(&db, root);
-        page(&format!("Descendant chart of {}", db.people[&root].name), &svg, true)
+        chart_page_html(&format!("Descendant chart of {}", db.people[&root].name), &svg)
     }
 
     pub(crate) fn book_html(&self, root: u32) -> String {

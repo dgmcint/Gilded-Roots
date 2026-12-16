@@ -1047,7 +1047,7 @@ impl Form {
             table.cf tbody tr:nth-child(5n) td{border-bottom:1.5px solid #8a8169}\
             .cn{font-size:9.5px;color:#444;margin:4px 0 0}";
         let body = format!("{}{}", LANDSCAPE_TIP, body);
-        page_with_css(&self.title(), &body, true, css, false)
+        one_page(&self.title(), &body, true, css, false)
     }
 }
 
