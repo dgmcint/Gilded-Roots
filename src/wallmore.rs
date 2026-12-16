@@ -64,7 +64,7 @@ pub(super) fn wheel(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub
     }
     let rings = v.iter().map(|n| n.depth).max().unwrap_or(0);
     let (pw, ph) = o.sheet_size().unwrap_or_else(|| {
-        let r = o.roll.clamp(8.0, 100.0) * IN;
+        let r = o.across();
         (r, (r * 1.08).min(pdfout::MAX_SIDE))
     });
     let f = frame(o, pw.min(ph), has_sub);
@@ -325,7 +325,7 @@ pub(super) fn timeline(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_
 
     let roll = o.sheet_size().is_none();
     let (pw, ph) = o.sheet_size().unwrap_or_else(|| {
-        let r = o.roll.clamp(8.0, 100.0) * IN;
+        let r = o.across();
         // about an inch to four years, and never less than twice as long as it is high
         (((hi - lo) / 4.0 * IN * (o.pt / 12.0).clamp(0.5, 2.0)).clamp(r * 2.0, pdfout::MAX_SIDE), r)
     });

@@ -172,7 +172,7 @@ pub(crate) enum Item {
     Path { d: Vec<Seg>, fill: Option<Rgb>, line: Option<(Rgb, f32)>, dash: bool },
     /// Words from (x, y), the left end of the line they stand on, turned clockwise by `turn`.
     Text { x: f32, y: f32, size: f32, face: Face, ink: Rgb, turn: f32, s: String },
-    /// A picture: `pic` is its place in the list given to [`write`]. `round` is the corner size.
+    /// A picture: `pic` is its place in the list given to [`write`]. `round` is the corner size; less than 0 for an oval.
     Pic { x: f32, y: f32, w: f32, h: f32, pic: usize, round: f32 },
 }
 
@@ -201,6 +201,21 @@ pub(crate) fn round_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<Seg> {
         Seg::C(x + k, y + h, x, y + h - k, x, y + h - r),
         Seg::L(x, y + r),
         Seg::C(x, y + k, x + k, y, x + r, y),
+        Seg::Z,
+    ]
+}
+
+/// An oval that just fits this rectangle.
+pub(crate) fn oval(x: f32, y: f32, w: f32, h: f32) -> Vec<Seg> {
+    let (rx, ry) = (w / 2.0, h / 2.0);
+    let (cx, cy) = (x + rx, y + ry);
+    let (kx, ky) = (rx * 0.5523, ry * 0.5523);
+    vec![
+        Seg::M(cx, y),
+        Seg::C(cx + kx, y, x + w, cy - ky, x + w, cy),
+        Seg::C(x + w, cy + ky, cx + kx, y + h, cx, y + h),
+        Seg::C(cx - kx, y + h, x, cy + ky, x, cy),
+        Seg::C(x, cy - ky, cx - kx, y, cx, y),
         Seg::Z,
     ]
 }
@@ -235,6 +250,8 @@ pub(crate) enum Sheets {
     /// Many sheets of this size, with this margin around each and this much of the next repeated,
     /// to be taped together.
     Tiles { w: f32, h: f32, margin: f32, overlap: f32 },
+    /// Pages this high, drawn one under the other.
+    Stack { h: f32 },
 }
 
 /// How many sheets across and down it takes to cover a drawing.
@@ -364,7 +381,7 @@ pub(crate) fn write(sc: &Scene, pics: &[Jpeg], title: &str, sheets: Sheets) -> R
                     continue;
                 }
                 c.push_str("q ");
-                segs(&mut c, &round_rect(*x, *y, *w, *h, *round));
+                segs(&mut c, &if *round < 0.0 { oval(*x, *y, *w, *h) } else { round_rect(*x, *y, *w, *h, *round) });
                 let _ = writeln!(c, "W n {w:.2} 0 0 {:.2} {x:.2} {:.2} cm /P{pic} Do Q", -h, y + h);
             }
         }
@@ -381,6 +398,13 @@ pub(crate) fn write(sc: &Scene, pics: &[Jpeg], title: &str, sheets: Sheets) -> R
     match sheets {
         Sheets::One => {
             page_streams.push((o.reserve(), o.reserve(), sc.w, sc.h, "/S Do\n".into()));
+        }
+        Sheets::Stack { h } => {
+            for i in 0..((sc.h / h).round() as usize).max(1) {
+                let up = sc.h - (i + 1) as f32 * h;
+                let s = format!("q 0 0 {:.2} {h:.2} re W n 1 0 0 1 0 {:.2} cm /S Do Q\n", sc.w, -up);
+                page_streams.push((o.reserve(), o.reserve(), sc.w, h, s));
+            }
         }
         Sheets::Tiles { w, h, margin, overlap } => {
             let (nx, ny) = tiles(sc.w, sc.h, w, h, margin, overlap);

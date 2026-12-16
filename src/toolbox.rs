@@ -174,6 +174,10 @@ impl App {
         ui.separator();
         let has = self.sel.is_some();
         for (label, k) in [
+            ("Pedigree chart (PDF)...", Action::RecordForm(0)),
+            ("Family group record (PDF)...", Action::RecordForm(1)),
+            ("Portrait pedigree (PDF)...", Action::RecordForm(2)),
+            ("Portrait family (PDF)...", Action::RecordForm(3)),
             ("Ancestor list...", Action::ReportAncestors),
             ("Descendant list...", Action::ReportDescendants),
             ("Descendant chart...", Action::PrintDescendants),

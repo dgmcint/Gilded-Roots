@@ -10,6 +10,9 @@ use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
 const IN: f32 = 72.0;
 
+/// "All" generations: more than anyone can trace.
+const ALL: usize = 250;
+
 /// What is drawn.
 pub(crate) const ANCESTORS: u8 = 0;
 pub(crate) const DESCENDANTS: u8 = 1;
@@ -27,6 +30,8 @@ pub(crate) const TIMELINE: u8 = 8;
 
 #[path = "wallmore.rs"]
 mod more;
+#[path = "recordforms.rs"]
+pub(crate) mod record;
 
 /// Sheets to choose from: name, short and long side in inches.
 pub(crate) const SIZES: [(&str, f32, f32); 17] = [
@@ -93,6 +98,8 @@ pub(crate) struct Opts {
     pub(crate) own_w: f32,
     pub(crate) own_h: f32,
     pub(crate) roll: f32,
+    /// Strips of the roll hung one above another, for a tree too big for one.
+    pub(crate) strips: u8,
     pub(crate) cm: bool,
     pub(crate) margin: f32,
     /// Size of the names on a roll, in points.
@@ -124,7 +131,7 @@ pub(crate) struct Opts {
 impl Default for Opts {
     fn default() -> Self {
         Opts {
-            kind: ANCESTORS, up: 30, down: 30, way: 0, stack: true, write_in: true, blank: false, lives: 0, events: true, turn: false, fan: 180, size: 3, tall: false, own_w: 40.0, own_h: 30.0, roll: 36.0,
+            kind: ANCESTORS, up: ALL, down: ALL, way: 0, stack: true, write_in: true, blank: false, lives: 0, events: true, turn: false, fan: 180, size: 3, tall: false, own_w: 40.0, own_h: 30.0, roll: 36.0, strips: 1,
             cm: false, margin: 0.75, pt: 12.0, spread: true, zoom: 1.0, dx: 0.0, dy: 0.0, photos: false, dates: true, places: true,
             marriages: true, title: String::new(), subtitle: String::new(), title_at: 0, title_size: 1.0, footer: true, look: 0, sheet: true,
             border: true, braid: false, colours: 0, curved: true,
@@ -133,6 +140,13 @@ impl Default for Opts {
 }
 
 impl Opts {
+    /// How far the paper reaches across the roll, in points: one strip, or several with a little
+    /// of each laid over the next.
+    fn across(&self) -> f32 {
+        let (r, n) = (self.roll.clamp(8.0, 100.0) * IN, self.strips.clamp(1, 6) as f32);
+        if n < 1.5 { r } else { ((r - 2.0 * STRIP_MARGIN - STRIP_OVER) * n + STRIP_OVER).min(pdfout::MAX_SIDE) }
+    }
+
     /// The sheet in points, or None for a roll.
     fn sheet_size(&self) -> Option<(f32, f32)> {
         if self.size == ROLL {
@@ -267,6 +281,8 @@ struct Node {
     b: f32,
     ext: f32,
     dext: f32,
+    /// How many generations deep the group reaches: a long list hangs beside the rows after it.
+    span: usize,
 }
 
 /// The text inside one box.
@@ -348,6 +364,8 @@ impl Writer<'_> {
 struct Tree {
     cards: Arc<Vec<Card>>,
     nodes: Vec<Node>,
+    /// How deep each generation's row is, lists not counted.
+    rows: BTreeMap<i32, f32>,
     upright: bool,
     /// People left off because the chart was full.
     cut: bool,
@@ -373,7 +391,7 @@ impl Grow<'_> {
             y += c.h + 2.0;
             self.cards.push(c);
         }
-        self.nodes.push(Node { cards: v, own, kids: Vec::new(), back: Vec::new(), depth, b: 0.0, ext: 0.0, dext: 0.0 });
+        self.nodes.push(Node { cards: v, own, kids: Vec::new(), back: Vec::new(), depth, b: 0.0, ext: 0.0, dext: 0.0, span: 1 });
         self.nodes.len() - 1
     }
 
@@ -515,7 +533,7 @@ fn grow(src: &Source, o: &Opts, look: &Look, w: f32) -> Tree {
             g.ancestors(root, 0, 1, o.up, (0, 0));
         }
     }
-    Tree { cards: Arc::new(g.cards), nodes: g.nodes, upright: false, cut: g.cut, people: g.seen.len(), w }
+    Tree { cards: Arc::new(g.cards), nodes: g.nodes, rows: BTreeMap::new(), upright: false, cut: g.cut, people: g.seen.len(), w }
 }
 
 const INDENT: f32 = 11.0;
@@ -571,6 +589,42 @@ fn arrange(t: &mut Tree, upright: bool) {
         let h = n.cards.iter().map(|c| c.y + t.cards[c.card].h).fold(0.0, f32::max);
         (n.ext, n.dext) = if upright { (w, h) } else { (h, w) };
     }
+    // those inside a list no longer stand on their own
+    let mut used = vec![false; t.nodes.len()];
+    let mut todo = if t.nodes.is_empty() { Vec::new() } else { vec![0] };
+    while let Some(n) = todo.pop() {
+        used[n] = true;
+        todo.extend(t.nodes[n].kids.iter().chain(&t.nodes[n].back).map(|k| k.1));
+    }
+    for (n, u) in t.nodes.iter_mut().zip(used) {
+        if !u {
+            n.ext = -1.0;
+        }
+    }
+    let listed = |n: &Node| n.cards.len() > n.own;
+    t.rows.clear();
+    for n in t.nodes.iter().filter(|n| n.ext >= 0.0) {
+        let d = if listed(n) { n.cards[..n.own].iter().map(|c| t.cards[c.card].h + 2.0).sum::<f32>() - 2.0 } else { n.dext };
+        let e = t.rows.entry(n.depth).or_insert(0.0);
+        *e = e.max(d);
+    }
+    let rows = t.rows.clone();
+    for n in t.nodes.iter_mut().filter(|n| n.ext >= 0.0) {
+        n.span = 1;
+        if listed(n) {
+            // from this row's near side to the near side of each row after it
+            let (mut d, mut at) = (n.depth, 0.0);
+            loop {
+                at += rows.get(&d).copied().unwrap_or(50.0);
+                if at >= n.dext + 6.0 {
+                    break;
+                }
+                at += GAP_D;
+                d += n.depth.signum();
+                n.span += 1;
+            }
+        }
+    }
     if !t.nodes.is_empty() {
         for back in [false, true] {
             let kids = if back { &t.nodes[0].back } else { &t.nodes[0].kids };
@@ -581,19 +635,12 @@ fn arrange(t: &mut Tree, upright: bool) {
         }
         // each box was placed from its parent; now from the middle
         let mut todo = vec![0];
-        let mut used = vec![false; t.nodes.len()];
         while let Some(n) = todo.pop() {
-            used[n] = true;
             let b = t.nodes[n].b;
             let kids: Vec<usize> = t.nodes[n].kids.iter().chain(&t.nodes[n].back).map(|k| k.1).collect();
             for k in kids {
                 t.nodes[k].b += b;
                 todo.push(k);
-            }
-        }
-        for (n, u) in t.nodes.iter_mut().zip(used) {
-            if !u {
-                n.ext = -1.0;
             }
         }
     }
@@ -607,7 +654,7 @@ fn pack_tree(nodes: &mut [Node], kids: &[usize], upright: bool) -> Vec<(f32, f32
     let mut at: Vec<f32> = Vec::new();
     for (i, &k) in kids.iter().enumerate() {
         let next: Vec<usize> = nodes[k].kids.iter().map(|k| k.1).collect();
-        let mut c = vec![(-nodes[k].ext / 2.0, nodes[k].ext / 2.0)];
+        let mut c = vec![(-nodes[k].ext / 2.0, nodes[k].ext / 2.0); nodes[k].span];
         if !next.is_empty() {
             c.extend(pack_tree(nodes, &next, upright));
         }
@@ -728,20 +775,26 @@ impl Tree {
 
 fn extents(t: &Tree, gap: f32, fb: f32) -> (Vec<(i32, f32)>, f32, f32, f32, f32) {
     // the middle of each generation, and how far the whole reaches each way
-    let mut deep: BTreeMap<i32, f32> = BTreeMap::new();
-    for n in t.live() {
-        let e = deep.entry(n.depth).or_insert(0.0);
-        *e = e.max(n.dext);
-    }
     let mut mid = Vec::new();
     let mut at = 0.0;
-    for (d, e) in &deep {
+    let mut near: BTreeMap<i32, f32> = BTreeMap::new();
+    for (d, e) in &t.rows {
         mid.push((*d, at + e / 2.0));
+        near.insert(*d, if *d < 0 { at + e } else { at });
         at += e + gap;
+    }
+    // a list can reach further than the last row
+    let (mut first, mut last) = (0.0f32, at - gap);
+    for n in t.live() {
+        let y = near[&n.depth];
+        if n.depth < 0 { first = first.min(y - n.dext) } else { last = last.max(y + n.dext) }
+    }
+    for m in &mut mid {
+        m.1 -= first;
     }
     let lo = t.live().map(|n| n.b * fb - n.ext / 2.0).fold(f32::MAX, f32::min);
     let hi = t.live().map(|n| n.b * fb + n.ext / 2.0).fold(f32::MIN, f32::max);
-    (mid, 0.0, at - gap, lo, hi)
+    (mid, 0.0, last - first, lo, hi)
 }
 
 fn boxes(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
@@ -761,7 +814,7 @@ fn boxes(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
     let mut best: Option<Best> = None;
     // First every family spread out as a tree. Only if that is too small to read, or needs too
     // long a roll, are small families listed under their parents, then larger ones.
-    for most in [0usize, 4, 8, 14, 24, 40, 70, 130, 260, 520] {
+    for most in [0usize, 4, 8, 14, 24, 40, 70, 130, 260, 520, 1040] {
         for upright in [false, true] {
             if (o.way == 1 && upright) || (o.way == 2 && !upright) {
                 continue;
@@ -794,7 +847,7 @@ fn boxes(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
                         }
                     }
                     None => {
-                        let r = o.roll.clamp(8.0, 100.0) * IN;
+                        let r = o.across();
                         let f = frame(o, r, has_sub);
                         let want = o.pt.clamp(4.0, 72.0) / NAME;
                         let (ex, ey) = (f.l + f.r, f.top + f.bottom);
@@ -853,11 +906,7 @@ fn boxes(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
     let s = scale * o.zoom.clamp(0.2, 4.0);
     let (cx, cy) = (f.l + aw / 2.0 + o.dx * pw, f.top + ah / 2.0 + o.dy * ph);
     let up = up(upright);
-    let mut tallest: BTreeMap<i32, f32> = BTreeMap::new();
-    for n in t.live() {
-        let e = tallest.entry(n.depth).or_insert(0.0);
-        *e = e.max(n.dext);
-    }
+    let tallest = &t.rows;
     let place = |n: &Node| -> (f32, f32) {
         let d = mid.iter().find(|m| m.0 == n.depth).map(|m| m.1).unwrap_or(0.0) - dl / 2.0;
         // a row of boxes lines up along the side nearest the middle person
@@ -891,7 +940,7 @@ fn boxes(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
                 let x = x + (*from as f32 - (n.own as f32 - 1.0) / 2.0) * if n.own > 2 { 7.0 * s } else { 0.0 };
                 let sg = (ky - y).signum();
                 // straight past everyone in the same row first, so no line goes behind a box
-                let past = y + sg * (tallest[&n.depth] * s - hh);
+                let past = y + sg * (if n.depth == 0 { hh } else { tallest[&n.depth] * s - hh });
                 let mut d = elbow((x, past), (kx, ky - sg * kh), true, o.curved);
                 d.splice(0..1, [Seg::M(x, y + sg * hh), Seg::L(x, past)]);
                 d
@@ -1090,7 +1139,7 @@ fn fan(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
     use std::f32::consts::PI;
     let (pw, ph) = o.sheet_size().unwrap_or_else(|| {
         // on a roll a fan is as wide as the roll allows
-        let r = o.roll.clamp(8.0, 100.0) * IN;
+        let r = o.across();
         (if o.fan <= 180 { r * 1.8 } else { r }, r)
     });
     let f = frame(o, pw.min(ph), has_sub);
@@ -1552,7 +1601,7 @@ impl App {
                 ui.label(RichText::new(tr("Part of the tree is off the paper or in the margin. Make it smaller, move it, or press Centre.")).color(warn));
             }
             if s.squeezed {
-                ui.label(RichText::new(tr("The names are smaller than you asked for, so the tree fits across the roll.")).color(warn));
+                ui.label(RichText::new(tr("The names are smaller than you asked for, so the tree fits across the roll. A wider roll or more strips gives them room.")).color(warn));
             }
             if s.cut {
                 ui.label(RichText::new(trf("Only the first {} boxes are drawn. Choose fewer generations.", &["Only the first ", " boxes are drawn. Choose fewer generations."], &[MOST.to_string()])).color(warn));
@@ -1635,10 +1684,16 @@ impl App {
         let a4 = self.x.wall.tile_a4;
         let (tx, rx) = channel();
         let to = path.clone();
+        let roll = o.roll.clamp(8.0, 100.0) * IN;
+        let strips = o.size == ROLL && o.strips > 1;
+        // which way the roll runs: the side that is exactly as wide as the strips together
+        let flat = (ch.scene.h - o.across()).abs() < 1.0;
         self.x.wall.said = if tiles {
             let (w, h) = small_sheet(a4, ch.scene.w > ch.scene.h);
             let (nx, ny) = pdfout::tiles(ch.scene.w, ch.scene.h, w, h, TILE_MARGIN, TILE_OVER);
             trf("{} sheets: {} across and {} down. Print at actual size (100%), trim along the dashed lines and tape.", &["", " sheets: ", " across and ", " down. Print at actual size (100%), trim along the dashed lines and tape."], &[(nx * ny).to_string(), nx.to_string(), ny.to_string()])
+        } else if strips {
+            trf("{} pages, one for each strip of the roll. Print at actual size (100%), trim along the dashed lines and hang them edge to edge.", &["", " pages, one for each strip of the roll. Print at actual size (100%), trim along the dashed lines and hang them edge to edge."], &[o.strips.to_string()])
         } else {
             trf("This PDF is exactly {}. Ask the shop to print it at actual size (100%), not \"fit to page\".", &["This PDF is exactly ", ". Ask the shop to print it at actual size (100%), not \"fit to page\"."], &[size])
         };
@@ -1646,6 +1701,11 @@ impl App {
             let how = if tiles {
                 let (w, h) = small_sheet(a4, ch.scene.w > ch.scene.h);
                 Sheets::Tiles { w, h, margin: TILE_MARGIN, overlap: TILE_OVER }
+            } else if strips {
+                // a page for each strip, the long way of the roll as it is on the drawing
+                let long = (ch.scene.w, ch.scene.h);
+                let (w, h) = if flat { (long.0 + 2.0 * STRIP_MARGIN, roll) } else { (roll, long.1 + 2.0 * STRIP_MARGIN) };
+                Sheets::Tiles { w, h, margin: STRIP_MARGIN, overlap: STRIP_OVER }
             } else {
                 Sheets::One
             };
@@ -1677,6 +1737,9 @@ impl App {
     }
 }
 
+/// Printers cannot reach the very edge of a roll.
+const STRIP_MARGIN: f32 = 0.25 * IN;
+const STRIP_OVER: f32 = 0.5 * IN;
 const TILE_MARGIN: f32 = 0.4 * IN;
 const TILE_OVER: f32 = 0.5 * IN;
 
@@ -1723,7 +1786,7 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
             ui.label(label);
             let mut all = *v >= most;
             if ui.checkbox(&mut all, tr("All")).changed() {
-                *v = if all { 30 } else { 6 };
+                *v = if all { ALL } else { 6 };
             }
             if !all {
                 ui.add(egui::DragValue::new(v).range(1..=most - 1).speed(0.06));
@@ -1761,19 +1824,19 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
         TIMELINE => {
             pick(ui, &mut o.lives, &[(0, "Ancestors"), (1, "Descendants"), (2, "Both")]);
             if o.lives != 1 {
-                gens(ui, &mut o.up, tr("Generations back:"), 30);
+                gens(ui, &mut o.up, tr("Generations back:"), ALL);
             }
             if o.lives != 0 {
-                gens(ui, &mut o.down, tr("Generations forward:"), 30);
+                gens(ui, &mut o.down, tr("Generations forward:"), ALL);
             }
             ui.checkbox(&mut o.events, tr("What was happening in the world"));
         }
-        DESCENDANTS | WHEEL => gens(ui, &mut o.down, tr("Generations forward:"), 30),
+        DESCENDANTS | WHEEL => gens(ui, &mut o.down, tr("Generations forward:"), ALL),
         HOURGLASS => {
-            gens(ui, &mut o.up, tr("Generations back:"), 30);
-            gens(ui, &mut o.down, tr("Generations forward:"), 30);
+            gens(ui, &mut o.up, tr("Generations back:"), ALL);
+            gens(ui, &mut o.down, tr("Generations forward:"), ALL);
         }
-        _ => gens(ui, &mut o.up, tr("Generations back:"), 30),
+        _ => gens(ui, &mut o.up, tr("Generations back:"), ALL),
     }
     if tree {
         pick(ui, &mut o.way, &[(0, "Best fit"), (1, "Sideways"), (2, "Up and down")]);
@@ -1816,6 +1879,10 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
                 ui.selectable_value(&mut o.roll, r, if cm { format!("{:.0} cm", r * 2.54) } else { format!("{r:.0} in") });
             }
             side(ui, &mut o.roll, 8.0, 100.0);
+        });
+        ui.horizontal(|ui| {
+            ui.label(tr("Strips:")).on_hover_text(tr("For a very large tree: the chart is printed on two or more lengths of the roll, to hang together like wallpaper"));
+            pick(ui, &mut o.strips, &[(1, "1"), (2, "2"), (3, "3"), (4, "4")]);
         });
         if !matches!(o.kind, FAN | WHEEL) {
             ui.add(egui::Slider::new(&mut o.pt, 6.0..=36.0).text(tr("Size of names (pt)")));
@@ -1960,6 +2027,44 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn forty_five_generations_fit_on_a_roll() {
+        // one long line, with the other parent's line going on for a few generations each time
+        let mut db = Db::default();
+        let mut n = 1u32;
+        db.people.insert(1, Person { name: "P1".into(), ..Default::default() });
+        let mut add = |db: &mut Db, kid: u32| {
+            n += 2;
+            for i in [n - 1, n] {
+                db.people.insert(i, Person { name: format!("Person Number {i}"), bd: "1500".into(), bp: "Moy, Scotland".into(), ..Default::default() });
+            }
+            db.fams.insert(n, Family { h: Some(n - 1), w: Some(n), kids: vec![kid], ..Default::default() });
+            (n - 1, n)
+        };
+        let mut at = 1;
+        for _ in 0..44 {
+            let (f, m) = add(&mut db, at);
+            let (a, b) = add(&mut db, m);
+            add(&mut db, a);
+            add(&mut db, b);
+            at = f;
+        }
+        let all = db.people.len();
+        let src = Source::new(db, 1);
+        let ch = layout(&src, &Opts { size: ROLL, pt: 10.0, ..Opts::default() });
+        assert_eq!(ch.boxes.len(), all);
+        assert!(!ch.cut && !ch.off_paper && ch.names > 6.0, "{} {}x{}", ch.names, ch.scene.w / 72.0, ch.scene.h / 72.0);
+        // and on two strips at the size asked for, one page for each
+        let o = Opts { size: ROLL, pt: 10.0, strips: 2, ..Opts::default() };
+        let ch = layout(&src, &o);
+        assert!(!ch.squeezed && (ch.names - 10.0).abs() < 0.01, "{}", ch.names);
+        let roll = 36.0 * IN;
+        let flat = (ch.scene.h - o.across()).abs() < 1.0;
+        let (w, h) = if flat { (ch.scene.w + 2.0 * STRIP_MARGIN, roll) } else { (roll, ch.scene.h + 2.0 * STRIP_MARGIN) };
+        let b = pdf(&src, &ch, 72.0, Sheets::Tiles { w, h, margin: STRIP_MARGIN, overlap: STRIP_OVER }).unwrap();
+        assert_eq!(Pdf::new(Arc::new(b)).unwrap().pages().len(), 2);
     }
 
     #[test]
@@ -2139,6 +2244,7 @@ mod tests {
             ("fan240", Opts { kind: FAN, up: 6, fan: 240, look: 2, ..Opts::default() }),
             ("fan360", Opts { kind: FAN, up: 8, fan: 360, look: 3, size: OWN, own_w: 36.0, own_h: 36.0, ..Opts::default() }),
             ("roll", Opts { size: ROLL, way: 2, look: 4, ..Opts::default() }),
+            ("strips", Opts { size: ROLL, strips: 3, ..Opts::default() }),
             ("banner", Opts { kind: DESCENDANTS, size: 13, ..Opts::default() }),
             ("panorama", Opts { kind: COUPLE, size: 11, ..Opts::default() }),
             ("form10", Opts { kind: FORM, up: 9, size: 5, tall: true, ..Opts::default() }),

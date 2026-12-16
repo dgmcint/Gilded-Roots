@@ -216,6 +216,11 @@ impl App {
                     self.open_photo_book(r);
                 }
             }
+            Action::RecordForm(kind) => {
+                if let Some(r) = self.sel {
+                    self.open_record_form(r, kind);
+                }
+            }
             Action::WallChart => {
                 if let Some(r) = self.sel {
                     self.open_wallchart(r);

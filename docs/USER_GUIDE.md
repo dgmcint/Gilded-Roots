@@ -648,6 +648,22 @@ Firefox fit the page by themselves.
   (birth date or place, a death for someone who has died or was born over 110 years ago, parents, sources), with
   the totals at the top, a ready-made research list.
 
+## Record forms (PDF)
+**Reports → Pedigree chart (PDF)**, **Family group record (PDF)**, **Portrait pedigree (PDF)** and **Portrait family (PDF)**
+make finished pages that print the same on every computer. All four are in one window, with the page shown beside the choices.
+
+- **Pedigree chart**: 4 or 5 generations, tall or wide, everyone numbered. **Go on with more charts** adds a numbered chart
+  for every line that goes back further, each saying where it came from.
+- **Family group record**: husband, wife and children, with dates, places, parents, spouses, other marriages and sources, on
+  as many pages as it takes. The empty one is two pages: one sheet printed on both sides.
+- **Portrait pedigree**: four generations of portraits in ovals. **Portrait family**: a couple in the middle, with three
+  generations before one of them above and their children below. Someone without a portrait has their initials.
+- **Empty form, to fill in by hand** leaves the names out. On the portrait charts the frames are empty, to paste photos into.
+- **LDS ordinances** (when **Show LDS ordinances** is on in Settings): on the pedigree chart, a row of small boxes for each
+  person, filled in when the ordinance is done; on the family group record, each ordinance with its date and temple. Work that
+  is only submitted or cleared is not marked as done.
+- **Save as PDF** keeps a copy. **Open to print** opens it in your PDF app, where you can print it.
+
 ## Wall charts
 **Reports → Wall chart...** puts the tree of the selected person on one very large sheet, to be printed on the plotter or
 poster printer of a print shop. The picture in the window is the sheet as it will be printed.
@@ -663,7 +679,8 @@ poster printer of a print shop. The picture in the window is the sheet as it wil
   beginning or end are drawn dashed, and an arrow means the person is living. People with nothing to say when they lived are
   left out, and the window says how many.
 - **Paper**: the usual poster sizes, a square, panoramas and banners, A2 to A0, a size of your own, or **a roll**. On a sheet the tree is made to fit the
-  paper. Sheets that suit the chart are suggested. On a roll you choose the size of the names, and the paper is made as long as it needs to be.
+  paper. Sheets that suit the chart are suggested. On a roll you choose the size of the names, and the paper is made as long as it needs to be. For a very
+  large tree, **Strips** prints the chart on two to four lengths of the roll, to hang together like wallpaper.
 - **Place on the sheet**: drag the tree in the picture, or use the arrows and the size slider. **Centre** puts it back.
 - **List small branches when room is short**: in a tree that runs up and down, the far ends are listed in columns, each
   person indented from the one they belong to, instead of side by side, so more people fit with larger words.

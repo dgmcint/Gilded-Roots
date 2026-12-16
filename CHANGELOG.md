@@ -10,12 +10,15 @@ Major work so far, in the order it was done.
   Lulu, Blurb, Mixam, IngramSpark, Amazon and your own printer. **How to make a book** explains the steps. Each book is saved beside its tree, in the **books**
   folder, and goes with backups and Family Tree Archives. Nothing is sent over the internet, and the book follows
   the privacy settings for living people and private notes.
+- **Record forms as PDFs** (Reports): a pedigree chart, a family group record, and two portrait charts, filled in or empty,
+  with or without portraits and LDS ordinances, and with numbered continuation charts.
 - **Wall chart** (Reports > Wall chart): a family tree on one very large sheet, for a print shop's plotter or poster
   printer. Ancestors, descendants, both sides of a family, a couple, before and after, a fan, a wheel of descendants, a timeline of lives
   with world events, or a numbered pedigree form with lines to write in (or left quite empty to fill in by hand); sheets from 16 x 20 inches to
   A0, your own size, or a roll as long as the tree needs. Drag the tree to where it looks best, make it larger or smaller,
   and choose the title, border, colours, photos and look. The PDF is exactly the size of the sheet. It can also be
   saved as ordinary sheets to print at home and tape together.
+- Dates put on reports and backups are now the day where you are, not the day in London.
 - **Wallpaper** (Settings > Appearance): your own photo, or one that comes with Gilded Roots, behind the whole window, as
   faint or strong as you like.
 - **LDS ordinances on or off.** **Show LDS ordinances** in Settings now hides them everywhere in the program, and in

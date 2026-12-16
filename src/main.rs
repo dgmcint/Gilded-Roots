@@ -128,6 +128,7 @@ fn window_icon() -> Option<egui::IconData> {
 }
 
 fn main() -> eframe::Result<()> {
+    storage::find_time_zone();
     // the photo book's window is a second copy of the program (see bookwindow.rs)
     bookwindow::run_if_asked();
     // if anything goes badly wrong, say so (and keep a note of it) instead of vanishing

@@ -147,7 +147,7 @@ fn facts(o: &Opts, p: Option<&Person>, married: Option<(&str, &str)>, lines: usi
 }
 
 /// Make words fit: smaller first, then cut with dots.
-fn fit(face: Face, size: f32, s: &str, w: f32, least: f32) -> (String, f32) {
+pub(super) fn fit(face: Face, size: f32, s: &str, w: f32, least: f32) -> (String, f32) {
     let full = text_w(face, size, s);
     if full <= w {
         return (s.to_string(), size);
@@ -176,7 +176,7 @@ pub(super) fn form(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub:
     let rows = (1usize << (gens - 1)) as f32;
     let (pw, ph) = o.sheet_size().unwrap_or_else(|| {
         // a roll stands upright: as long as the last column needs at the size asked for
-        let r = o.roll.clamp(8.0, 100.0) * IN;
+        let r = o.across();
         let f = frame(o, r, has_sub);
         let len = rows * o.pt.clamp(4.0, 72.0) / 0.74 + f.top + f.bottom + r / 30.0;
         ch.squeezed = len > pdfout::MAX_SIDE;

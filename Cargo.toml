@@ -26,6 +26,7 @@ cfb = "0.10"
 hayro = { version = "0.8", default-features = false, features = ["embed-fonts", "embed-cmaps"] }
 ttf-parser = "0.25"
 subsetter = "0.2"
+time = { version = "0.3", default-features = false, features = ["std", "local-offset"] }
 
 # The Mac's own menu bar (About, Settings, Quit and the usual menus at the top of the screen)
 [target.'cfg(target_os = "macos")'.dependencies]

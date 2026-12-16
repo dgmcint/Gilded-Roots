@@ -764,9 +764,21 @@ pub(crate) fn resolve_media(db: &mut Db, base: &Path, rep: &mut ImportReport) {
     }
 }
 
+/// How far this computer's clock is from London's, in seconds.
+static CLOCK: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+
+/// Find the local time zone. Called first thing, while the program has only one thread: some
+/// systems will not say afterwards.
+pub(crate) fn find_time_zone() {
+    if let Ok(o) = time::UtcOffset::current_local_offset() {
+        CLOCK.store(o.whole_seconds() as i64, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// Today where the person is, so something made in the evening is not dated tomorrow.
 pub(crate) fn today() -> String {
-    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) as i64;
-    let z = secs / 86400 + 719468;
+    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) as i64 + CLOCK.load(std::sync::atomic::Ordering::Relaxed);
+    let z = secs.div_euclid(86400) + 719468;
     let era = z.div_euclid(146097);
     let doe = z.rem_euclid(146097);
     let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
