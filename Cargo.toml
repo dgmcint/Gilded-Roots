@@ -33,7 +33,7 @@ pdf-extract = "0.12"
 [target.'cfg(target_os = "macos")'.dependencies]
 muda = { version = "0.17", default-features = false }
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSResponder", "NSWindow"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSResponder", "NSWindow", "NSPrintInfo"] }
 
 # The photo book's own window (bookwindow.rs): the web view built into macOS and Windows. Linux
 # opens the book in the browser, so the program needs nothing extra installed there.

@@ -121,7 +121,7 @@ function buildBook(D,O,mount){
  const own=Object.entries(F).find(([,f])=>f.h==O.start||f.w==O.start);
  const ch=[];let lvl=[own?.[1]||par[O.start]].filter(Boolean);
  for(let g=0;g<O.gens&&lvl.length;g++){ch.push(...lvl);lvl=lvl.flatMap(f=>[par[f.h],par[f.w]]).filter(Boolean)}
- const chap=[...new Set(ch)].slice(0,16);if(O.oldest)chap.reverse();
+ const chAll=[...new Set(ch)].slice(0,16);if(O.oldest)chAll.reverse();const chOnly=O.only?chAll.filter(f=>[f.h,f.w].join('|')==O.only):[];const chap=chOnly.length?chOnly:chAll;
  const inBook=new Set(),up=(i,n)=>{if(!P[i])return;inBook.add(i);const q=par[i];if(q&&n)[q.h,q.w].forEach(x=>up(x,n-1))};chap.forEach(f=>{[f.h,f.w].forEach(i=>up(i,3));(f.kids||[]).forEach(i=>up(i,0))});
  const cast=[...inBook].map(V);const R=(s,q)=>rings(cast,s,q);const used=new Set(),lead=new Set(chap.flatMap(f=>[f.h,f.w]));
  const hug=(m,x,y,w,h)=>{if(!m||m.fill||!m.w)return[x,y,w,h];const s=Math.min(w/m.w,h/m.h),W=m.w*s,H=m.h*s;return[x+(w-W)/2,y+(h-H)/2,W,H]};
@@ -369,7 +369,7 @@ function buildBook(D,O,mount){
  const spreads=[[cover],[ep(0),pages[0]]];for(let i=1;i<pages.length;i+=2)spreads.push([pages[i],pages[i+1]||ep(1)]);
  mount.replaceChildren(...spreads.map(s=>{const d=document.createElement('div');d.className='spr';const r=document.createElement('div');r.className='row';s.forEach(p=>{const w=document.createElement('div');w.className='pw'+(p.classList.contains('np')?' np':'');w.append(p);r.append(w)});d.append(r);return d}));
  mount.querySelectorAll('.cv .fit').forEach(fit);if(BS=='heirloom'&&cover.matches('.c-rings,.c-plain')){const t=mount.querySelector('.cv h1');mount.querySelector('.cv .st').style.top=t.offsetTop+t.offsetHeight+22+'px'}
- return{pages,spreads,cover,warn:[...new Set(warn)],made,bodies,mkCover,ftCover:c=>c.querySelectorAll('.fit').forEach(fit),fill,chaps:chap.map(f=>[[f.h,f.w].join('|'),[f.h,f.w].map(i=>P[i]?.given?.split(' ')[0]||P[i]?.name).filter(Boolean).join(' and ')]),chapters:chap.length,people:cast.length,title};
+ return{pages,spreads,cover,warn:[...new Set(warn)],made,bodies,mkCover,ftCover:c=>c.querySelectorAll('.fit').forEach(fit),fill,only:chOnly.length?O.only:'',chaps:chAll.map(f=>[[f.h,f.w].join('|'),[f.h,f.w].map(i=>P[i]?.given?.split(' ')[0]||P[i]?.name).filter(Boolean).join(' and ')]),chapters:chap.length,people:cast.length,title};
 
  function packed(set,recto){const BW=888,BH=CH-50,g=14,ar=set.map(m=>m.w/m.h),cells=[];const big=recto?0:0;let pos=[],cap=[];
   const one=(i,x,y,w,h)=>{const mx=set[i].w*Z.u/150,k=Math.min(1,mx/w);if(k<.98)warn.push(`“${set[i].caption||'A photo'}” is held to ${(w*k/Z.u).toFixed(1)} in wide so it stays sharp.`);const W=w*k,H=h*k;pos.push(box(set[i].k,set[i],`left:${x+(w-W)/2}px;top:${y+(h-H)/2}px;width:${W}px;height:${H}px`))};

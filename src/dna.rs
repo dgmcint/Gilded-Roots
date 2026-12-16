@@ -616,7 +616,26 @@ pub fn parse_regions(text: &str) -> Vec<Region> {
             }
         }
     }
+    if out.is_empty() {
+        out = plain_table(text);
+    }
     out
+}
+
+/// A table with no percent signs, as GEDmatch's admixture pages have: a name and a number on each
+/// line. Only believed when the numbers could be parts of a hundred.
+fn plain_table(text: &str) -> Vec<Region> {
+    let rows: Vec<Region> = text
+        .lines()
+        .filter_map(|l| {
+            let (name, n) = l.trim().rsplit_once(|c: char| c.is_whitespace())?;
+            let pct: f32 = n.replace(',', ".").parse().ok().filter(|p| (0.0..=100.0).contains(p))?;
+            let name = name.replace('_', " ").trim().trim_end_matches(':').to_string();
+            (name.chars().any(|c| c.is_alphabetic()) && !name.to_lowercase().contains("kit n")).then_some(Region { name, pct })
+        })
+        .collect();
+    let all: f32 = rows.iter().map(|r| r.pct).sum();
+    if rows.len() >= 2 && (80.0..=102.0).contains(&all) { rows } else { Vec::new() }
 }
 
 /* ---------- where regions are ---------- */
@@ -771,10 +790,16 @@ const PLACES: &[(&str, f32, f32)] = &[
 pub fn region_place(name: &str) -> Option<[f32; 2]> {
     let n = name.to_lowercase().replace(" and ", " & ");
     let n = n.trim();
+    // peoples of thousands of years ago are not a place on today's map
+    if ["neolithic", "mesolithic", "paleolithic", "palaeolithic", "hunter", "basal"].iter().any(|w| n.contains(w)) {
+        return None;
+    }
+    // a whole word, or the start of one ("Indian"), but not the end of one ("Amerindian")
+    let has = |k: &str| n.match_indices(k).any(|(i, _)| !n[..i].ends_with(|c: char| c.is_alphabetic()));
     let mut best: Option<(usize, [f32; 2])> = None;
     for (k, lon, lat) in PLACES {
         let k2 = k.replace(" and ", " & ");
-        if n.contains(k2.as_str()) && best.is_none_or(|(l, _)| k2.len() > l) {
+        if has(k2.as_str()) && best.is_none_or(|(l, _)| k2.len() > l) {
             best = Some((k2.len(), [*lon, *lat]));
         }
     }
@@ -1734,6 +1759,23 @@ mod tests {
         let r = parse_regions("45% Germanic Europe\n12 % Norway");
         assert_eq!(r[0].name, "Germanic Europe");
         assert_eq!(r[1], Region { name: "Norway".into(), pct: 12.0 });
+    }
+
+    #[test]
+    fn a_gedmatch_table_without_percent_signs_is_read() {
+        let r = parse_regions("Population \t\nNorth_Atlantic\t47.29\nBaltic\t24.07\nWest_Med\t14.62\nEast_Med\t5.30\nEast_Asian\t-\nAmerindian\t8.72");
+        assert_eq!(r.len(), 5);
+        assert_eq!((r[0].name.as_str(), r[0].pct), ("North Atlantic", 47.29));
+        assert!(parse_regions("Chapter 1\nPage 2").is_empty());
+    }
+
+    #[test]
+    fn ancient_peoples_and_parts_of_words_are_not_put_on_the_map() {
+        assert!(region_place("Amerindian").is_none());
+        for n in ["Neolithic", "Iran-Mesolithic", "WHG", "EHG", "Basal", "ASI"] {
+            assert!(region_place(n).is_none(), "{n}");
+        }
+        assert!(region_place("Southern Indian Subcontinent").is_some() && region_place("Iran").is_some());
     }
 
     #[test]

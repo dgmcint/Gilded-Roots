@@ -719,7 +719,7 @@ mod tests {
         let secs: u64 = std::env::var("GR_BOOK_WAIT").ok().and_then(|s| s.parse().ok()).unwrap_or(60);
         home("hand");
         let mut db = crate::sample::sample_family();
-        let first = *db.people.keys().next().unwrap();
+        let first = std::env::var("GR_BOOK_WHO").ok().and_then(|s| s.parse().ok()).unwrap_or(*db.people.keys().next().unwrap());
         for (i, (w, h)) in [(1600, 1100), (900, 1200), (1500, 1000), (1000, 1000)].iter().enumerate() {
             let f = format!("{}-try.jpg", i + 1);
             jpeg(&media_dir().join(&f), *w, *h);

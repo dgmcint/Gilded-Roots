@@ -24,6 +24,27 @@ Major work so far, in the order it was done.
   A0, your own size, or a roll as long as the tree needs. Drag the tree to where it looks best, make it larger or smaller,
   and choose the title, border, colors, photos and look. The PDF is exactly the size of the sheet. It can also be
   saved as ordinary sheets to print at home and tape together.
+- **Reports, lists and blank forms open in a window of their own** on Mac and Windows instead of the web browser, with
+  buttons to print and to open the page in your browser. To always use the browser, choose it in Settings.
+- All the forms are together in **Reports > Forms**, and their previews are sharp, with **Look closer** for the small print.
+- **A traditional pedigree wall chart**, evenly spaced with a place for everyone, that goes on from sheet to sheet for 15,
+  30 or more generations, with boxes for LDS ordinances if you want them.
+- **Pedigrees on screen go to 15 generations** (Classic, Photo cards and Compact). Past 8, 6 and 10 generations only people in
+  your tree are shown, so the chart stays a size you can move around.
+- The **fan chart** is easier to read with many generations: the outer rings are deeper, names are shortened to fit
+  instead of running into each other, and zooming in enlarges it.
+- **Photo book**: a ready-made **small book of about 10 pages**, **Print** straight from the
+  book's window to your own printer, **Start over** beside Undo,
+  and a choice of whose chapters are in the book.
+- **DNA**: GEDmatch admixture tables can be pasted in, and the map no longer puts "Amerindian" in India or ancient
+  peoples on today's map.
+- **Printed forms and charts always fit their page**: a one-page form no longer runs on to a second, and a chart is turned
+  whichever way makes it larger.
+- **Pictures behind the charts** are no longer washed out: at the strongest setting you see the photo itself, with the
+  lines and headings still easy to read.
+- **Fan wall chart**: names round each ring are about the same size.
+- **Portrait or landscape** for every record form and wall chart, **double-click** any preview to look closer at that
+  spot, and **Start over** puts a wall chart back to the usual settings (and can be undone).
 - Dates put on reports and backups are now the day where you are, not the day in London.
 - **Wallpaper** (Settings > Appearance): your own photo, or one that comes with Gilded Roots, behind the whole window, as
   faint or strong as you like.

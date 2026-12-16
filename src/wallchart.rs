@@ -65,7 +65,7 @@ fn suits(kind: u8) -> &'static [(u8, bool)] {
         FAN => &[(3, false), (9, false)],
         WHEEL => &[(9, false), (15, false)],
         TIMELINE => &[(5, false), (11, false), (ROLL, false)],
-        FORM => &[(3, true), (5, true), (11, false), (ROLL, false)],
+        FORM => &[(3, true), (5, true), (ROLL, false)],
         _ => &[(3, false), (5, false)],
     }
 }
@@ -86,6 +86,12 @@ pub(crate) struct Opts {
     pub(crate) stack: bool,
     /// On the pedigree form: leave lines to write what is not known, or print the whole form empty.
     pub(crate) write_in: bool,
+    /// The pedigree form squeezed onto one sheet, instead of going on from sheet to sheet; and how
+    /// many generations a sheet holds.
+    pub(crate) one_sheet: bool,
+    pub(crate) per: u8,
+    /// On the pedigree form: boxes for the LDS ordinances, when the program shows them at all.
+    pub(crate) lds: bool,
     #[serde(skip)]
     pub(crate) blank: bool,
     /// On the timeline: 0 ancestors, 1 descendants, 2 both; and what was happening in the world.
@@ -131,7 +137,7 @@ pub(crate) struct Opts {
 impl Default for Opts {
     fn default() -> Self {
         Opts {
-            kind: ANCESTORS, up: ALL, down: ALL, way: 0, stack: true, write_in: true, blank: false, lives: 0, events: true, turn: false, fan: 180, size: 3, tall: false, own_w: 40.0, own_h: 30.0, roll: 36.0, strips: 1,
+            kind: ANCESTORS, up: ALL, down: ALL, way: 0, stack: true, write_in: true, one_sheet: false, per: 9, lds: true, blank: false, lives: 0, events: true, turn: false, fan: 180, size: 3, tall: false, own_w: 40.0, own_h: 30.0, roll: 36.0, strips: 1,
             cm: false, margin: 0.75, pt: 12.0, spread: true, zoom: 1.0, dx: 0.0, dy: 0.0, photos: false, dates: true, places: true,
             marriages: true, title: String::new(), subtitle: String::new(), title_at: 0, title_size: 1.0, footer: true, look: 0, sheet: true,
             border: true, braid: false, colours: 0, curved: true,
@@ -140,11 +146,21 @@ impl Default for Opts {
 }
 
 impl Opts {
+    /// The same kind of chart with everything else as it was to begin with.
+    fn fresh(&self) -> Opts {
+        Opts { kind: self.kind, cm: self.cm, ..Opts::default() }
+    }
+
     /// How far the paper reaches across the roll, in points: one strip, or several with a little
     /// of each laid over the next.
     fn across(&self) -> f32 {
         let (r, n) = (self.roll.clamp(8.0, 100.0) * IN, self.strips.clamp(1, 6) as f32);
         if n < 1.5 { r } else { ((r - 2.0 * STRIP_MARGIN - STRIP_OVER) * n + STRIP_OVER).min(pdfout::MAX_SIDE) }
+    }
+
+    /// The traditional pedigree chart, which goes on from sheet to sheet.
+    fn trad(&self) -> bool {
+        self.kind == FORM && !self.one_sheet
     }
 
     /// The sheet in points, or None for a roll.
@@ -213,11 +229,13 @@ struct Portrait {
 pub(crate) struct Source {
     db: Db,
     root: u32,
+    /// Whether the program shows LDS ordinances at all.
+    lds: bool,
 }
 
 impl Source {
     pub(crate) fn new(db: Db, root: u32) -> Source {
-        Source { db, root }
+        Source { db, root, lds: false }
     }
 
     fn portrait(&self, id: u32) -> Option<Portrait> {
@@ -783,6 +801,7 @@ fn pack_tree(nodes: &mut [Node], kids: &[usize], upright: bool) -> Vec<(f32, f32
 }
 
 /// A chart ready to be written: the drawing, and which portraits go where.
+#[derive(Default)]
 pub(crate) struct Chart {
     pub(crate) scene: Scene,
     /// Person, width and height wanted on paper (points).
@@ -801,6 +820,9 @@ pub(crate) struct Chart {
     pub(crate) title: String,
     /// Where each box is, the first person's first. A fan has none.
     pub(crate) boxes: Vec<(u32, [f32; 4])>,
+    /// The sheets after this one, and how many people are on all of them.
+    pub(crate) more: Vec<Chart>,
+    pub(crate) everyone: usize,
 }
 
 struct Frame {
@@ -845,8 +867,10 @@ pub(crate) fn layout(src: &Source, o: &Opts) -> Chart {
         }
     };
     let has_sub = !o.subtitle.trim().is_empty();
-    let mut ch = Chart { scene: Scene::default(), pics: Vec::new(), smallest: f32::MAX, names: 0.0, people: 0, cut: false, tree: [0.0; 4], off_paper: false, squeezed: false, undated: 0, title, boxes: Vec::new() };
-    if o.kind == FORM && !form::packed(o) {
+    let mut ch = Chart { smallest: f32::MAX, title, ..Default::default() };
+    if o.kind == FORM && !o.one_sheet {
+        form::book(src, o, look, &mut ch, has_sub);
+    } else if o.kind == FORM && !form::packed(o) {
         form::form(src, o, look, &mut ch, has_sub);
     } else if o.kind == WHEEL {
         more::wheel(src, o, look, &mut ch, has_sub);
@@ -861,6 +885,9 @@ pub(crate) fn layout(src: &Source, o: &Opts) -> Chart {
     let m = (o.margin * IN).min(36.0) * 0.6;
     let t = ch.tree;
     ch.off_paper = t[0] < m || t[1] < m || t[2] > w - m || t[3] > h - m;
+    if ch.more.is_empty() {
+        ch.everyone = ch.people;
+    }
     ch
 }
 
@@ -1321,6 +1348,22 @@ fn wedge(c: (f32, f32), r0: f32, r1: f32, a: f32, b: f32) -> Vec<Seg> {
 /// The most generations a fan can hold and still be read.
 pub(crate) const FAN_MOST: usize = 10;
 
+/// Shorter ways to write a name: without what is in brackets, with initials for the middle names,
+/// and without them.
+fn shorter(name: &str) -> Vec<String> {
+    let plain = name.split_once('(').and_then(|(a, b)| Some(format!("{} {}", a.trim(), b.split_once(')')?.1.trim()))).unwrap_or_else(|| name.to_string());
+    let w: Vec<&str> = plain.split_whitespace().collect();
+    let mut v = vec![w.join(" ")];
+    if let [first, mid @ .., last] = &w[..] {
+        if !mid.is_empty() {
+            v.push(format!("{first} {} {last}", mid.iter().filter_map(|m| m.chars().next()).map(|c| format!("{c}.")).collect::<Vec<_>>().join(" ")));
+            v.push(format!("{first} {last}"));
+        }
+    }
+    v.retain(|x| x != name);
+    v
+}
+
 fn fan(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
     use std::f32::consts::PI;
     let (pw, ph) = o.sheet_size().unwrap_or_else(|| {
@@ -1383,6 +1426,75 @@ fn fan(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
         let a = total / slots as f32;
         let along = g <= 3;
         let pad = u * 0.06;
+        type Lines = Vec<(String, Face, f32, Rgb)>;
+        // up to five lines following the curve, no larger than `most`
+        let curved = |id: u32, p: &Person, most: f32| -> (Lines, f32) {
+            let name = display_name(p);
+            let room = a * r0.max(u) * 0.95 - 2.0 * pad;
+            let mut size = most;
+            loop {
+                let mut lines: Lines = wrap(look.bold(), size, &name, room).into_iter().map(|l| (l, look.bold(), size, look.ink)).collect();
+                let fs = size * 0.72;
+                for f in wr.facts(id, None) {
+                    lines.extend(wrap(look.plain(), fs, &f, room).into_iter().map(|l| (l, look.plain(), fs, look.soft)));
+                }
+                let tall: f32 = lines.iter().map(|l| l.2 * 1.2).sum();
+                let wide = lines.iter().map(|l| text_w(l.1, l.2, &l.0)).fold(0.0, f32::max);
+                if (tall <= (r1 - r0) - 1.6 * pad && wide <= room) || size < u * 0.05 {
+                    return (lines, size);
+                }
+                size *= 0.95;
+            }
+        };
+        // outward, like the spokes of a wheel: the sizes of the lines are parts of the name's
+        let deep = r1 - r0 - 2.0 * pad;
+        let thick = a * r0 * 0.94;
+        let spoke = |p: &Person, name: &str, most: f32| -> (Lines, f32) {
+            let l2 = if o.dates { life(p) } else { String::new() };
+            let l3 = if o.places { p.bp.split(',').map(str::trim).filter(|s| !s.is_empty()).take(2).collect::<Vec<_>>().join(", ") } else { String::new() };
+            let mut lines: Lines = vec![(name.to_string(), look.bold(), 1.0f32, look.ink)];
+            for x in [l2, l3] {
+                if !x.is_empty() {
+                    lines.push((x, look.plain(), 0.76, look.soft));
+                }
+            }
+            // far out there is only room for the name, then for name and years
+            while lines.len() > 1 && thick / (lines.iter().map(|l| l.2).sum::<f32>() * 1.18) < u * 0.085 {
+                lines.pop();
+            }
+            let wide = text_w(look.bold(), 1.0, name);
+            let mut size = (thick / (lines.iter().map(|l| l.2).sum::<f32>() * 1.18)).min(most);
+            if size * wide > deep {
+                // two lines for a long name if they come out larger
+                let one = deep / wide;
+                let mut two = (thick / ((lines.iter().map(|l| l.2).sum::<f32>() + 1.0) * 1.18)).min(most);
+                size = one;
+                while two > one {
+                    let half = wrap(look.bold(), two, name, deep);
+                    if half.len() == 2 && half.iter().all(|l| text_w(look.bold(), two, l) <= deep) {
+                        size = two;
+                        lines.splice(0..1, half.into_iter().map(|l| (l, look.bold(), 1.0, look.ink)));
+                        break;
+                    }
+                    two *= 0.96;
+                }
+            }
+            for l in lines.iter_mut().filter(|l| l.1 == look.plain()) {
+                let w = text_w(l.1, size * l.2, &l.0);
+                if w > deep {
+                    l.2 *= deep / w;
+                }
+            }
+            (lines, size)
+        };
+        // everyone in a ring is written at about the same size: what suits nearly all of them
+        let mut all: Vec<f32> = (0..slots)
+            .filter_map(|i| at(g, i).and_then(|id| Some((id, src.db.people.get(&id)?))))
+            .map(|(id, p)| if along { curved(id, p, u * 0.185).1 } else { spoke(p, &display_name(p), u * 0.17).1 })
+            .collect();
+        all.sort_by(f32::total_cmp);
+        let usual = all.get(all.len() / 4).copied().unwrap_or(u * 0.1);
+        let most = (usual * 1.12).min(u * if along { 0.185 } else { 0.17 });
         for i in 0..slots {
             let (a0, a1) = (-total / 2.0 + a * i as f32, -total / 2.0 + a * (i + 1) as f32);
             let who = at(g, i).and_then(|id| Some((id, src.db.people.get(&id)?)));
@@ -1398,24 +1510,8 @@ fn fan(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
             let name = display_name(p);
             let t = (a0 + a1) / 2.0;
             if along {
-                // up to five lines following the curve
                 let rm = (r0 + r1) / 2.0;
-                let room = a * r0.max(u) * 0.95 - 2.0 * pad;
-                let mut size = u * 0.185;
-                let mut lines: Vec<(String, Face, f32, Rgb)>;
-                loop {
-                    lines = wrap(look.bold(), size, &name, room).into_iter().map(|l| (l, look.bold(), size, look.ink)).collect();
-                    let fs = size * 0.72;
-                    for f in wr.facts(id, None) {
-                        lines.extend(wrap(look.plain(), fs, &f, room).into_iter().map(|l| (l, look.plain(), fs, look.soft)));
-                    }
-                    let tall: f32 = lines.iter().map(|l| l.2 * 1.2).sum();
-                    let wide = lines.iter().map(|l| text_w(l.1, l.2, &l.0)).fold(0.0, f32::max);
-                    if (tall <= (r1 - r0) - 1.6 * pad && wide <= room) || size < u * 0.05 {
-                        break;
-                    }
-                    size *= 0.95;
-                }
+                let (lines, size) = curved(id, p, most);
                 let tall: f32 = lines.iter().map(|l| l.2 * 1.2).sum();
                 // below the middle the words are turned round, so they are never upside down
                 let flip = t.abs() > PI * 0.56;
@@ -1428,39 +1524,15 @@ fn fan(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub: bool) {
                 }
                 ch.names = if g == gens { size } else { ch.names };
             } else {
-                // outward, like the spokes of a wheel
-                let deep = r1 - r0 - 2.0 * pad;
-                let thick = a * r0 * 0.94;
-                let l2 = if o.dates { life(p) } else { String::new() };
-                let l3 = if o.places { p.bp.split(',').map(str::trim).filter(|s| !s.is_empty()).take(2).collect::<Vec<_>>().join(", ") } else { String::new() };
-                let mut lines = vec![(name.clone(), look.bold(), 1.0f32, look.ink)];
-                for x in [l2, l3] {
-                    if !x.is_empty() {
-                        lines.push((x, look.plain(), 0.76, look.soft));
+                let (mut lines, mut size) = spoke(p, &name, most);
+                // a long name is shortened rather than written far smaller than its neighbors
+                for n in shorter(&name) {
+                    if size >= usual * 0.8 {
+                        break;
                     }
-                }
-                let limit = u * 0.17;
-                // far out there is only room for the name, then for name and years
-                while lines.len() > 1 && thick / (lines.iter().map(|l| l.2).sum::<f32>() * 1.18) < limit * 0.5 {
-                    lines.pop();
-                }
-                let wide = text_w(look.bold(), 1.0, &name);
-                let mut size = (thick / (lines.iter().map(|l| l.2).sum::<f32>() * 1.18)).min(limit);
-                if size * wide > deep {
-                    // two lines for a long name if they come out larger
-                    let two = (thick / ((lines.iter().map(|l| l.2).sum::<f32>() + 1.0) * 1.18)).min(limit);
-                    let half = wrap(look.bold(), two, &name, deep);
-                    if half.len() == 2 && two > deep / wide {
-                        size = two;
-                        lines.splice(0..1, half.into_iter().map(|l| (l, look.bold(), 1.0, look.ink)));
-                    } else {
-                        size = deep / wide;
-                    }
-                }
-                for l in &mut lines[1..] {
-                    let w = text_w(l.1, size * l.2, &l.0);
-                    if w > deep {
-                        l.2 *= deep / w;
+                    let t = spoke(p, &n, most);
+                    if t.1 > size {
+                        (lines, size) = t;
                     }
                 }
                 let tall: f32 = lines.iter().map(|l| l.2 * size * 1.18).sum();
@@ -1581,6 +1653,16 @@ pub(crate) fn pdf(src: &Source, ch: &Chart, dpi: f32, sheets: Sheets) -> Result<
     pdfout::write(&ch.scene, &pics, &ch.title, sheets)
 }
 
+/// All the sheets in one PDF, each a page of its own.
+fn pdf_of_all(src: &Source, mut ch: Chart, dpi: f32) -> Result<Vec<u8>, String> {
+    let mut ends = vec![ch.scene.items.len()];
+    for mut c in std::mem::take(&mut ch.more) {
+        ch.scene.items.append(&mut c.scene.items);
+        ends.push(ch.scene.items.len());
+    }
+    pdf(src, &ch, dpi, Sheets::Each(ends))
+}
+
 /// What the window shows: facts about the sheet and its picture.
 struct Shown {
     w: f32,
@@ -1595,9 +1677,12 @@ struct Shown {
     off_paper: bool,
     squeezed: bool,
     undated: usize,
+    sheets: usize,
     img: egui::ColorImage,
 }
 
+/// The choices, the tree, whether close up, how large, and which sheet.
+type Key = (Opts, u64, bool, u32, usize);
 type Job = Receiver<Result<Shown, String>>;
 
 #[derive(Default)]
@@ -1607,14 +1692,20 @@ pub(crate) struct State {
     src: Option<(u64, Arc<Source>)>,
     o: Option<Opts>,
     /// The choices the picture on the screen was made from.
-    drawn: Option<(Opts, u64, bool, u32)>,
-    job: Option<(Job, (Opts, u64, bool, u32))>,
+    drawn: Option<Key>,
+    job: Option<(Job, Key)>,
+    /// The sheet shown, from 0.
+    sheet: usize,
     shown: Option<(Shown, egui::TextureHandle)>,
     saving: Option<(Receiver<Result<(), String>>, PathBuf)>,
     said: String,
+    /// The choices as they were before starting over, so they can be put back.
+    before: Option<Opts>,
     close_up: bool,
     /// Pixels along the longer side of the sheet as it is shown.
     long_px: u32,
+    /// The part of the sheet to go to, after a double click on it.
+    at: Option<(f32, f32)>,
     /// Scroll to the first person when the large picture is ready.
     to_tree: bool,
     tile_a4: bool,
@@ -1660,7 +1751,9 @@ impl App {
         // the tree as it stands; read again when something in it, or what may be printed, changes
         let sig = self.x.last_hash ^ ((self.settings.hide_living as u64) << 1) ^ self.settings.show_lds as u64;
         if self.x.wall.src.as_ref().map(|s| s.0) != Some(sig) {
-            self.x.wall.src = Some((sig, Arc::new(Source::new(self.print_db(), root))));
+            let mut s = Source::new(self.print_db(), root);
+            s.lds = self.settings.show_lds;
+            self.x.wall.src = Some((sig, Arc::new(s)));
         }
         let mut o = self.x.wall.o.clone().unwrap_or_else(|| Opts { zoom: 1.0, dx: 0.0, dy: 0.0, ..self.settings.wall.clone() });
         let src = self.x.wall.src.as_ref().map(|s| s.1.clone()).expect("just made");
@@ -1684,6 +1777,14 @@ impl App {
                             self.x.wall.src = None;
                         }
                     }
+                    ui.horizontal_wrapped(|ui| {
+                        let fresh = o.fresh();
+                        if ui.add_enabled(o != fresh, egui::Button::new(tr("Start over"))).on_hover_text(tr("Puts the paper, size, title, colors and everything else back to the usual settings. The kind of chart stays.")).clicked() {
+                            self.x.wall.before = Some(std::mem::replace(&mut o, fresh));
+                        } else if o == fresh && self.x.wall.before.is_some() && ui.button(tr("Put my choices back")).clicked() {
+                            o = self.x.wall.before.take().unwrap_or(fresh);
+                        }
+                    });
                     choices(ui, &mut o, &src);
                 });
             }
@@ -1711,12 +1812,13 @@ impl App {
             ctx.request_repaint();
             return;
         }
-        let key = (o.clone(), sig ^ ((root as u64) << 32), w.close_up, if w.close_up { 0 } else { w.long_px.clamp(300, 4000) });
+        let key = (o.clone(), sig ^ ((root as u64) << 32), w.close_up, if w.close_up { 0 } else { w.long_px.clamp(300, 4000) }, w.sheet);
         if let Some((job, k)) = w.job.take() {
             match job.try_recv() {
                 Ok(Ok(mut s)) => {
                     let img = std::mem::replace(&mut s.img, egui::ColorImage::new([1, 1], Color32::WHITE));
                     let tex = ctx.load_texture("wallchart", img, egui::TextureOptions::LINEAR);
+                    w.sheet = w.sheet.min(s.sheets - 1);
                     w.shown = Some((s, tex));
                     w.drawn = Some(k);
                     w.error.clear();
@@ -1737,14 +1839,24 @@ impl App {
         }
         if w.job.is_none() && w.drawn.as_ref() != Some(&key) {
             let (tx, rx) = channel();
-            let (src, o2, ctx2, close, px) = (src.clone(), o.clone(), ctx.clone(), w.close_up, key.3 as f32);
+            let (src, o2, ctx2, close, px, sheet) = (src.clone(), o.clone(), ctx.clone(), w.close_up, key.3 as f32, w.sheet);
             let dots = ctx.pixels_per_point();
             let most = ctx.input(|i| i.max_texture_side) as f32;
             std::thread::spawn(move || {
-                let ch = layout(&src, &o2);
+                let mut ch = layout(&src, &o2);
+                let sheets = 1 + ch.more.len();
+                let (names, smallest, people) = (ch.names, ch.smallest, ch.everyone);
+                if sheet > 0 && sheets > 1 {
+                    let (cut, squeezed, off) = (ch.cut, ch.squeezed, ch.off_paper);
+                    ch = ch.more.swap_remove((sheet - 1).min(sheets - 2));
+                    (ch.cut, ch.squeezed, ch.off_paper) = (cut, squeezed, off);
+                }
                 let long = ch.scene.w.max(ch.scene.h);
-                let scale = if close { (most.min(9000.0) / long).min(1.2 * dots.max(1.25)) } else { px.min(most) / long };
-                let r = pdf(&src, &ch, if close { 72.0 } else { 40.0 }, Sheets::One).and_then(|b| pdfview::render_page(&Arc::new(b), 0, scale)).map(|(_, img)| Shown { w: ch.scene.w, h: ch.scene.h, tree: ch.tree, first: ch.boxes.first().map(|b| ((b.1[0] + b.1[2]) / 2.0, (b.1[1] + b.1[3]) / 2.0)).unwrap_or((ch.scene.w / 2.0, ch.scene.h / 2.0)), smallest: ch.smallest, names: ch.names, people: ch.people, cut: ch.cut, off_paper: ch.off_paper, squeezed: ch.squeezed, undated: ch.undated, img });
+                let scale = if close { {
+                    // as sharp as a picture of some 64 million dots allows
+                    (most / long).min((64.0e6 / (ch.scene.w * ch.scene.h)).sqrt()).min(1.5 * dots.max(1.25))
+                } } else { px.min(most) / long };
+                let r = pdf(&src, &ch, if close { 72.0 } else { 40.0 }, Sheets::One).and_then(|b| pdfview::render_page(&Arc::new(b), 0, scale)).map(|(_, img)| Shown { w: ch.scene.w, h: ch.scene.h, tree: ch.tree, first: ch.boxes.first().map(|b| ((b.1[0] + b.1[2]) / 2.0, (b.1[1] + b.1[3]) / 2.0)).unwrap_or((ch.scene.w / 2.0, ch.scene.h / 2.0)), smallest, names, people, sheets, cut: ch.cut, off_paper: ch.off_paper, squeezed: ch.squeezed, undated: ch.undated, img });
                 let _ = tx.send(r);
                 ctx2.request_repaint();
             });
@@ -1772,10 +1884,27 @@ impl App {
                 if w.job.is_some() {
                     ui.spinner();
                 }
-                let close = ui.checkbox(&mut w.close_up, tr("Look closer")).on_hover_text(tr("Show the sheet about as large as it will be printed, and scroll around it"));
+                let close = ui.checkbox(&mut w.close_up, tr("Look closer")).on_hover_text(tr("Show the sheet about as large as it will be printed, and scroll around it. You can also double-click the place to look at, and double-click again to go back."));
                 w.to_tree |= close.changed();
             });
         });
+        if let Some(n) = w.shown.as_ref().map(|s| s.0.sheets).filter(|n| *n > 1) {
+            ui.horizontal(|ui| {
+                if ui.add_enabled(w.sheet > 0, egui::Button::new("◀")).clicked() {
+                    w.sheet -= 1;
+                }
+                let mut shown = w.sheet + 1;
+                ui.label(tr("Sheet"));
+                if ui.add(egui::DragValue::new(&mut shown).range(1..=n)).changed() {
+                    w.sheet = shown - 1;
+                }
+                ui.label(trf("of {}", &["of ", ""], &[n.to_string()]));
+                if ui.add_enabled(w.sheet + 1 < n, egui::Button::new("▶")).clicked() {
+                    w.sheet += 1;
+                }
+                ui.label(RichText::new(tr("An arrow and a number at the end of a line say which chart it goes on in.")).weak().small());
+            });
+        }
         if let Some((s, _)) = &w.shown {
             let warn = ui.visuals().warn_fg_color;
             let (words, fine) = smallest_words(s.names, s.smallest);
@@ -1809,7 +1938,8 @@ impl App {
                 if ui.add_enabled(!busy && w.shown.is_some(), egui::Button::new(RichText::new(tr("Save for the print shop...")).strong())).on_hover_text(tr("One PDF, exactly the size of the sheet")).clicked() {
                     *save = Some(false);
                 }
-                if ui.add_enabled(!busy && w.shown.is_some(), egui::Button::new(tr("Save as small sheets..."))).on_hover_text(tr("The same chart on ordinary paper, to print at home and tape together")).clicked() {
+                let one = w.shown.as_ref().is_some_and(|s| s.0.sheets == 1);
+                if ui.add_enabled(!busy && one, egui::Button::new(tr("Save as small sheets..."))).on_hover_text(tr("The same chart on ordinary paper, to print at home and tape together")).clicked() {
                     *save = Some(true);
                 }
                 ui.checkbox(&mut w.tile_a4, tr("A4 sheets")).on_hover_text(tr("For the small sheets: A4 instead of Letter"));
@@ -1829,11 +1959,14 @@ impl App {
             let mut sa = egui::ScrollArea::both().id_salt("wall-close").drag_to_scroll(true).auto_shrink([false, false]);
             if w.to_tree && w.drawn.as_ref().is_some_and(|d| d.2) {
                 w.to_tree = false;
-                let at = vec2(s.first.0 / s.w * size.x, s.first.1 / s.h * size.y) - area.size() / 2.0;
+                let (x, y) = w.at.take().unwrap_or((s.first.0 / s.w, s.first.1 / s.h));
+                let at = vec2(x * size.x, y * size.y) - area.size() / 2.0;
                 sa = sa.scroll_offset(at.max(vec2(0.0, 0.0)));
             }
             sa.show(ui, |ui| {
-                pdfview::sharp(ui, tex, size);
+                if pdfview::doubled(&pdfview::sharp(ui, tex, size)).is_some() {
+                    w.close_up = false;
+                }
             });
             return;
         }
@@ -1847,6 +1980,12 @@ impl App {
         let p = ui.painter_at(area);
         p.rect_filled(sheet.translate(vec2(3.0, 4.0)), 1.0, Color32::from_black_alpha(70));
         p.image(tex.id(), sheet, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+        if resp.double_clicked() {
+            if let Some(p) = resp.interact_pointer_pos().filter(|p| sheet.contains(*p)) {
+                w.at = Some(((p.x - sheet.left()) / sheet.width(), (p.y - sheet.top()) / sheet.height()));
+                (w.close_up, w.to_tree) = (true, true);
+            }
+        }
         // take hold of the tree and put it where it looks best
         if resp.dragged() {
             let d = resp.drag_delta();
@@ -1878,19 +2017,27 @@ impl App {
         let (tx, rx) = channel();
         let to = path.clone();
         let roll = o.roll.clamp(8.0, 100.0) * IN;
-        let strips = o.size == ROLL && o.strips > 1;
+        let strips = o.size == ROLL && o.strips > 1 && !o.trad();
+        let count = 1 + ch.more.len();
         // which way the roll runs: the side that is exactly as wide as the strips together
         let flat = (ch.scene.h - o.across()).abs() < 1.0;
         self.x.wall.said = if tiles {
             let (w, h) = small_sheet(a4, ch.scene.w > ch.scene.h);
             let (nx, ny) = pdfout::tiles(ch.scene.w, ch.scene.h, w, h, TILE_MARGIN, TILE_OVER);
             trf("{} sheets: {} across and {} down. Print at actual size (100%), trim along the dashed lines and tape.", &["", " sheets: ", " across and ", " down. Print at actual size (100%), trim along the dashed lines and tape."], &[(nx * ny).to_string(), nx.to_string(), ny.to_string()])
+        } else if count > 1 {
+            trf("{} pages, each a sheet of exactly {}. Ask the shop to print them at actual size (100%), not \"fit to page\".", &["", " pages, each a sheet of exactly ", ". Ask the shop to print them at actual size (100%), not \"fit to page\"."], &[count.to_string(), size])
         } else if strips {
             trf("{} pages, one for each strip of the roll. Print at actual size (100%), trim along the dashed lines and hang them edge to edge.", &["", " pages, one for each strip of the roll. Print at actual size (100%), trim along the dashed lines and hang them edge to edge."], &[o.strips.to_string()])
         } else {
             trf("This PDF is exactly {}. Ask the shop to print it at actual size (100%), not \"fit to page\".", &["This PDF is exactly ", ". Ask the shop to print it at actual size (100%), not \"fit to page\"."], &[size])
         };
         std::thread::spawn(move || {
+            if count > 1 {
+                let r = pdf_of_all(&src, ch, 250.0).and_then(|b| std::fs::write(&to, b).map_err(|e| io_msg(&e)));
+                let _ = tx.send(r);
+                return;
+            }
             let how = if tiles {
                 let (w, h) = small_sheet(a4, ch.scene.w > ch.scene.h);
                 Sheets::Tiles { w, h, margin: TILE_MARGIN, overlap: TILE_OVER }
@@ -1973,6 +2120,9 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
     let tree = o.kind < FAN;
     if o.kind == FORM && was != FORM {
         o.tall = true; // the last column is long
+        if o.size == 3 {
+            o.size = 5;
+        }
     }
     let gens = |ui: &mut egui::Ui, v: &mut usize, label: &str, most: usize| {
         ui.horizontal(|ui| {
@@ -1994,8 +2144,19 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
     };
     match o.kind {
         FORM => {
+            pick(ui, &mut o.one_sheet, &[(false, "Traditional"), (true, "All on one sheet")]);
+            ui.label(RichText::new(if o.one_sheet { tr("Squeezed together, so the columns are not even.") } else { tr("Evenly spaced, with a place for everyone. Lines that go further back go on in more sheets.") }).weak().small());
             ui.checkbox(&mut o.blank, tr("Empty form, to fill in by hand"));
-            if o.blank {
+            if !o.one_sheet {
+                ui.horizontal(|ui| {
+                    ui.label(tr("Generations on a sheet:"));
+                    ui.add(egui::Slider::new(&mut o.per, 5..=FORM_MOST as u8));
+                });
+                if !o.blank {
+                    gens(ui, &mut o.up, tr("Generations back:"), ALL);
+                    ui.checkbox(&mut o.write_in, tr("Leave lines to write in what is missing"));
+                }
+            } else if o.blank {
                 let mut g = form::form_gens(o);
                 ui.horizontal(|ui| {
                     ui.label(tr("Generations:"));
@@ -2046,6 +2207,16 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
     }
 
     head(ui, tr("Paper"));
+    if o.size == OWN {
+        let mut tall = o.own_h > o.own_w;
+        let was = tall;
+        pick(ui, &mut tall, &[(true, "Portrait"), (false, "Landscape")]);
+        if tall != was {
+            std::mem::swap(&mut o.own_w, &mut o.own_h);
+        }
+    } else if o.size != ROLL && o.size != 9 && o.size != 15 {
+        pick(ui, &mut o.tall, &[(true, "Portrait"), (false, "Landscape")]);
+    }
     let name = |i: u8| if i == ROLL { tr("A roll, as long as it needs").to_string() } else { tr_dyn(SIZES[(i as usize).min(OWN as usize)].0) };
     egui::ComboBox::from_id_salt("wall-size").width(250.0).selected_text(name(o.size)).show_ui(ui, |ui| {
         for i in [0, 1, 2, 3, 4, 5, 9, 15, 10, 11, 12, 14, 13, 6, 7, 8, OWN, ROLL] {
@@ -2079,10 +2250,12 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
             }
             side(ui, &mut o.roll, 8.0, 100.0);
         });
-        ui.horizontal(|ui| {
+        if !o.trad() {
+            ui.horizontal(|ui| {
             ui.label(tr("Strips:")).on_hover_text(tr("For a very large tree: the chart is printed on two or more lengths of the roll, to hang together like wallpaper"));
             pick(ui, &mut o.strips, &[(1, "1"), (2, "2"), (3, "3"), (4, "4")]);
-        });
+            });
+        }
         if !matches!(o.kind, FAN | WHEEL) {
             ui.add(egui::Slider::new(&mut o.pt, 6.0..=36.0).text(tr("Size of names (pt)")));
             ui.label(RichText::new(tr("The sheet is made as long as the tree needs at this size.")).weak().small());
@@ -2097,8 +2270,6 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
         if ![o.own_w, o.own_h].iter().any(|v| [24.0, 36.0, 42.0, 44.0].iter().any(|r| (v - r).abs() < 0.2)) {
             ui.label(RichText::new(tr("Rolls of paper are 24, 36, 42 or 44 inches wide. Making one side match saves trimming.")).weak().small());
         }
-    } else if o.size != 9 && o.size != 15 {
-        pick(ui, &mut o.tall, &[(false, "Wide"), (true, "Tall")]);
     }
     ui.horizontal(|ui| {
         ui.label(tr("Margin:"));
@@ -2136,6 +2307,9 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
         ui.checkbox(&mut o.dates, tr("Dates"));
         ui.checkbox(&mut o.places, tr("Places"));
         ui.checkbox(&mut o.marriages, tr("Marriages"));
+        if o.kind == FORM && src.lds {
+            ui.checkbox(&mut o.lds, tr("LDS ordinances")).on_hover_text(tr("A filled box means the ordinance is done. Where there is only room for a name, the letters of those done follow it."));
+        }
     });
 
     head(ui, tr("Title"));
@@ -2355,6 +2529,12 @@ mod tests {
     }
 
     #[test]
+    fn starting_over_keeps_only_the_kind_of_chart() {
+        let o = Opts { kind: FAN, size: ROLL, tall: true, title: "Us".into(), zoom: 1.4, look: 2, ..Opts::default() };
+        assert!(o.fresh() == Opts { kind: FAN, ..Opts::default() });
+    }
+
+    #[test]
     fn small_sheets_cover_the_whole_chart() {
         let src = sample();
         let ch = layout(&src, &Opts::default());
@@ -2446,8 +2626,8 @@ mod tests {
             ("strips", Opts { size: ROLL, strips: 3, ..Opts::default() }),
             ("banner", Opts { kind: DESCENDANTS, size: 13, ..Opts::default() }),
             ("panorama", Opts { kind: COUPLE, size: 11, ..Opts::default() }),
-            ("formdeep", Opts { kind: FORM, size: ROLL, pt: 9.0, ..Opts::default() }),
-            ("formsheet", Opts { kind: FORM, size: 11, look: 1, ..Opts::default() }),
+            ("formdeep", Opts { kind: FORM, one_sheet: true, size: ROLL, pt: 9.0, ..Opts::default() }),
+            ("formsheet", Opts { kind: FORM, one_sheet: true, size: 11, look: 1, ..Opts::default() }),
             ("form10", Opts { kind: FORM, up: 9, size: 5, tall: true, ..Opts::default() }),
             ("wheel", Opts { kind: WHEEL, size: 9, ..Opts::default() }),
             ("timeline", Opts { kind: TIMELINE, size: 5, ..Opts::default() }),

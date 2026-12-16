@@ -118,7 +118,7 @@ This chapter starts a tree from nothing. It takes about half an hour, and every 
 8. **Add a photo or document.** On the Person page press **Add files** and choose a photo, a scan or a PDF. It
    is copied into your tree's folder, so the original can stay where it is.
 9. **Print a chart.** Open the **Trees** tab and press **Print** on the toolbar. In the Print window, the pedigree
-   chart is already chosen: press **Print or save as PDF...** and it opens in your web browser, ready to print or to
+   chart is already chosen: press **Print or save as PDF...** and it opens in a window of its own, ready to print or to
    save as a PDF.
 10. **Keep a copy safe.** Gilded Roots saves every change by itself and makes a backup each day. For a copy you can
    keep anywhere, choose **File → Save Family Tree Archive**, and put it on a USB drive or another computer. See
@@ -605,7 +605,7 @@ window**. It is about the person you are on (or the home person), and lists what
 chart**, **Descendant chart**, **Fan chart** and **Hourglass**, and the **Family group sheet**, **Ancestors report**,
 **Descendants report**, **Individual summary** and **Family book**. What the tab you are on shows is chosen already. **Keep living people
 private** and the **Paper** (US Letter or A4) are there too. **Print or save as PDF...** opens the printout as a page
-in your web browser: print it from there, or choose **Save as PDF** (choose the same paper there). Pages have the
+in a window of its own (on Linux, or if you choose so, in your web browser): print it from there, or choose **Save as PDF** (choose the same paper there). Pages have the
 title, the date and "Page n of N" at the bottom. Long web addresses in sources wrap instead of running off the paper. Dates are printed tidily ("25
 Jan 1975") in the style chosen under Settings → Names and dates.
 
@@ -649,7 +649,7 @@ Firefox fit the page by themselves.
   the totals at the top, a ready-made research list.
 
 ## Record forms (PDF)
-**Reports → Pedigree chart (PDF)**, **Family group record (PDF)**, **Portrait pedigree (PDF)** and **Portrait family (PDF)**
+**Reports → Forms → Pedigree chart (PDF)**, **Family group record (PDF)**, **Portrait pedigree (PDF)** and **Portrait family (PDF)**
 make finished pages that print the same on every computer. All four are in one window, with the page shown beside the choices.
 
 - **Pedigree chart**: 4 or 5 generations, tall or wide, everyone numbered. **Go on with more charts** adds a numbered chart
@@ -658,6 +658,7 @@ make finished pages that print the same on every computer. All four are in one w
   as many pages as it takes. The empty one is two pages: one sheet printed on both sides.
 - **Portrait pedigree**: four generations of portraits in ovals. **Portrait family**: a couple in the middle, with three
   generations before one of them above and their children below. Someone without a portrait has their initials.
+- **Portrait** or **Landscape**, for all four. **Double-click** the page to look closer at that spot, and again to go back.
 - **Empty form, to fill in by hand** leaves the names out. On the portrait charts the frames are empty, to paste photos into.
 - **LDS ordinances** (when **Show LDS ordinances** is on in Settings): on the pedigree chart, a row of small boxes for each
   person, filled in when the ordinance is done; on the family group record, each ordinance with its date and temple. Work that
@@ -671,17 +672,19 @@ poster printer of a print shop. The picture in the window is the sheet as it wil
 - **Chart**: ancestors, descendants, ancestors on both sides of a person, the ancestors of a couple, ancestors and
   descendants together, or a fan. Choose how many generations, and whether the tree runs sideways or up and down
   (**Best fit** picks whichever gives larger words).
-- **Pedigree form, numbered**: names on lines joined by brackets, a column for each generation, as far back as the tree
-  goes: thirty generations or more. Every ancestor is numbered (a father's number is twice his child's, a mother's is one
-  more), and someone on the chart twice says which number to look under. Far back, only names and years are given when that
-  makes the words larger. With ten generations or fewer, lines can be left to write in what is missing, or tick **Empty
-  form** to print one with no names at all, to fill in by hand. A roll suits a deep one: the size of the names is yours to
-  choose, and two or more **Strips** give it more room.
+- **Pedigree form, numbered**: the traditional pedigree chart. Every ancestor has a place, each couple evenly about their
+  child, with a heading over each generation and lines to write in what is missing. A sheet holds nine generations (choose
+  5 to 10). Lines that go back further go on in charts of their own on more sheets, for thirty generations or more: an
+  arrow and a number at the end of a line say which chart, and each chart says where it came from. Choose **Generations
+  back** to stop at 15, for example. All the sheets are saved in one PDF. **LDS ordinances** (under **What to show**, when
+  **Show LDS ordinances** is on in Settings) adds a row of boxes under each person, filled in when the ordinance is done.
+  **Empty form** prints one sheet with no names, to fill in by hand. **All on one sheet** squeezes everyone together
+  instead, so the columns are not even. There, a father's number is twice his child's and a mother's one more.
 - **Wheel of descendants**: the first couple in the middle and each generation in a ring around them. It suits a square sheet.
 - **Timeline of lives**: each life is a bar on a calendar, with what was happening in the world above. Lives with a guessed
   beginning or end are drawn dashed, and an arrow means the person is living. People with nothing to say when they lived are
   left out, and the window says how many.
-- **Paper**: the usual poster sizes, a square, panoramas and banners, A2 to A0, a size of your own, or **a roll**. On a sheet the tree is made to fit the
+- **Paper**: **Portrait** or **Landscape**, in the usual poster sizes, a square, panoramas and banners, A2 to A0, a size of your own, or **a roll**. On a sheet the tree is made to fit the
   paper. Sheets that suit the chart are suggested. On a roll you choose the size of the names, and the paper is made as long as it needs to be. For a very
   large tree, **Strips** prints the chart on two to four lengths of the roll, to hang together like wallpaper.
 - **Place on the sheet**: drag the tree in the picture, or use the arrows and the size slider. **Center** puts it back.
@@ -689,7 +692,9 @@ poster printer of a print shop. The picture in the window is the sheet as it wil
   person indented from the one they belong to, instead of side by side, so more people fit with larger words.
 - **Names and smallest words** above the picture are the sizes on paper, in points (a book is about 11). Keep names at
   8 points or more on plan paper, and 10 to 12 to read them standing back. A warning shows when words are small: use a larger sheet, fewer generations or a roll, or turn off places.
-- **Look closer** shows the sheet about as large as it will be printed.
+- **Look closer** shows the sheet about as large as it will be printed. Or **double-click** the spot you want to read, and
+  double-click again to go back.
+- **Start over** puts everything but the kind of chart back to the usual settings. **Put my choices back** undoes it.
 - The rest is how it looks: photos, dates, places and marriages; title and border; five looks; and colors by branch or
   generation. **Black and white** is only black and gray on white, for a plan or
   engineering print on bond paper, which costs far less than a color poster. The border can be ruled or braided.
@@ -712,9 +717,12 @@ and an index. Keep Gilded Roots open while you work on it. Your choices are save
   birthplaces are listed first. **Middle Ages** and **Scrapbook** each have two looks. **Type** changes the lettering. **Match the style** uses the
   colors that belong with the style, and the color circles beside it change them.
 - **Page library:** add, remove and reorder pages for the whole book or one chapter. Some pages are left to write in by
-  hand, and there are ready-made memorial and baby books.
+  hand. **Start from a ready-made book** has a **small book of about 10 pages** for one couple, a photo album, memorial
+  and baby books and more. When the book has several chapters, **In the book** chooses whether all of them are printed or
+  just one couple's. **Undo** takes back one change at a time; **Start over** clears every change to this book.
 - **Stickers:** drag them where you like; the blue dot turns and resizes them.
-- **Print:** this opens the book in your browser, which keeps the page sizes book printers need. Choose Lulu, Blurb, Mixam, IngramSpark, Amazon, another book printer or your own printer. The inside pages
+- **Print:** with **My own printer** the print window opens straight away, with the paper already chosen. For a book
+  printer the book opens in your browser, which saves PDFs of the exact size they need. Choose Lulu, Blurb, Mixam, IngramSpark, Amazon, another book printer or your own printer. The inside pages
   and the cover (back, spine and front in one piece) are saved as separate PDFs, at the size that printer needs. When
   a printer gives you a cover template, type its numbers into the Print window. Order one copy first and check it.
 
@@ -724,7 +732,8 @@ and an index. Keep Gilded Roots open while you work on it. Your choices are save
   them out of a book for the wider family. Family websites never include them.
 
 To use your browser for the whole book instead of a window, turn on **Open photo books in my web browser** in
-**Settings → Charts**.
+**Settings → Charts**. The same place has **Open reports and forms in my web browser**; or press **Open in my web
+browser** in a report's window to do it just once.
 
 The book follows **Keep living people private**, and private note lines (starting with ~) are never in it. To start a
 book with someone else, select them and choose Photo book again. Each book is kept in the **books** folder beside your
@@ -737,8 +746,11 @@ occupation, sources, doubtful facts, open tasks, notes and more), the order, gro
 whether living people stay private. The preview updates as you choose. **Print or save as PDF** or **Save as
 spreadsheet**, and **Save design** to use it again.
 
-## Blank forms
-**Reports → Forms** prints blank paper forms to take to a library, archive or a relative's house and fill in by hand:
+## Forms
+**Reports → Forms** has every form in one place. First the four **PDF** forms (pedigree chart, family group record,
+portrait pedigree and portrait family), filled in from your tree or empty. **Look closer** shows the page larger.
+
+Below them are the blank paper forms to take to a library, archive or a relative's house and fill in by hand:
 
 - **Family group sheet:** husband and wife (birth, christening, marriage, death, burial, parents, other spouses,
   occupation), ten children, and a box for sources and notes. One page.
