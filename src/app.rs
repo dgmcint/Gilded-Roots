@@ -311,6 +311,7 @@ pub(crate) struct Extra {
     pub(crate) paf_help: bool,
     pub(crate) designer_open: bool,
     pub(crate) wall: crate::wallchart::State,
+    pub(crate) newver: crate::newver::NewVer,
     pub(crate) forms: crate::wallchart::record::FormState,
     pub(crate) design: designer::Design,
     pub(crate) trees_open: bool,
