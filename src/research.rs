@@ -663,6 +663,28 @@ fn matches(db: &Db, r: &ResearchItem, q: &str) -> bool {
     q.split_whitespace().all(|w| hay.contains(w))
 }
 
+/// The research files that have every word typed, counting the words inside their own files.
+fn inside(db: &Db, q: &str, docs: &filewords::Docs) -> HashSet<u32> {
+    if q.is_empty() {
+        return HashSet::new();
+    }
+    db.research
+        .iter()
+        .filter(|r| {
+            let d: Vec<&Arc<filewords::Doc>> = r.files().filter_map(|f| docs.get(f)?.as_ref()).collect();
+            !d.is_empty() && q.split_whitespace().all(|w| d.iter().any(|d| d.low.contains(w)) || matches(db, r, w))
+        })
+        .map(|r| r.id)
+        .collect()
+}
+
+impl ResearchItem {
+    /// Its own file and any email attachments.
+    pub(crate) fn files(&self) -> impl Iterator<Item = &String> {
+        std::iter::once(&self.file).chain(self.email.iter().flat_map(|e| e.attachments.iter().map(|a| &a.0)))
+    }
+}
+
 impl App {
     /// Add research files: choose files (or a whole folder), and each becomes an item.
     pub(crate) fn research_add(&mut self, folder: bool) {
@@ -670,7 +692,22 @@ impl App {
         if folder {
             let Some(dir) = rfd::FileDialog::new().set_title(crate::i18n::tr("Choose a folder of research files (or an exported Mail mailbox)")).set_directory(start_dir()).pick_folder() else { return };
             remember_dir(&dir);
-            if dir.join("mbox").is_file() {
+            paths.push(dir);
+        } else {
+            let Some(v) = rfd::FileDialog::new().set_title(crate::i18n::tr("Choose research files: emails, scans, PDFs, documents, recordings, web pages")).set_directory(start_dir()).pick_files() else { return };
+            if let Some(p) = v.first() {
+                remember_dir(p);
+            }
+            paths = v;
+        }
+        self.research_add_paths(paths);
+    }
+
+    /// Bring these in as research files; a folder brings in the files inside it.
+    pub(crate) fn research_add_paths(&mut self, from: Vec<PathBuf>) {
+        let mut paths: Vec<PathBuf> = Vec::new();
+        for dir in from {
+            if !dir.is_dir() || dir.join("mbox").is_file() {
                 paths.push(dir);
             } else if let Ok(rd) = std::fs::read_dir(&dir) {
                 let mut v: Vec<PathBuf> = rd.flatten().map(|e| e.path()).filter(|p| p.is_file() || p.join("mbox").is_file()).collect();
@@ -680,12 +717,6 @@ impl App {
                     !n.starts_with('.') && (is_media_name(&n) || matches!(ext_of(&n).as_str(), "eml" | "emlx" | "mbox" | "msg") || p.is_dir())
                 }));
             }
-        } else {
-            let Some(v) = rfd::FileDialog::new().set_title(crate::i18n::tr("Choose research files: emails, scans, PDFs, documents, recordings, web pages")).set_directory(start_dir()).pick_files() else { return };
-            if let Some(p) = v.first() {
-                remember_dir(p);
-            }
-            paths = v;
         }
         let (mut n, mut errs) = (0, Vec::new());
         let link = if self.x.research_link_sel { self.sel.filter(|s| self.db.people.contains_key(s)) } else { None };
@@ -787,6 +818,13 @@ impl App {
         // the list on the left, the chosen item on the right
         let q = self.x.research_q.trim().to_lowercase();
         let sel = self.sel;
+        // the words inside the files: looked through again only when something has changed
+        filewords::read_all(&self.db, ui.ctx());
+        let key = (q.clone(), filewords::waiting(), self.db.research.len());
+        if self.x.research_in.as_ref().map(|k| &k.0) != Some(&key) {
+            self.x.research_in = Some((key, inside(&self.db, &q, &filewords::docs())));
+        }
+        let within = self.x.research_in.as_ref().map(|k| k.1.clone()).unwrap_or_default();
         let shown: Vec<u32> = self
             .db
             .research
@@ -794,7 +832,7 @@ impl App {
             .filter(|r| self.x.research_kind.map_or(true, |k| r.kind == k))
             .filter(|r| self.x.research_tag.is_empty() || r.tags.contains(&self.x.research_tag))
             .filter(|r| !self.x.research_only_sel || sel.map_or(false, |s| r.people.contains(&s) || r.facts.iter().any(|f| f.0 == s)))
-            .filter(|r| matches(&self.db, r, &q))
+            .filter(|r| within.contains(&r.id) || matches(&self.db, r, &q))
             .map(|r| r.id)
             .collect();
         let avail = ui.available_size();
@@ -888,6 +926,29 @@ impl App {
                 }
             }
         });
+        // the words found inside it
+        if filewords::readable(&r.file) {
+            match filewords::docs().get(&r.file).cloned().flatten() {
+                None => {
+                    ui.label(RichText::new(tr("Reading the words in this file...")).small().weak());
+                }
+                Some(d) if d.text.is_empty() => {
+                    ui.label(RichText::new(tr("No words were found inside this file. If it is a scan, type out what it says below, so searches can find it.")).small().weak());
+                }
+                Some(d) => {
+                    egui::CollapsingHeader::new(RichText::new(tr("Words in this file (searches look here too)")).small()).id_salt(("words", r.id)).show(ui, |ui| {
+                        // enough to read here; the whole file opens with the button above
+                        let mut t: String = d.text.chars().take(20_000).collect();
+                        if t.len() < d.text.len() {
+                            t.push('…');
+                        }
+                        egui::ScrollArea::vertical().id_salt("words-in").max_height(220.0).show(ui, |ui| {
+                            ui.add(egui::Label::new(t).wrap().selectable(true));
+                        });
+                    });
+                }
+            }
+        }
         // a scan or picture is shown right here
         if r.kind == 5 && !r.file.is_empty() {
             let p = mfile(&r.file);
@@ -1206,6 +1267,17 @@ mod tests {
         assert_eq!(one.subject, "One");
         assert!(one.body.contains("From the old days"), "escaped From line restored");
         assert_eq!(parse_eml(&m[1]).subject, "Two");
+    }
+
+    #[test]
+    fn a_search_finds_words_inside_a_file_together_with_its_tags() {
+        let mut db = Db::default();
+        db.research.push(ResearchItem { id: 1, file: "ship.pdf".into(), title: "Arrivals".into(), tags: vec!["immigration".into()], ..Default::default() });
+        db.research.push(ResearchItem { id: 2, file: "other.pdf".into(), title: "Arrivals".into(), ..Default::default() });
+        let doc = |t: &str| Some(Arc::new(filewords::Doc { text: t.into(), low: t.to_lowercase() }));
+        let docs: filewords::Docs = [("ship.pdf".to_string(), doc("Duncan MacKintosh, farmer")), ("other.pdf".to_string(), None)].into();
+        assert_eq!(inside(&db, "mackintosh immigration", &docs), HashSet::from([1]));
+        assert!(inside(&db, "mackintosh census", &docs).is_empty() && inside(&db, "", &docs).is_empty());
     }
 
     #[test]

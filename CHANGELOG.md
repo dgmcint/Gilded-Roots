@@ -2,6 +2,12 @@
 
 Major work so far, in the order it was done.
 
+## 1.4.0 (in progress)
+- **Drag files in.** Drop files or a folder on the Research tab to keep them there; anywhere else you are asked
+  whether they belong to the selected person or with your research files. Gilded Roots keeps its own copy.
+- **Searches look inside documents**: the words in PDFs, Word and OpenDocument files, spreadsheets, RTF, text and
+  saved web pages, both on the Research tab and in Search everything. Scans have no words to find, so type out what they say.
+
 ## 1.3.0 (in progress)
 - **Photo book** (Reports > Photo book): a coffee table book of one family, filled in from the tree and designed in
   a window of its own. Choose from 38 styles, from the monks of Iona to the 1950s and folk painting from where your family

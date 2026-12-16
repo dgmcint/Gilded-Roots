@@ -1607,12 +1607,14 @@ pub(crate) struct State {
     src: Option<(u64, Arc<Source>)>,
     o: Option<Opts>,
     /// The choices the picture on the screen was made from.
-    drawn: Option<(Opts, u64, bool)>,
-    job: Option<(Job, (Opts, u64, bool))>,
+    drawn: Option<(Opts, u64, bool, u32)>,
+    job: Option<(Job, (Opts, u64, bool, u32))>,
     shown: Option<(Shown, egui::TextureHandle)>,
     saving: Option<(Receiver<Result<(), String>>, PathBuf)>,
     said: String,
     close_up: bool,
+    /// Pixels along the longer side of the sheet as it is shown.
+    long_px: u32,
     /// Scroll to the first person when the large picture is ready.
     to_tree: bool,
     tile_a4: bool,
@@ -1709,7 +1711,7 @@ impl App {
             ctx.request_repaint();
             return;
         }
-        let key = (o.clone(), sig ^ ((root as u64) << 32), w.close_up);
+        let key = (o.clone(), sig ^ ((root as u64) << 32), w.close_up, if w.close_up { 0 } else { w.long_px.clamp(300, 4000) });
         if let Some((job, k)) = w.job.take() {
             match job.try_recv() {
                 Ok(Ok(mut s)) => {
@@ -1735,13 +1737,14 @@ impl App {
         }
         if w.job.is_none() && w.drawn.as_ref() != Some(&key) {
             let (tx, rx) = channel();
-            let (src, o2, ctx2, close) = (src.clone(), o.clone(), ctx.clone(), w.close_up);
+            let (src, o2, ctx2, close, px) = (src.clone(), o.clone(), ctx.clone(), w.close_up, key.3 as f32);
+            let dots = ctx.pixels_per_point();
             let most = ctx.input(|i| i.max_texture_side) as f32;
             std::thread::spawn(move || {
                 let ch = layout(&src, &o2);
                 let long = ch.scene.w.max(ch.scene.h);
-                let scale = if close { (most.min(9000.0) / long).min(1.6) } else { 1500.0 / long };
-                let r = pdf(&src, &ch, if close { 72.0 } else { 30.0 }, Sheets::One).and_then(|b| pdfview::render_page(&Arc::new(b), 0, scale)).map(|(_, img)| Shown { w: ch.scene.w, h: ch.scene.h, tree: ch.tree, first: ch.boxes.first().map(|b| ((b.1[0] + b.1[2]) / 2.0, (b.1[1] + b.1[3]) / 2.0)).unwrap_or((ch.scene.w / 2.0, ch.scene.h / 2.0)), smallest: ch.smallest, names: ch.names, people: ch.people, cut: ch.cut, off_paper: ch.off_paper, squeezed: ch.squeezed, undated: ch.undated, img });
+                let scale = if close { (most.min(9000.0) / long).min(1.2 * dots.max(1.25)) } else { px.min(most) / long };
+                let r = pdf(&src, &ch, if close { 72.0 } else { 40.0 }, Sheets::One).and_then(|b| pdfview::render_page(&Arc::new(b), 0, scale)).map(|(_, img)| Shown { w: ch.scene.w, h: ch.scene.h, tree: ch.tree, first: ch.boxes.first().map(|b| ((b.1[0] + b.1[2]) / 2.0, (b.1[1] + b.1[3]) / 2.0)).unwrap_or((ch.scene.w / 2.0, ch.scene.h / 2.0)), smallest: ch.smallest, names: ch.names, people: ch.people, cut: ch.cut, off_paper: ch.off_paper, squeezed: ch.squeezed, undated: ch.undated, img });
                 let _ = tx.send(r);
                 ctx2.request_repaint();
             });
@@ -1822,7 +1825,7 @@ impl App {
             return;
         };
         if w.close_up {
-            let size = tex.size_vec2() / ui.ctx().pixels_per_point().min(1.5);
+            let size = tex.size_vec2() / ui.ctx().pixels_per_point();
             let mut sa = egui::ScrollArea::both().id_salt("wall-close").drag_to_scroll(true).auto_shrink([false, false]);
             if w.to_tree && w.drawn.as_ref().is_some_and(|d| d.2) {
                 w.to_tree = false;
@@ -1830,12 +1833,16 @@ impl App {
                 sa = sa.scroll_offset(at.max(vec2(0.0, 0.0)));
             }
             sa.show(ui, |ui| {
-                ui.add(egui::Image::new(egui::load::SizedTexture::new(tex.id(), size)).sense(Sense::hover()));
+                pdfview::sharp(ui, tex, size);
             });
             return;
         }
         let k = ((area.width() - 12.0) / s.w).min((area.height() - 12.0) / s.h).max(0.001);
+        // drawn at exactly the pixels it is shown at, from a whole pixel, so that it is crisp
+        let ppp = ui.ctx().pixels_per_point();
+        w.long_px = (s.w.max(s.h) * k * ppp) as u32;
         let sheet = Rect::from_center_size(area.center(), vec2(s.w * k, s.h * k));
+        let sheet = Rect::from_min_size(((sheet.min.to_vec2() * ppp).round() / ppp).to_pos2(), sheet.size());
         let resp = ui.allocate_rect(area, Sense::click_and_drag());
         let p = ui.painter_at(area);
         p.rect_filled(sheet.translate(vec2(3.0, 4.0)), 1.0, Color32::from_black_alpha(70));

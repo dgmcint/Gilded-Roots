@@ -285,19 +285,31 @@ impl App {
             .add_filter(crate::i18n::tr("All files"), &["*"])
             .pick_files()
         {
-            let mut n = 0;
-            for p in paths {
-                let name = p.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
-                if let Some((file, shown)) = import_one(&p, &name) {
+            self.attach_paths(id, paths);
+        }
+    }
+
+    /// Copy these files in as someone's photos and documents.
+    pub(crate) fn attach_paths(&mut self, id: u32, paths: Vec<PathBuf>) {
+        let mut n = 0;
+        let mut left = Vec::new();
+        for p in paths {
+            let name = p.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
+            match Some(&p).filter(|p| p.is_file()).and_then(|p| import_one(p, &name)) {
+                Some((file, shown)) => {
                     if let Some(person) = self.db.people.get_mut(&id) {
                         person.media.push(Media { file, name: shown, ..Default::default() });
                         n += 1;
                     }
                 }
+                None => left.push(name),
             }
-            self.status = crate::i18n::trf("Added {} file(s).", &["Added ", " file(s)."], &[(n).to_string()]);
-            self.dirty = true;
         }
+        self.status = crate::i18n::trf("Added {} file(s).", &["Added ", " file(s)."], &[(n).to_string()]);
+        if !left.is_empty() {
+            self.status = format!("{} {}", self.status, crate::i18n::trf("These could not be kept: {}", &["These could not be kept: ", ""], &[left.join(", ")]));
+        }
+        self.dirty |= n > 0;
     }
 
     pub(crate) fn ensure_previews(&mut self, id: u32) {

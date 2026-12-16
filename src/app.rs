@@ -131,6 +131,11 @@ pub(crate) struct Extra {
     pub(crate) research_link_sel: bool,
     pub(crate) research_confirm: Option<u32>,
     pub(crate) research_view_pic: Option<String>,
+    /// The research files whose own words match the search, for (the search, how many are being
+    /// read, how many there are).
+    pub(crate) research_in: Option<((String, usize, usize), HashSet<u32>)>,
+    /// Files dropped on the window, waiting to be told where they belong.
+    pub(crate) dropped: Vec<PathBuf>,
     /// The Research tab's page (0 files, 1 theories, 2 letters) and the theory or letter chosen.
     pub(crate) research_tab: u8,
     pub(crate) theory_sel: Option<u32>,
@@ -148,7 +153,7 @@ pub(crate) struct Extra {
     pub(crate) sall_open: bool,
     pub(crate) sall_focus: bool,
     pub(crate) sall_q: String,
-    pub(crate) sall_key: Option<(String, u64, usize)>,
+    pub(crate) sall_key: Option<(String, u64, usize, usize)>,
     pub(crate) sall_found: Vec<crate::searchall::Found>,
     /// The Person list's toolbar asked for the rows to be saved as a spreadsheet.
     pub(crate) csv_req: bool,

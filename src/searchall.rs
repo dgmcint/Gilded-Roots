@@ -54,6 +54,7 @@ fn part_label(p: &str) -> String {
         "Contact" => tr("Contact").to_string(),
         "Family notes" => tr("Family notes").to_string(),
         "Research file" => tr("Research file").to_string(),
+        "Inside a document" => tr("Inside a document").to_string(),
         "Notepad" => tr("Notepad").to_string(),
         "Theory" => tr("Theory").to_string(),
         "Letter" => tr("Letter").to_string(),
@@ -94,6 +95,16 @@ pub(crate) fn search_everything(db: &Db, q: &str) -> Vec<Found> {
             out.push(Found { at, part: part.to_string(), text: snippet(text, &words) });
         }
     };
+    // the words inside PDFs and documents
+    let docs = filewords::docs();
+    let within = |out: &mut Vec<Found>, at: Hit, file: &str, name: &str| {
+        if let Some(Some(d)) = docs.get(file) {
+            let low = name.to_lowercase();
+            if words.iter().all(|w| d.low.contains(w.as_str()) || low.contains(w.as_str())) && words.iter().any(|w| d.low.contains(w.as_str())) {
+                out.push(Found { at, part: "Inside a document".to_string(), text: format!("{name}: {}", snippet(&d.text, &words)) });
+            }
+        }
+    };
     for (id, p) in &db.people {
         let at = Hit::Person(*id);
         let mut names = vec![p.name.clone(), p.nick.clone(), p.maiden.clone()];
@@ -124,6 +135,7 @@ pub(crate) fn search_everything(db: &Db, q: &str) -> Vec<Found> {
                 add(&mut out, at.clone(), "Story", &format!("{} {}", m.caption, t));
             } else {
                 add(&mut out, at.clone(), "Caption", &format!("{} {}", m.caption, m.name));
+                within(&mut out, at.clone(), &m.file, if m.caption.trim().is_empty() { &m.name } else { &m.caption });
             }
         }
         add(&mut out, at.clone(), "Contact", &format!("{} {} {}", p.contact.addr, p.contact.email, p.contact.url));
@@ -145,6 +157,9 @@ pub(crate) fn search_everything(db: &Db, q: &str) -> Vec<Found> {
             t = format!("{t} {} {} {} {}", e.from, e.to, e.subject, e.body);
         }
         add(&mut out, Hit::Research(r.id), "Research file", &t);
+        for f in r.files() {
+            within(&mut out, Hit::Research(r.id), f, &r.title);
+        }
     }
     for pg in &db.notepad {
         add(&mut out, Hit::Notepad(pg.id), "Notepad", &format!("{} {}", pg.title, pg.text));
@@ -169,7 +184,8 @@ impl App {
         }
         let tr = crate::i18n::tr;
         // search again only when the words or the tree change
-        let key = (self.x.sall_q.trim().to_lowercase(), self.x.data_ver, self.undo.len());
+        let key = (self.x.sall_q.trim().to_lowercase(), self.x.data_ver, self.undo.len(), filewords::waiting());
+        filewords::read_all(&self.db, ctx);
         if self.x.sall_key.as_ref() != Some(&key) {
             self.x.sall_found = search_everything(&self.db, &self.x.sall_q);
             self.x.sall_key = Some(key);
@@ -188,6 +204,9 @@ impl App {
                 return;
             }
             ui.label(RichText::new(crate::i18n::trf("{} found", &["", " found"], &[found.len().to_string()])).small().weak());
+            if filewords::waiting() > 0 {
+                ui.label(RichText::new(crate::i18n::trf("Still reading the words in {} documents...", &["Still reading the words in ", " documents..."], &[filewords::waiting().to_string()])).small().weak());
+            }
             ui.separator();
             // grouped: each person (and their families), then everything else
             let mut groups: Vec<(String, Hit, Vec<&Found>)> = Vec::new();

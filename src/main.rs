@@ -66,7 +66,9 @@ pub(crate) use mediafolders::*;
 pub(crate) use memories::*;
 mod reports;
 mod app;
+mod filedrop;
 mod files;
+mod filewords;
 mod windows;
 mod jump;
 mod views;
@@ -134,6 +136,10 @@ fn main() -> eframe::Result<()> {
     // if anything goes badly wrong, say so (and keep a note of it) instead of vanishing
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
+        // a damaged document that could not be read: expected, and dealt with
+        if filewords::is_quiet() {
+            return;
+        }
         let log = note_failure(&format!("Stopped: {info}"));
         // a message box only from the main thread (on a Mac, a dialog from another thread is
         // not allowed); a stop elsewhere is still written to the problems file

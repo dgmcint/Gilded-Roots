@@ -128,7 +128,16 @@ impl App {
             self.x.designer_open = true;
             ui.close_menu();
         }
-        ui.menu_button(crate::i18n::tr("Forms (blank, to fill in by hand)"), |ui| {
+        ui.menu_button(crate::i18n::tr("Forms"), |ui| {
+            ui.label(RichText::new(crate::i18n::tr("Filled in from your tree, or empty")).small().weak());
+            for (label, kind) in [("Pedigree chart (PDF)...", 0), ("Family group record (PDF)...", 1), ("Portrait pedigree (PDF)...", 2), ("Portrait family (PDF)...", 3)] {
+                if ui.add_enabled(self.sel.is_some(), egui::Button::new(crate::i18n::trv(label))).clicked() {
+                    *act = Some(Action::RecordForm(kind));
+                    ui.close_menu();
+                }
+            }
+            ui.separator();
+            ui.label(RichText::new(crate::i18n::tr("Blank, to fill in by hand")).small().weak());
             if ui.button(crate::i18n::tr("Family group sheet")).clicked() {
                 self.open_print(forms::blank_family_group());
                 ui.close_menu();
@@ -174,10 +183,6 @@ impl App {
         ui.separator();
         let has = self.sel.is_some();
         for (label, k) in [
-            ("Pedigree chart (PDF)...", Action::RecordForm(0)),
-            ("Family group record (PDF)...", Action::RecordForm(1)),
-            ("Portrait pedigree (PDF)...", Action::RecordForm(2)),
-            ("Portrait family (PDF)...", Action::RecordForm(3)),
             ("Ancestor list...", Action::ReportAncestors),
             ("Descendant list...", Action::ReportDescendants),
             ("Descendant chart...", Action::PrintDescendants),

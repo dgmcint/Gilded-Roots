@@ -882,6 +882,8 @@ media folder; the originals are never changed.
 
 1. Click **+ Add**, then **Files...** to choose files, or **A whole folder...** to bring in everything in a folder.
    Tick **Link new files to** first to link them all to the selected person.
+   You can also **drag files or a folder onto the window** from the Finder or File Explorer. On any other tab you are
+   asked whether they belong to the selected person or with your research files.
 2. Choose an item in the list on the left. On the right you can change its title, date and kind, open or play it,
    and type a **transcription** of what a scan or letter says, so it can be searched.
 3. Under **About**, click **+ Link** to link the selected person, **+ Fact** to say which fact it is about (their
@@ -898,7 +900,10 @@ pictures, PDFs, documents or recordings are kept, and **Add to Research** makes 
 other unsafe files are left out. Outlook's .pst data files can't be read; in Outlook, drag the emails you want to a
 folder (they become .msg files) and add those.
 
-The search box looks through titles, emails, transcriptions, tags and the names of linked people. **Only about the
+The search box looks through titles, emails, transcriptions, tags and the names of linked people. It also
+looks at the **words inside** PDFs, Word and OpenDocument files, spreadsheets, RTF, text and web pages, as does Search
+everything. They are read once in the background. A scan is only a picture, with no words to find, so type a
+transcription for it. Old .doc and .xls files can't be read this way. **Only about the
 selected person** narrows the list. A person's **Memories** panel lists their research files; click one to open it in
 the Research tab. When **Note what I do in the research journal** is on (Settings, Tree page), adding research files is
 noted in the research journal by itself, as are website searches, imports, merges and citations added from

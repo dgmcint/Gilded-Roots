@@ -976,7 +976,8 @@ pub(crate) fn record_pdf(src: &Source, o: &FormOpts, a4: bool, dpi: f32) -> Resu
     Ok((pdfout::write(&pg.sc, &pics, title, Sheets::Stack { h })?, pg.n))
 }
 
-type Key = (FormOpts, u64, u32, bool, usize);
+/// The choices, the tree, the person, the paper, the page, and the scale (thousandths).
+type Key = (FormOpts, u64, u32, bool, usize, u32);
 type Pic = Result<(usize, egui::ColorImage), String>;
 
 #[derive(Default)]
@@ -989,6 +990,9 @@ pub(crate) struct FormState {
     pages: usize,
     job: Option<(Receiver<Pic>, Key)>,
     drawn: Option<Key>,
+    close_up: bool,
+    /// Pixels per point that the page is shown at, in thousandths.
+    scale: u32,
     tex: Option<egui::TextureHandle>,
     error: String,
 }
@@ -1103,20 +1107,22 @@ impl App {
                 if ui.add_enabled(s.page + 1 < s.pages, egui::Button::new("▶")).clicked() {
                     s.page += 1;
                 }
+                ui.checkbox(&mut s.close_up, tr("Look closer"));
                 if s.job.is_some() {
                     ui.spinner();
                 }
             });
             egui::ScrollArea::both().id_salt("form-page").auto_shrink([false, false]).show(ui, |ui| {
+                // drawn at exactly the pixels it is shown at, so the small print is crisp
+                let (w, h) = small_sheet(a4, lies(&o));
+                let k = if self.x.forms.close_up { 1.8 } else { (ui.available_width() / w).clamp(0.3, 1.5) };
+                self.x.forms.scale = (k * ui.ctx().pixels_per_point() * 1000.0) as u32;
                 if let Some(t) = &self.x.forms.tex {
-                    let size = t.size_vec2();
-                    let k = (ui.available_width() / size.x).min(1.0);
-                    ui.add(egui::Image::new(egui::load::SizedTexture::new(t.id(), size * k)));
+                    pdfview::sharp(ui, t, vec2(w, h) * k);
                 }
             });
         });
         self.x.forms.open = open;
-        
         let keep = FormOpts { blank: false, all: false, family: 0, ..o.clone() };
         if keep != self.settings.forms {
             self.settings.forms = keep;
@@ -1129,7 +1135,7 @@ impl App {
         }
         // draw the page on another thread
         let s = &mut self.x.forms;
-        let key: Key = (used.clone(), sig, root, a4, s.page);
+        let key: Key = (used.clone(), sig, root, a4, s.page, s.scale.max(300));
         if let Some((job, k)) = s.job.take() {
             match job.try_recv() {
                 Ok(Ok((n, img))) => {
@@ -1145,9 +1151,9 @@ impl App {
         }
         if s.job.is_none() && s.drawn.as_ref() != Some(&key) {
             let (tx, rx) = channel();
-            let (src, ctx2, page, o) = (src.clone(), ctx.clone(), s.page, used.clone());
+            let (src, ctx2, page, o, scale) = (src.clone(), ctx.clone(), s.page, used.clone(), key.5 as f32 / 1000.0);
             std::thread::spawn(move || {
-                let r = record_pdf(&src, &o, a4, 90.0).and_then(|(b, n)| pdfview::render_page(&Arc::new(b), page.min(n - 1), 1.7).map(|(_, i)| (n, i)));
+                let r = record_pdf(&src, &o, a4, 144.0).and_then(|(b, n)| pdfview::render_page(&Arc::new(b), page.min(n - 1), scale).map(|(_, i)| (n, i)));
                 let _ = tx.send(r);
                 ctx2.request_repaint();
             });
