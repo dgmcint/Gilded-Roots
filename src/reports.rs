@@ -432,7 +432,7 @@ pub(crate) fn page_with_css(title: &str, body: &str, landscape: bool, extra: &st
     let a4 = PAPER_A4.load(Ordering::Relaxed);
     let heading = if show_title { format!("<h1>{}</h1><hr class=\"rule\">", esc(title)) } else { String::new() };
     format!(
-        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>{t}</title><style>{css}{extra}@page{{size:{paper} {o};margin:12mm 12mm 14mm 12mm;@bottom-left{{content:'{t2}';font:9px Georgia,serif;color:#888}}@bottom-center{{content:'Prepared {d} with Gilded Roots';font:9px Georgia,serif;color:#888}}@bottom-right{{content:'Page ' counter(page) ' of ' counter(pages);font:9px Georgia,serif;color:#888}}}}</style></head><body class=\"{bc}\"><div class=\"noprint\"><button onclick=\"window.print()\">Print or save as PDF</button><div class=\"safari\" id=\"grSafari\">Printing from Safari? If the right side is cut off, lower <b>Scale</b> in the print window (try 85%){lt}. Chrome and Firefox fit the page by themselves.</div></div>{h}{body}<div class=\"foot\">Prepared {d} with Gilded Roots</div><script>{fit}window.onload=function(){{setTimeout(function(){{window.print()}},500)}}</script></body></html>",
+        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>{t}</title><style>{css}{extra}@page{{size:{paper} {o};margin:12mm 12mm 14mm 12mm;@bottom-left{{content:'{t2}';font:9px Georgia,serif;color:#888}}@bottom-center{{content:'Prepared {d} with Gilded Roots';font:9px Georgia,serif;color:#888}}@bottom-right{{content:'Page ' counter(page) ' of ' counter(pages);font:9px Georgia,serif;color:#888}}}}</style></head><body class=\"{bc}\"><div class=\"noprint\"><button onclick=\"window.print()\">Print or save as PDF</button><div class=\"safari\" id=\"grSafari\">Printing from Safari? If the right side is cut off, lower <b>Scale</b> in the print window (try 85%){lt}. Chrome and Firefox fit the page by themselves.</div></div>{h}{body}<div class=\"foot\">Prepared {d} with Gilded Roots</div><script>{fit}window.onload=function(){{if(!window.GRwindow)setTimeout(function(){{window.print()}},500)}}</script></body></html>",
         t = esc(title),
         t2 = esc(title).replace('\'', "\\'"),
         css = css,
@@ -563,6 +563,9 @@ impl App {
         let _ = std::fs::create_dir_all(&dir);
         let path = dir.join("gilded-roots-print.html");
         match std::fs::write(&path, html) {
+            Ok(_) if !self.settings.report_browser && crate::bookwindow::open_report(&path) => {
+                self.status = crate::i18n::tr("Opened in a window of its own, ready to read or print.").to_string();
+            }
             Ok(_) => {
                 open_path(&path);
                 self.status = crate::i18n::tr("Opened a print page in your browser. Use its Print button, or choose Save as PDF.").to_string();

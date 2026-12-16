@@ -41,6 +41,24 @@ pub fn render_page(bytes: &Arc<Vec<u8>>, page: usize, scale: f32) -> Rendered {
     Ok((page, egui::ColorImage::from_rgba_premultiplied([w, h], px.data_as_u8_slice())))
 }
 
+/// A drawn page at `size`, with its corner on a whole pixel of the screen. A page drawn at just
+/// that many pixels then comes out crisp: half a pixel out, and every letter is softened.
+pub fn sharp(ui: &mut egui::Ui, tex: &egui::TextureHandle, size: egui::Vec2) -> egui::Response {
+    let ppp = ui.ctx().pixels_per_point();
+    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
+    let exact = tex.size_vec2() / ppp;
+    let size = if (exact - size).abs().max_elem() * ppp < 3.0 { exact } else { size };
+    let at = (rect.min.to_vec2() * ppp).round() / ppp;
+    ui.painter().image(tex.id(), Rect::from_min_size(at.to_pos2(), size), Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+    resp
+}
+
+/// Where on the page it was double-clicked, as parts of its width and height.
+pub fn doubled(r: &egui::Response) -> Option<(f32, f32)> {
+    let p = r.interact_pointer_pos().filter(|_| r.double_clicked())?;
+    Some(((p.x - r.rect.left()) / r.rect.width().max(1.0), (p.y - r.rect.top()) / r.rect.height().max(1.0)))
+}
+
 impl PdfView {
     pub fn open(path: &Path, title: &str) -> Result<PdfView, String> {
         let bytes = Arc::new(std::fs::read(path).map_err(|e| io_msg(&e))?);
@@ -141,12 +159,13 @@ impl PdfView {
                     open_path(&self.path);
                 }
             }
+            let mut flip = false;
             egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
                 match &self.tex {
                     Some((p, _, t)) if *p == self.page => {
                         let (pw, ph) = self.sizes[self.page];
                         let size = vec2(pw * z, ph * z);
-                        ui.add(egui::Image::new((t.id(), size)));
+                        flip = doubled(&sharp(ui, t, size)).is_some();
                     }
                     Some((_, _, t)) => {
                         // the old page stays faintly on screen while the new one is drawn
@@ -161,6 +180,10 @@ impl PdfView {
                     None => {}
                 }
             });
+            // a double click looks closer, and another goes back
+            if flip {
+                self.zoom = if self.zoom == 0.0 { (z * 2.0).min(5.0) } else { 0.0 };
+            }
         });
         open
     }

@@ -15,23 +15,36 @@ const WORD: &str = "--photo-book-window";
 
 /// Open the book at `url` in a window of its own. False when this build has no window for it.
 pub(crate) fn open(url: &str) -> bool {
+    let back = url.to_string();
+    start(WORD, url, move || crate::photobook::open_url(&back))
+}
+
+/// Open a report's page in a window of its own (see reportwindow.rs). False when there is none.
+pub(crate) fn open_report(page: &std::path::Path) -> bool {
+    let what = serde_json::json!({"page": page, "browser": crate::i18n::tr("Open in my web browser")}).to_string();
+    let page = page.to_path_buf();
+    start(crate::reportwindow::WORD, &what, move || crate::open_path(&page))
+}
+
+/// Start another copy of the program as a window, and tell it what to show. If the window fails,
+/// `otherwise` is done instead.
+fn start(word: &str, what: &str, otherwise: impl FnOnce() + Send + 'static) -> bool {
     use std::io::Write;
     if !have() {
         return false;
     }
     let Ok(me) = std::env::current_exe() else { return false };
-    let Ok(mut child) = std::process::Command::new(me).arg(WORD).stdin(std::process::Stdio::piped()).spawn() else { return false };
+    let Ok(mut child) = std::process::Command::new(me).arg(word).stdin(std::process::Stdio::piped()).spawn() else { return false };
     let Some(mut pipe) = child.stdin.take() else { return false };
-    if writeln!(pipe, "{}", url).is_err() {
+    if writeln!(pipe, "{}", what).is_err() {
         return false;
     }
-    let url = url.to_string();
-    let _ = std::thread::Builder::new().name("photo-book-window".into()).spawn(move || {
+    let _ = std::thread::Builder::new().name("second-window".into()).spawn(move || {
         // the pipe is held open for as long as the window is, and closes with Gilded Roots
         let done = child.wait();
         drop(pipe);
         if !done.map_or(false, |s| s.success()) {
-            crate::photobook::open_url(&url);
+            otherwise();
         }
     });
     true
@@ -81,7 +94,7 @@ fn show(url: String) {
         let _ = tell.send_event(Say::Gone);
     });
     #[cfg(target_os = "macos")]
-    let _menu = mac_menu();
+    let _menu = mac_menu("Gilded Roots photo book");
     let window = match tao::window::WindowBuilder::new()
         .with_title("Gilded Roots photo book")
         .with_inner_size(tao::dpi::LogicalSize::new(1280.0, 860.0))
@@ -137,9 +150,9 @@ fn show(url: String) {
 
 /// Without an Edit menu, Cmd+C, Cmd+V and the rest do nothing in a Mac web view.
 #[cfg(target_os = "macos")]
-fn mac_menu() -> Option<muda::Menu> {
+pub(crate) fn mac_menu(name: &str) -> Option<muda::Menu> {
     use muda::{Menu, PredefinedMenuItem as P, Submenu};
-    let app = Submenu::with_items("Gilded Roots photo book", true, &[&P::hide(None), &P::hide_others(None), &P::show_all(None), &P::separator(), &P::close_window(None)]).ok()?;
+    let app = Submenu::with_items(name, true, &[&P::hide(None), &P::hide_others(None), &P::show_all(None), &P::separator(), &P::close_window(None)]).ok()?;
     let edit = Submenu::with_items("Edit", true, &[&P::undo(None), &P::redo(None), &P::separator(), &P::cut(None), &P::copy(None), &P::paste(None), &P::select_all(None)]).ok()?;
     let window = Submenu::with_items("Window", true, &[&P::minimize(None), &P::maximize(None), &P::fullscreen(None)]).ok()?;
     let menu = Menu::with_items(&[&app, &edit, &window]).ok()?;

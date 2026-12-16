@@ -755,7 +755,7 @@ impl App {
                 });
                 section(ui, tr("Generations"), &mut |ui| {
                     ui.horizontal_wrapped(|ui| {
-                        for n in 3..=8usize {
+                        for n in [3usize, 4, 5, 6, 7, 8, 10, 12, 15] {
                             if ui.selectable_label(self.settings.gens == n, n.to_string()).clicked() {
                                 *act = Some(Action::SetGens(n));
                             }
@@ -768,7 +768,8 @@ impl App {
                     changed |= ui.checkbox(&mut self.settings.box_ids, tr("Show person ID")).changed();
                 });
                 if cfg!(any(target_os = "macos", windows)) {
-                    section(ui, tr("Photo books"), &mut |ui| {
+                    section(ui, tr("Reports and photo books"), &mut |ui| {
+                        changed |= ui.checkbox(&mut self.settings.report_browser, tr("Open reports and forms in my web browser")).changed();
                         changed |= ui.checkbox(&mut self.settings.book_browser, tr("Open photo books in my web browser")).changed();
                         ui.label(RichText::new(tr("When this is off they open in a window of their own.")).small().weak());
                     });

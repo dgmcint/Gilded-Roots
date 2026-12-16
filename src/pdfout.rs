@@ -252,6 +252,8 @@ pub(crate) enum Sheets {
     Tiles { w: f32, h: f32, margin: f32, overlap: f32 },
     /// Pages this high, drawn one under the other.
     Stack { h: f32 },
+    /// A page the size of the drawing for each run of items: where each run ends in the list.
+    Each(Vec<usize>),
 }
 
 /// How many sheets across and down it takes to cover a drawing.
@@ -329,6 +331,7 @@ pub(crate) fn write(sc: &Scene, pics: &[Jpeg], title: &str, sheets: Sheets) -> R
     let mut used: BTreeMap<usize, Used> = BTreeMap::new();
     // the drawing, measured from the top left
     let mut c = format!("1 0 0 -1 0 {:.2} cm\n1 j 1 J\n", sc.h);
+    let mut upto = vec![c.len()];
     for it in &sc.items {
         match it {
             Item::Path { d, fill, line, dash } => {
@@ -385,6 +388,7 @@ pub(crate) fn write(sc: &Scene, pics: &[Jpeg], title: &str, sheets: Sheets) -> R
                 let _ = writeln!(c, "W n {w:.2} 0 0 {:.2} {x:.2} {:.2} cm /P{pic} Do Q", -h, y + h);
             }
         }
+        upto.push(c.len());
     }
 
     let mut o = Out::default();
@@ -398,6 +402,16 @@ pub(crate) fn write(sc: &Scene, pics: &[Jpeg], title: &str, sheets: Sheets) -> R
     match sheets {
         Sheets::One => {
             page_streams.push((o.reserve(), o.reserve(), sc.w, sc.h, "/S Do\n".into()));
+        }
+        Sheets::Each(ends) => {
+            let start = format!("1 0 0 -1 0 {:.2} cm\n1 j 1 J\n", sc.h);
+            let mut from = 0;
+            for end in ends {
+                let end = end.min(sc.items.len());
+                page_streams.push((o.reserve(), o.reserve(), sc.w, sc.h, format!("{start}{}", &c[upto[from]..upto[end]])));
+                from = end;
+            }
+            c.clear();
         }
         Sheets::Stack { h } => {
             for i in 0..((sc.h / h).round() as usize).max(1) {

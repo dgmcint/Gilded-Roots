@@ -65,6 +65,7 @@ pub(crate) use importopts::*;
 pub(crate) use mediafolders::*;
 pub(crate) use memories::*;
 mod reports;
+mod reportwindow;
 mod app;
 mod files;
 mod windows;
@@ -131,6 +132,7 @@ fn main() -> eframe::Result<()> {
     storage::find_time_zone();
     // the photo book's window is a second copy of the program (see bookwindow.rs)
     bookwindow::run_if_asked();
+    reportwindow::run_if_asked();
     // if anything goes badly wrong, say so (and keep a note of it) instead of vanishing
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {

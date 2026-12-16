@@ -35,7 +35,10 @@ pub(crate) struct FormOpts {
     /// PEDIGREE, GROUP, OVALS or ROUNDS.
     pub(crate) kind: u8,
     pub(crate) five: bool,
+    /// The pedigree chart and portrait pedigree lie on their side.
     pub(crate) wide: bool,
+    /// So do the family group record and portrait family.
+    pub(crate) wide_family: bool,
     #[serde(skip)]
     pub(crate) blank: bool,
     pub(crate) lds: bool,
@@ -53,7 +56,7 @@ pub(crate) struct FormOpts {
 
 impl Default for FormOpts {
     fn default() -> Self {
-        FormOpts { kind: PEDIGREE, five: false, wide: false, blank: false, lds: true, photos: false, all: false, sources: true, notes: false, by: String::new(), family: 0 }
+        FormOpts { kind: PEDIGREE, five: false, wide: false, wide_family: false, blank: false, lds: true, photos: false, all: false, sources: true, notes: false, by: String::new(), family: 0 }
     }
 }
 
@@ -91,6 +94,34 @@ fn ord_of(e: Option<&Event>) -> Ord {
     let known = !e.date.trim().is_empty() || !e.temp.trim().is_empty() || !e.place.trim().is_empty() || !st.is_empty();
     let date = if e.date.trim().is_empty() { words } else { show_date(&e.date) };
     Ord { done: known && !waiting, date, temple: if e.temp.trim().is_empty() { e.place.clone() } else { e.temp.trim().to_string() } }
+}
+
+/// Which of the six ordinances are done.
+pub(super) fn done(db: &Db, id: u32) -> [bool; 6] {
+    let mut out = [false; 6];
+    let Some(p) = db.people.get(&id) else { return out };
+    for (i, (_, _, kind)) in ORDS.iter().enumerate().take(5) {
+        out[i] = ord_of(p.events.iter().find(|e| e.kind == *kind)).done;
+    }
+    out[5] = db.fams_of(id).iter().filter_map(|f| db.fams.get(f)).flat_map(|f| f.events.iter()).any(|e| e.kind == ORDS[5].2 && ord_of(Some(e)).done);
+    out
+}
+
+/// The little boxes on a wall chart: filled, with the letter cut out, when the ordinance is done.
+pub(super) fn boxes(sc: &mut Scene, at: (f32, f32), size: f32, done: [bool; 6], ink: Rgb, soft: Rgb, sheet: Rgb) {
+    let (mut x, y) = at;
+    for (i, (k, _, _)) in ORDS.iter().enumerate() {
+        let w = if k.len() > 1 { size * 1.45 } else { size };
+        sc.path(round_rect(x, y, w, size, 0.0), done[i].then_some(ink), Some((if done[i] { ink } else { soft }, size * 0.06)));
+        let s = size * 0.78;
+        sc.text(x + (w - text_w(Face::SansBold, s, k)) / 2.0, y + size * 0.79, s, Face::SansBold, if done[i] { sheet } else { soft }, k.to_string());
+        x += w + size * 0.25;
+    }
+}
+
+/// How wide they are together.
+pub(super) fn boxes_w(size: f32) -> f32 {
+    ORDS.iter().map(|k| if k.0.len() > 1 { size * 1.7 } else { size * 1.25 }).sum()
 }
 
 /// Today, the way dates are written in the tree: 15 Dec 2026.
@@ -171,7 +202,7 @@ impl Pages<'_> {
         }
     }
     fn ticks_w(size: f32) -> f32 {
-        ORDS.iter().map(|k| if k.0.len() > 1 { size * 1.7 } else { size * 1.25 }).sum()
+        boxes_w(size)
     }
     fn footer(&mut self, page: Option<(usize, usize)>) {
         let y = self.h - MARGIN;
@@ -677,7 +708,7 @@ fn families(db: &Db, id: u32) -> Vec<u32> {
 
 /// Whether the paper lies on its side.
 fn lies(o: &FormOpts) -> bool {
-    o.wide && matches!(o.kind, PEDIGREE | OVALS)
+    if matches!(o.kind, PEDIGREE | OVALS) { o.wide } else { o.wide_family }
 }
 
 // ------------------------------------------------------------------ the portrait charts
@@ -838,7 +869,9 @@ fn rounds(pg: &mut Pages) {
     let bottom = pg.h - MARGIN - 18.0;
     // rows, from the top: great-grandparents, grandparents, parents, the couple
     let full = (bottom - 88.0) / 660.0;
-    let d = [cell * 0.76, cell * 0.8, cell * 0.92, cell * 1.5];
+    // on a page on its side the height, not the width, says how large a portrait can be
+    let u = if pg.w > pg.h { cell.min(96.0 * full * 0.72) } else { cell };
+    let d = [u * 0.76, u * 0.8, u * 0.92, u * 1.5];
     let ys = [116.0, 116.0 + 96.0 * full, 116.0 + 198.0 * full, 116.0 + 330.0 * full];
     let x_of = |n: usize| {
         let g = n.ilog2();
@@ -877,7 +910,7 @@ fn rounds(pg: &mut Pages) {
     let side = if woman { -1.0 } else { 1.0 };
     let sx = mx + side * cell * 2.0;
     let together = o.blank || mate.is_some();
-    let sd = cell * 1.14;
+    let sd = u * 1.14;
     // the children, each with a husband or wife beside them
     let kids: Vec<u32> = f.as_ref().map(|f| f.kids.iter().copied().filter(|k| db.people.contains_key(k)).collect()).unwrap_or_default();
     let mut cells: Vec<Vec<Option<u32>>> = if o.blank {
@@ -898,11 +931,11 @@ fn rounds(pg: &mut Pages) {
         let space = bottom - start;
         let per = (2..=24).find(|per| {
             let c = (w / *per as f32).min(cell);
-            let pitch = c * 0.76 + 30.0;
+            let pitch = c.min(u) * 0.76 + 30.0;
             rows_of(&cells, *per).len() as f32 * (pitch + 10.0) <= space + 10.0 && *per >= 8.min(total.max(2))
         }).unwrap_or(24);
         let c = (w / per as f32).min(cell * 1.12);
-        let cd = c * 0.74;
+        let cd = c.min(u * 1.12) * 0.74;
         let rows = rows_of(&cells, per);
         let from = if together { (mx + side * mr + sx - side * sd / 2.0) / 2.0 } else { mx };
         let pitch = (space / rows.len() as f32).min(cd + 62.0);
@@ -976,7 +1009,8 @@ pub(crate) fn record_pdf(src: &Source, o: &FormOpts, a4: bool, dpi: f32) -> Resu
     Ok((pdfout::write(&pg.sc, &pics, title, Sheets::Stack { h })?, pg.n))
 }
 
-type Key = (FormOpts, u64, u32, bool, usize);
+/// The choices, the tree, the person, the paper, the page, and the scale (thousandths).
+type Key = (FormOpts, u64, u32, bool, usize, u32);
 type Pic = Result<(usize, egui::ColorImage), String>;
 
 #[derive(Default)]
@@ -989,6 +1023,11 @@ pub(crate) struct FormState {
     pages: usize,
     job: Option<(Receiver<Pic>, Key)>,
     drawn: Option<Key>,
+    close_up: bool,
+    /// The part of the page to go to, after a double click on it.
+    at: Option<(f32, f32)>,
+    /// Pixels per point that the page is shown at, in thousandths.
+    scale: u32,
     tex: Option<egui::TextureHandle>,
     error: String,
 }
@@ -1050,13 +1089,13 @@ impl App {
                                 }
                             });
                         }
-                    } else if o.kind == OVALS {
-                        pick(ui, &mut o.wide, &[(true, "Wide"), (false, "Tall")]);
-                    } else {
+                    } else if o.kind == PEDIGREE {
                         pick(ui, &mut o.five, &[(false, "4 generations"), (true, "5 generations")]);
-                        pick(ui, &mut o.wide, &[(false, "Tall"), (true, "Wide")]);
                         ui.add_enabled(!o.blank, egui::Checkbox::new(&mut o.all, tr("Go on with more charts"))).on_hover_text(tr("A numbered chart for every line that goes back further, each saying where it came from"));
                     }
+                    ui.add_space(6.0);
+                    let side = if matches!(o.kind, PEDIGREE | OVALS) { &mut o.wide } else { &mut o.wide_family };
+                    pick(ui, side, &[(false, "Portrait"), (true, "Landscape")]);
                     ui.add_space(6.0);
                     ui.checkbox(&mut o.blank, tr("Empty form, to fill in by hand"));
                     if o.kind < OVALS {
@@ -1103,20 +1142,30 @@ impl App {
                 if ui.add_enabled(s.page + 1 < s.pages, egui::Button::new("▶")).clicked() {
                     s.page += 1;
                 }
+                ui.checkbox(&mut s.close_up, tr("Look closer")).on_hover_text(tr("Or double-click the page. Double-click again to go back."));
                 if s.job.is_some() {
                     ui.spinner();
                 }
             });
-            egui::ScrollArea::both().id_salt("form-page").auto_shrink([false, false]).show(ui, |ui| {
+            let mut area = egui::ScrollArea::both().id_salt("form-page").drag_to_scroll(true).auto_shrink([false, false]);
+            if let Some((x, y)) = self.x.forms.at.take().filter(|_| self.x.forms.close_up) {
+                let (w, h) = small_sheet(a4, lies(&o));
+                area = area.scroll_offset((vec2(w * x, h * y) * 1.8 - ui.available_size() / 2.0).max(vec2(0.0, 0.0)));
+            }
+            area.show(ui, |ui| {
+                // drawn at exactly the pixels it is shown at, so the small print is crisp
+                let (w, h) = small_sheet(a4, lies(&o));
+                let k = if self.x.forms.close_up { 1.8 } else { (ui.available_width() / w).clamp(0.3, 1.5) };
+                self.x.forms.scale = (k * ui.ctx().pixels_per_point() * 1000.0) as u32;
                 if let Some(t) = &self.x.forms.tex {
-                    let size = t.size_vec2();
-                    let k = (ui.available_width() / size.x).min(1.0);
-                    ui.add(egui::Image::new(egui::load::SizedTexture::new(t.id(), size * k)));
+                    if let Some(at) = pdfview::doubled(&pdfview::sharp(ui, t, vec2(w, h) * k)) {
+                        let s = &mut self.x.forms;
+                        (s.close_up, s.at) = (!s.close_up, Some(at));
+                    }
                 }
             });
         });
         self.x.forms.open = open;
-        
         let keep = FormOpts { blank: false, all: false, family: 0, ..o.clone() };
         if keep != self.settings.forms {
             self.settings.forms = keep;
@@ -1129,7 +1178,7 @@ impl App {
         }
         // draw the page on another thread
         let s = &mut self.x.forms;
-        let key: Key = (used.clone(), sig, root, a4, s.page);
+        let key: Key = (used.clone(), sig, root, a4, s.page, s.scale.max(300));
         if let Some((job, k)) = s.job.take() {
             match job.try_recv() {
                 Ok(Ok((n, img))) => {
@@ -1145,9 +1194,9 @@ impl App {
         }
         if s.job.is_none() && s.drawn.as_ref() != Some(&key) {
             let (tx, rx) = channel();
-            let (src, ctx2, page, o) = (src.clone(), ctx.clone(), s.page, used.clone());
+            let (src, ctx2, page, o, scale) = (src.clone(), ctx.clone(), s.page, used.clone(), key.5 as f32 / 1000.0);
             std::thread::spawn(move || {
-                let r = record_pdf(&src, &o, a4, 90.0).and_then(|(b, n)| pdfview::render_page(&Arc::new(b), page.min(n - 1), 1.7).map(|(_, i)| (n, i)));
+                let r = record_pdf(&src, &o, a4, 144.0).and_then(|(b, n)| pdfview::render_page(&Arc::new(b), page.min(n - 1), scale).map(|(_, i)| (n, i)));
                 let _ = tx.send(r);
                 ctx2.request_repaint();
             });
@@ -1220,7 +1269,7 @@ mod tests {
                     for blank in [false, true] {
                         for lds in [false, true] {
                             for photos in [false, true] {
-                                f(FormOpts { kind, five, wide, blank, lds, photos, notes: true, by: "Doyle".into(), ..Default::default() }, five);
+                                f(FormOpts { kind, five, wide, wide_family: wide, blank, lds, photos, notes: true, by: "Doyle".into(), ..Default::default() }, five);
                             }
                         }
                     }
@@ -1334,6 +1383,9 @@ mod tests {
             ("group", FormOpts { kind: GROUP, ..Default::default() }),
             ("groupphoto", FormOpts { kind: GROUP, photos: true, notes: true, ..Default::default() }),
             ("groupblank", FormOpts { kind: GROUP, blank: true, ..Default::default() }),
+            ("groupwide", FormOpts { kind: GROUP, wide_family: true, ..Default::default() }),
+            ("roundswide", FormOpts { kind: ROUNDS, wide_family: true, ..Default::default() }),
+            ("roundswideblank", FormOpts { kind: ROUNDS, wide_family: true, blank: true, ..Default::default() }),
             ("ovals", FormOpts { kind: OVALS, wide: true, ..Default::default() }),
             ("ovalstall", FormOpts { kind: OVALS, blank: true, ..Default::default() }),
             ("rounds", FormOpts { kind: ROUNDS, ..Default::default() }),

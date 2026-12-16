@@ -14,6 +14,27 @@ pub enum ChartKind {
 }
 
 /// Fan colours: father's side cool, mother's side warm, deeper further back.
+/// A name that fits: whole, then without the middle names, then initials, then cut short.
+fn fan_fit(name: &str, room: f32, wide: impl Fn(&str) -> f32) -> String {
+    let w: Vec<&str> = name.split_whitespace().collect();
+    let mut tries = vec![name.to_string()];
+    if let [first, .., last] = w[..] {
+        tries.push(format!("{first} {last}"));
+        if let Some(c) = first.chars().next() {
+            tries.push(format!("{c}. {last}"));
+        }
+        tries.push(last.to_string());
+    }
+    if let Some(t) = tries.iter().find(|t| wide(t) <= room) {
+        return t.clone();
+    }
+    let mut v: Vec<char> = tries.pop().unwrap_or_default().chars().collect();
+    while !v.is_empty() && wide(&format!("{}…", v.iter().collect::<String>())) > room {
+        v.pop();
+    }
+    if v.len() < 2 { String::new() } else { format!("{}…", v.iter().collect::<String>()) }
+}
+
 fn fan_fill(dark: bool, paternal: bool, g: usize) -> Color32 {
     let t = (g as f32 / 8.0).min(1.0);
     let (a, b) = match (paternal, crate::pedstyles::cb_colours()) {
@@ -112,7 +133,8 @@ impl App {
         let gens = self.x.fan_gens.clamp(3, 8);
         let anc = ahnen(&self.db, root, gens);
         // on the canvas: it can be dragged about like the other charts
-        let avail = ui.available_size() - vec2(84.0, 8.0);
+        // zoomed in, the fan is larger than the window and is dragged about
+        let avail = (ui.available_size() - vec2(84.0, 8.0)) * self.settings.zoom.max(1.0);
         let view = chart_canvas(ui, ("fan", root, gens), avail, |ui| {
         let (resp, mut painter) = ui.allocate_painter(avail, Sense::click());
         painter.set_clip_rect(ui.clip_rect());
@@ -125,7 +147,14 @@ impl App {
         let r_max = r_w.min(r_h).max(120.0);
         let centre = if full { rect.center() } else if half { pos2(rect.center().x, rect.max.y - 20.0) } else { pos2(rect.center().x, rect.min.y + 10.0 + r_max) };
         let r0 = r_max * 0.16; // centre circle
-        let ring = (r_max - r0) / (gens - 1) as f32;
+        // with many generations the outer rings, where names run outward, are deeper than the inner
+        // ones, where they run along: the names are what need the room
+        let share: Vec<f32> = (1..gens).map(|g| if gens <= 5 { 1.0 } else { match g { 1 => 0.6, 2 | 3 => 0.7, 4 => 1.0, 5 => 1.25, _ => 1.5 } }).collect();
+        let all: f32 = share.iter().sum();
+        let mut radii = vec![r0];
+        for s in &share {
+            radii.push(radii[radii.len() - 1] + (r_max - r0) * s / all);
+        }
         let dark = ui.visuals().dark_mode;
         let (_, edge, _, _, ink_c, head_c, accent) = self.chart_colors(ui);
         let ink = if dark { Color32::from_rgb(240, 240, 240) } else { Color32::from_rgb(25, 28, 32) };
@@ -136,8 +165,7 @@ impl App {
             let r = d.length();
             if r <= r0 {
                 hovered = Some((0, 0));
-            } else if r < r0 + ring * (gens - 1) as f32 {
-                let g = 1 + ((r - r0) / ring) as usize;
+            } else if let Some(g) = (1..gens).find(|g| r < radii[*g]) {
                 let mut a = d.y.atan2(d.x);
                 let (s0, _) = self.fan_span(g, 0);
                 while a < s0 {
@@ -157,7 +185,8 @@ impl App {
         painter.text(centre + vec2(0.0, 9.0), Align2::CENTER_CENTER, rl, FontId::proportional((r0 / 7.0).clamp(9.0, 12.0)), on_accent(accent));
         for g in 1..gens {
             let n = 1usize << g;
-            let (ri, ro) = (r0 + ring * (g - 1) as f32, r0 + ring * g as f32);
+            let (ri, ro) = (radii[g - 1], radii[g]);
+            let ring = ro - ri;
             for i in 0..n {
                 let k = n + i;
                 let who = anc.get(k).copied().flatten();
@@ -210,14 +239,28 @@ impl App {
                 let mid_a = (a0 + a1) / 2.0;
                 let mid_r = (ri + ro) / 2.0;
                 let arc_len = (a1 - a0).abs() * mid_r;
-                let size = (ring / 6.5).clamp(8.0, 14.0);
-                let (lines, along): (Vec<String>, bool) = if arc_len > ring * 1.3 {
-                    // wide slot: text across the slot
-                    (vec![short_name(&styled_name(p), ((arc_len / (size * 0.55)) as usize).max(6)), life(p)], true)
+                let arc = (a1 - a0).abs();
+                let across = arc_len > ring * 1.3;
+                // the years go under the name when two lines fit, and after it when only one does.
+                // a section is narrowest at its inner end, so that is what the words must fit
+                let tall = if across { ring * 0.8 } else { arc * (ri + ring * 0.12) * 0.92 };
+                let big = (ring / 6.5).clamp(9.0, 14.0);
+                let two = tall / 2.15 >= 7.5;
+                let size = if two { big.min(tall / 2.15) } else { big.min(tall / 1.15) };
+                if size < 4.0 {
+                    continue; // too small to read: pointing at it says who it is
+                }
+                let along = across;
+                let room = if across { arc_len * 0.94 } else { ring * 0.92 };
+                let measure = |t: &str, k: f32| painter.layout_no_wrap(t.to_string(), FontId::proportional(size * k * 2.0), ink).size().x / 2.0;
+                let (name, years) = (styled_name(p), life(p));
+                let lines: Vec<String> = if two {
+                    vec![fan_fit(&name, room, |t| measure(t, 1.0)), if measure(&years, 0.85) <= room { years } else { String::new() }]
                 } else {
-                    // narrow slot: text along the radius
-                    (vec![short_name(&styled_name(p), ((ring / (size * 0.55)) as usize).max(6)), life(p)], false)
+                    let both = format!("{name}  {years}");
+                    vec![if !years.is_empty() && measure(&both, 1.0) <= room { both } else { fan_fit(&name, room, |t| measure(t, 1.0)) }]
                 };
+                let lines: Vec<String> = lines.into_iter().filter(|l| !l.is_empty()).collect();
                 let angle = if along {
                     let t = mid_a + PI / 2.0;
                     // keep text upright
@@ -234,14 +277,17 @@ impl App {
                         continue;
                     }
                     let fs = if li == 0 { size } else { size * 0.85 };
-                    let galley = painter.layout_no_wrap(t.clone(), FontId::proportional(fs), ink);
+                    // laid out at twice the size and shrunk: turned letters placed on whole pixels wobble
+                    let galley = painter.layout_no_wrap(t.clone(), FontId::proportional(fs * 2.0), ink);
                     let off_y = (li as f32 - (lines.len() as f32 - 1.0) / 2.0) * gap;
                     // centre the galley on c, shifted perpendicular to the text direction
                     let dir = vec2(angle.cos(), angle.sin());
                     let nrm = vec2(-angle.sin(), angle.cos());
-                    let half = galley.size() / 2.0;
+                    let half = galley.size() / 4.0;
                     let pos = c - dir * half.x - nrm * half.y + nrm * off_y;
-                    painter.add(egui::epaint::TextShape::new(pos, galley, ink).with_angle(angle));
+                    let mut words: egui::Shape = egui::epaint::TextShape::new(egui::Pos2::ZERO, galley, ink).with_angle(angle).into();
+                    words.transform(egui::emath::TSTransform::new(pos.to_vec2(), 0.5));
+                    painter.add(words);
                 }
             }
         }
@@ -298,7 +344,7 @@ impl App {
                     let g = (usize::BITS - 1 - k.leading_zeros()) as usize;
                     let i = k - (1 << g);
                     let (a0, a1) = self.fan_span(g, i);
-                    let (ri, ro) = (r0 + ring * (g - 1) as f32, r0 + ring * g as f32);
+                    let (ri, ro) = (radii[g - 1], radii[g]);
                     let pts: Vec<egui::Pos2> = (0..=12).map(|s| a0 + (a1 - a0) * s as f32 / 12.0).map(|t| centre + vec2(t.cos(), t.sin()) * ro).chain((0..=12).rev().map(|s| a0 + (a1 - a0) * s as f32 / 12.0).map(|t| centre + vec2(t.cos(), t.sin()) * ri)).collect();
                     let mut closed = pts.clone();
                     closed.push(pts[0]);

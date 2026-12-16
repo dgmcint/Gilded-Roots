@@ -281,7 +281,7 @@ impl App {
                 }
             }
             Action::SetGens(n) => {
-                self.settings.gens = n.clamp(3, 10);
+                self.settings.gens = n.clamp(3, 15);
                 save_settings(&self.settings);
             }
             Action::PedStyle(s, c) => {

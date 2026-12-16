@@ -10,14 +10,42 @@ pub(crate) const PED_STYLES: [&str; 5] = ["Classic", "Photo cards", "Couple card
 /// How boxes are coloured.
 pub(crate) const PED_COLOURS: [&str; 3] = ["Plain", "Men and women", "Father's and mother's side"];
 
+/// The most generations with a place for everyone, known or not. Past this only the people in the
+/// tree are shown, or the chart would be thousands of empty boxes high.
+pub(crate) fn ped_full_gens(style: u8) -> usize {
+    match style {
+        1 => 6,
+        4 => 10,
+        _ => 8,
+    }
+}
+
+/// Where everyone stands when only known people are shown, in rows: each is a row of their own or
+/// exactly between their parents. Also how many rows there are.
+pub(crate) fn ped_close(slots: &[Vec<Option<u32>>]) -> (Vec<Vec<f32>>, usize) {
+    fn place(slots: &[Vec<Option<u32>>], g: usize, i: usize, at: &mut [Vec<f32>], rows: &mut usize) -> f32 {
+        let up: Vec<f32> = [2 * i, 2 * i + 1].into_iter().filter(|j| g + 1 < slots.len() && slots[g + 1][*j].is_some()).map(|j| place(slots, g + 1, j, at, rows)).collect();
+        let y = if up.is_empty() {
+            *rows += 1;
+            *rows as f32 - 0.5
+        } else {
+            up.iter().sum::<f32>() / up.len() as f32
+        };
+        at[g][i] = y;
+        y
+    }
+    let mut at: Vec<Vec<f32>> = slots.iter().map(|s| vec![0.0; s.len()]).collect();
+    let mut rows = 0;
+    place(slots, 0, 0, &mut at, &mut rows);
+    (at, rows)
+}
+
 /// The most generations each style shows.
 pub(crate) fn ped_max_gens(style: u8) -> usize {
     match style {
-        1 => 6,
         2 => 6,
         3 => 5,
-        4 => 10,
-        _ => 8,
+        _ => 15,
     }
 }
 
@@ -534,6 +562,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn known_people_only_are_placed_evenly_and_never_touch() {
+        let s = Some(1);
+        let slots = vec![vec![s], vec![s, s], vec![s, None, s, s], vec![s, s, None, None, None, None, None, s]];
+        let (at, rows) = ped_close(&slots);
+        assert_eq!(rows, 4);
+        assert_eq!(at[1][1], (at[2][2] + at[2][3]) / 2.0);
+        assert_eq!(at[0][0], (at[1][0] + at[1][1]) / 2.0);
+        for (g, row) in slots.iter().enumerate() {
+            let y: Vec<f32> = row.iter().enumerate().filter(|x| x.1.is_some()).map(|x| at[g][x.0]).collect();
+            assert!(y.windows(2).all(|w| w[1] - w[0] >= 1.0), "{y:?}");
+        }
+    }
+
+    #[test]
     fn every_pedigree_style_draws() {
         let db = crate::sample::sample_family();
         let mut app = App::for_test(db);
@@ -541,7 +583,7 @@ mod tests {
         let ctx = egui::Context::default();
         for style in 0..5u8 {
             for colours in 0..3u8 {
-                for gens in [3usize, 5, 10] {
+                for gens in [3usize, 5, 10, 15] {
                     app.settings.ped_band = gens == 5;
                     app.settings.dark = gens != 10;
                     app.settings.ped_style = style;

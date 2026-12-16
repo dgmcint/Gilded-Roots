@@ -18,6 +18,19 @@ Major work so far, in the order it was done.
   A0, your own size, or a roll as long as the tree needs. Drag the tree to where it looks best, make it larger or smaller,
   and choose the title, border, colors, photos and look. The PDF is exactly the size of the sheet. It can also be
   saved as ordinary sheets to print at home and tape together.
+- **Reports, lists and blank forms open in a window of their own** on Mac and Windows instead of the web browser, with
+  buttons to print and to open the page in your browser. To always use the browser, choose it in Settings.
+- All the forms are together in **Reports > Forms**, and their previews are sharp, with **Look closer** for the small print.
+- **A traditional pedigree wall chart**, evenly spaced with a place for everyone, that goes on from sheet to sheet for 15,
+  30 or more generations, with boxes for LDS ordinances if you want them.
+- **Pedigrees on screen go to 15 generations** (Classic, Photo cards and Compact). Past 8, 6 and 10 generations only people in
+  your tree are shown, so the chart stays a size you can move around.
+- The **fan chart** is easier to read with many generations: the outer rings are deeper, names are shortened to fit
+  instead of running into each other, and zooming in enlarges it.
+- **Photo book**: a ready-made **small book of about 10 pages**, **Start over** beside Undo,
+  and a choice of whose chapters are in the book.
+- **Portrait or landscape** for every record form and wall chart, **double-click** any preview to look closer at that
+  spot, and **Start over** puts a wall chart back to the usual settings (and can be undone).
 - Dates put on reports and backups are now the day where you are, not the day in London.
 - **Wallpaper** (Settings > Appearance): your own photo, or one that comes with Gilded Roots, behind the whole window, as
   faint or strong as you like.
