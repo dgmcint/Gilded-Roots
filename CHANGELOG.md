@@ -3,6 +3,8 @@
 Major work so far, in the order it was done.
 
 ## 1.4.0 (in progress)
+- **Two new sliders for the picture behind the charts** (Settings > Charts): **Blur** softens a busy photo, and **Cards on
+  the charts** lets it show through the cards.
 - **Drag files in.** Drop files or a folder on the Research tab to keep them there; anywhere else you are asked
   whether they belong to the selected person or with your research files. Gilded Roots keeps its own copy.
 - **Searches look inside documents**: the words in PDFs, Word and OpenDocument files, spreadsheets, RTF, text and

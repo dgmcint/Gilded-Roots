@@ -121,6 +121,12 @@ impl App {
     /// A box's fill with its tint, if any.
     pub(crate) fn ped_fill(&self, base: Color32, sex: &str, side: Option<bool>) -> Color32 {
         match self.ped_tint(sex, side) {
+            // (a card that lets the picture through keeps doing so)
+            Some(t) if base.a() < 255 && self.settings.glass.is_empty() => {
+                let [r, g, b, a] = base.to_srgba_unmultiplied();
+                let c = blend(t, Color32::from_rgb(r, g, b), 0.22);
+                Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), a)
+            }
             Some(t) => blend(t, base, 0.22),
             None => base,
         }

@@ -412,6 +412,59 @@ pub(crate) fn speak_person(resp: &egui::Response, db: &Db, id: u32) {
 }
 
 /// A person's card on a chart: a soft shadow under it so it lifts off the backdrop, then the card.
+/// A card's colour when the picture behind is let through by `clear` (0 to 1). In the dark looks
+/// it also grows darker. Even at the most, names can be read over the worst picture there could be.
+pub(crate) fn clear_card(c: Color32, clear: f32, dark: bool) -> Color32 {
+    let t = clear.clamp(0.0, 1.0);
+    if t == 0.0 {
+        return c;
+    }
+    let k = if dark { 1.0 - 0.85 * t } else { 1.0 };
+    let m = |x: u8| (x as f32 * k) as u8;
+    Color32::from_rgba_unmultiplied(m(c.r()), m(c.g()), m(c.b()), (255.0 * (1.0 - 0.35 * t)) as u8)
+}
+
+/// Pictures made softer for behind the charts: worked out once on a thread, and kept until the
+/// slider moves.
+fn blurred(ctx: &egui::Context, path: &std::path::Path, amount: f32) -> Option<egui::TextureHandle> {
+    #[derive(Default)]
+    struct Soft {
+        tex: Option<egui::TextureHandle>,
+        done: u8,
+        busy: bool,
+    }
+    static KEPT: std::sync::OnceLock<Mutex<HashMap<PathBuf, Soft>>> = std::sync::OnceLock::new();
+    let step = (amount.clamp(0.0, 1.0) * 20.0).round() as u8;
+    let mut kept = KEPT.get_or_init(Default::default).lock().ok()?;
+    if step == 0 {
+        // let go of the picture
+        if kept.get(path).is_some_and(|s| !s.busy) {
+            kept.remove(path);
+        }
+        return None;
+    }
+    let s = kept.entry(path.to_path_buf()).or_default();
+    if s.done != step && !s.busy {
+        s.busy = true;
+        let (ctx, path) = (ctx.clone(), path.to_path_buf());
+        std::thread::spawn(move || {
+            let tex = image::open(&path).ok().map(|i| {
+                // softening hides the loss of size, and a smaller picture is far quicker
+                let i = i.thumbnail(1280, 1280).to_rgb8();
+                let i = image::imageops::fast_blur(&i, 0.6 + 22.0 * (step as f32 / 20.0).powf(1.5));
+                let c = egui::ColorImage::from_rgb([i.width() as usize, i.height() as usize], &i);
+                ctx.load_texture("soft picture", c, egui::TextureOptions::LINEAR)
+            });
+            if let Some(Ok(mut k)) = KEPT.get().map(|k| k.lock()) {
+                // (a picture that cannot be read is not tried again until the slider moves)
+                k.insert(path, Soft { tex, done: step, busy: false });
+            }
+            ctx.request_repaint();
+        });
+    }
+    s.tex.clone()
+}
+
 pub(crate) fn card(painter: &egui::Painter, rect: Rect, rounding: f32, fill: Color32, edge: Stroke, dark: bool) {
     let shadow = egui::epaint::Shadow { offset: vec2(0.0, 2.0), blur: 8.0, spread: 0.0, color: Color32::from_black_alpha(if dark { 110 } else { 48 }) };
     painter.add(shadow.as_shape(rect, rounding));
@@ -447,7 +500,11 @@ impl App {
             let ink = if dark { Color32::WHITE } else { Color32::BLACK };
             return (Stroke::new(1.5_f32, ink), Stroke::new(1.5_f32, ink), box_c, hover_c, ink, ink, accent);
         }
-        (Stroke::new(1.0_f32, line_c), Stroke::new(1.0_f32, edge_c), box_c, hover_c, ink_c, head_c, accent)
+        let clear = if self.settings.tree_bg.is_empty() { 0.0 } else { self.settings.card_clear };
+        let see = |c| clear_card(c, clear, dark);
+        // the smaller print is darkened to match, as its ground is no longer plain
+        let head_c = head_c.lerp_to_gamma(ink_c, clear.clamp(0.0, 1.0));
+        (Stroke::new(1.0_f32, line_c), Stroke::new(1.0_f32, edge_c), see(box_c), see(hover_c), ink_c, head_c, accent)
     }
 
     /// The backdrop behind a tree chart, darker (or on light, greyer) than the cards on it.
@@ -545,7 +602,13 @@ impl App {
         }
         let path = crate::storage::backgrounds_dir().join(pic);
         let uri = crate::storage::img_uri(&path);
-        let Ok(egui::load::TexturePoll::Ready { texture }) = ui.ctx().try_load_texture(&uri, egui::TextureOptions::LINEAR, egui::SizeHint::default()) else { return };
+        let texture = match blurred(ui.ctx(), &path, self.settings.tree_blur) {
+            Some(t) => egui::load::SizedTexture::from_handle(&t),
+            None => match ui.ctx().try_load_texture(&uri, egui::TextureOptions::LINEAR, egui::SizeHint::default()) {
+                Ok(egui::load::TexturePoll::Ready { texture }) => texture,
+                _ => return,
+            },
+        };
         let (iw, ih) = (texture.size.x.max(1.0), texture.size.y.max(1.0));
         let (ra, ia) = (r.width() / r.height().max(1.0), iw / ih);
         let uv = if ia > ra {
@@ -1667,5 +1730,26 @@ impl App {
                 *act = Some(Action::Add(Kind::Child(None)));
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod see_through_tests {
+    use super::*;
+
+    #[test]
+    fn names_on_see_through_cards_can_be_read_over_any_picture() {
+        for step in 0..=10 {
+            let clear = step as f32 / 10.0;
+            for (dark, card, ink) in [(false, Color32::WHITE, Color32::from_rgb(31, 35, 40)), (true, shift(default_bg(), 40), Color32::from_rgb(236, 238, 240)), (true, shift(default_bg(), 56), Color32::from_rgb(236, 238, 240))] {
+                let [r, g, b, a] = clear_card(card, clear, dark).to_srgba_unmultiplied();
+                for behind in [0.0f32, 128.0, 255.0] {
+                    let k = a as f32 / 255.0;
+                    let m = |x: u8| (x as f32 * k + behind * (1.0 - k)) as u8;
+                    let c = crate::settings::contrast(ink, Color32::from_rgb(m(r), m(g), m(b)));
+                    assert!(c >= 4.5, "dark {dark}, clear {clear}, over {behind}: {c}");
+                }
+            }
+        }
     }
 }

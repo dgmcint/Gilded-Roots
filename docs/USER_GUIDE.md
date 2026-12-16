@@ -280,7 +280,8 @@ old document) softly behind the Trees, Family and Home tabs. **Trees tab → Cho
 every chart; it fills the backdrop, cut to fit rather than stretched. For the **Family tab** and the **Home tab**, tick
 **Show a picture** to use the same picture there too (a little softer, so their text stays easy to read), or **Use a
 different picture...** to give that tab its own; **Same as the Trees tab** goes back to sharing. The **Faint ... Strong**
-slider sets how much they show, and **Remove the picture** takes the Trees picture away. Copies are kept in the
+slider sets how much they show, **Blur** softens a busy photo, and **Cards on the charts** lets the picture show through
+the cards on the Trees tab while the names stay readable. **Remove the picture** takes the Trees picture away. Copies are kept in the
 **backgrounds** folder beside your tree, so they go with your backups.
 
 ## More trees: lines and the first ancestor

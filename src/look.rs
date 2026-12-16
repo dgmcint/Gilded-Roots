@@ -546,6 +546,22 @@ impl App {
                 ui.label(tr("Strong"));
             });
             ui.end_row();
+            ui.label(tr("Blur"));
+            ui.horizontal(|ui| {
+                ui.label(tr("Sharp"));
+                changed |= ui.add(egui::Slider::new(&mut self.settings.tree_blur, 0.0..=1.0).show_value(false)).on_hover_text(tr("Softens the picture, so a busy one does not compete with the names")).changed();
+                ui.label(tr("Soft"));
+            });
+            ui.end_row();
+            if self.settings.glass.is_empty() && !self.settings.high_contrast {
+                ui.label(tr("Cards on the charts"));
+                ui.horizontal(|ui| {
+                    ui.label(tr("Solid"));
+                    changed |= ui.add(egui::Slider::new(&mut self.settings.card_clear, 0.0..=1.0).show_value(false)).on_hover_text(tr("Lets the picture show through the cards on the Trees tab. The names stay readable.")).changed();
+                    ui.label(tr("See-through"));
+                });
+                ui.end_row();
+            }
         });
         ui.label(RichText::new(tr("A family home, a landscape or an old document, softly behind the charts, and behind the Family and Home tabs if you like. Each tab can have its own picture.")).small().color(crate::settings::soft_text(ui)));
         changed
