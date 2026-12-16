@@ -368,7 +368,7 @@ pub(crate) fn folder_tabs(ui: &mut egui::Ui, tabs: &[(&str, &str)], cur: &mut St
     }
 }
 
-pub(crate) const SETTINGS_PAGES: [&str; 9] = ["Appearance", "Colours", "Text and readability", "Language", "Names and dates", "Charts", "Toolbars", "Printing and privacy", "Tree, backups and microphone"];
+pub(crate) const SETTINGS_PAGES: [&str; 9] = ["Appearance", "Colors", "Text and readability", "Language", "Names and dates", "Charts", "Toolbars", "Printing and privacy", "Tree, backups and microphone"];
 
 impl App {
     /// A clear outline around whatever the keyboard is on. It shows once Tab is pressed (so people
@@ -458,7 +458,7 @@ impl App {
                                             self.status = crate::i18n::tr("Every setting is back as it came. Your trees, photos and notes are not changed.").to_string();
                                         }
                                         ui.label(crate::i18n::tr("Put every setting back as it came?"));
-                                    } else if ui.button(crate::i18n::tr("Reset all settings...")).on_hover_text(crate::i18n::tr("Colours, text size, charts, toolbars, the Home tab and every other setting back as Gilded Roots comes. Your trees, photos and notes are not touched.")).clicked() {
+                                    } else if ui.button(crate::i18n::tr("Reset all settings...")).on_hover_text(crate::i18n::tr("Colors, text size, charts, toolbars, the Home tab and every other setting back as Gilded Roots comes. Your trees, photos and notes are not touched.")).clicked() {
                                         ui.ctx().data_mut(|d| d.insert_temp(ask, true));
                                     }
                                 });
@@ -571,7 +571,7 @@ impl App {
                         changed |= light_dark_choice(ui, ctx, &mut self.settings);
                         // the way back, where it is always in sight
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.button(tr("Back to the Gilded Roots look")).on_hover_text(tr("The colours Gilded Roots comes with, light or dark as now")).clicked() {
+                        if ui.button(tr("Back to the Gilded Roots look")).on_hover_text(tr("The colors Gilded Roots comes with, light or dark as now")).clicked() {
                             let d = Settings::default();
                             let dark = self.settings.dark;
                             self.settings.accent = d.accent;
@@ -591,12 +591,12 @@ impl App {
                 section(ui, tr("Pictures behind the tabs"), &mut |ui| {
                     changed |= self.tab_pictures_ui(ui);
                 });
-                section(ui, tr("Colour scheme"), &mut |ui| {
+                section(ui, tr("Color scheme"), &mut |ui| {
                     let started_clear = settings::WINDOW_SEE_THROUGH.load(std::sync::atomic::Ordering::Relaxed);
                     let mut restart = false;
                     changed |= scheme_list(ui, &mut self.settings, &mut |ui, st| {
                         let mut c = false;
-                        c |= ui.checkbox(&mut st.glass_splash, tr("A splash of colour")).on_hover_text(tr("Soft glows of the accent colour (Colours page) behind the see-through panels")).changed();
+                        c |= ui.checkbox(&mut st.glass_splash, tr("A splash of color")).on_hover_text(tr("Soft glows of the accent color (Colors page) behind the see-through panels")).changed();
                         ui.horizontal(|ui| {
                             ui.label(tr("Frosting"));
                             c |= ui.add(egui::Slider::new(&mut st.glass_frost, 0.0..=1.0).show_value(false)).on_hover_text(tr("How see-through the glass is: clear glass at the left, milky and nearly solid at the right")).changed();
@@ -620,7 +620,7 @@ impl App {
                 });
             }
             1 => {
-                section(ui, tr("Accent colour"), &mut |ui| {
+                section(ui, tr("Accent color"), &mut |ui| {
                     changed |= swatch_grid(ui, &PRESETS, &mut self.settings.accent, false);
                     ui.horizontal(|ui| {
                         ui.label(tr("Custom"));
@@ -636,7 +636,7 @@ impl App {
                         });
                     });
                 } else {
-                    ui.label(RichText::new(tr("The background colours are for the dark look.")).small().weak());
+                    ui.label(RichText::new(tr("The background colors are for the dark look.")).small().weak());
                 }
             }
             2 => {
@@ -674,13 +674,13 @@ impl App {
                     if ui.checkbox(&mut self.settings.high_contrast, tr("High contrast: clear outlines on every button, box and chart")).changed() {
                         changed = true;
                     }
-                    if ui.checkbox(&mut self.settings.cb_colours, tr("Colour-blind friendly chart colours (blue and orange)")).on_hover_text(tr("Men and women, and the father's and mother's sides, in colours people with red-green colour blindness can tell apart")).changed() {
+                    if ui.checkbox(&mut self.settings.cb_colours, tr("Color-blind friendly chart colors (blue and orange)")).on_hover_text(tr("Men and women, and the father's and mother's sides, in colors people with red-green color blindness can tell apart")).changed() {
                         changed = true;
                     }
                     if ui.checkbox(&mut self.settings.focus_ring, tr("Show where the keyboard is (an outline after pressing Tab)")).changed() {
                         changed = true;
                     }
-                    ui.label(RichText::new(tr("The High contrast and Sepia colour schemes (Appearance) can help too.")).small().weak());
+                    ui.label(RichText::new(tr("The High contrast and Sepia color schemes (Appearance) can help too.")).small().weak());
                 });
             }
             3 => {
@@ -734,13 +734,13 @@ impl App {
             }
             5 => {
                 section(ui, tr("Double-clicking a person on the Family tab"), &mut |ui| {
-                    for (k, l) in [(0u8, tr("Edit them")), (1, tr("Open their page")), (2, tr("Make them the centre of the Family tab"))] {
+                    for (k, l) in [(0u8, tr("Edit them")), (1, tr("Open their page")), (2, tr("Make them the center of the Family tab"))] {
                         if ui.radio(self.settings.fam_dbl == k, l).clicked() {
                             self.settings.fam_dbl = k;
                             save_settings(&self.settings);
                         }
                     }
-                    ui.label(RichText::new(tr("One click always makes them the centre; right-click for every choice.")).small().color(crate::settings::soft_text(ui)));
+                    ui.label(RichText::new(tr("One click always makes them the center; right-click for every choice.")).small().color(crate::settings::soft_text(ui)));
                 });
                 section(ui, tr("Double-clicking a person on a tree"), &mut |ui| {
                     for (k, l) in [(0u8, tr("Ask each time")), (1, tr("Start the tree with them")), (2, tr("Open their page"))] {
@@ -791,7 +791,7 @@ impl App {
                     changed |= ui.checkbox(&mut self.settings.tb_tab, tr("Show tab toolbars")).changed();
                     changed |= ui.checkbox(&mut self.settings.tb_words, tr("Toolbar words beside the pictures")).changed();
                     changed |= ui.checkbox(&mut self.settings.tb_large, tr("Large toolbar buttons")).changed();
-                    changed |= ui.checkbox(&mut self.settings.float_tb, tr("Floating toolbar beside the charts")).on_hover_text(tr("Centre, bigger, smaller and fit, down the left side of the charts on the Trees tab")).changed();
+                    changed |= ui.checkbox(&mut self.settings.float_tb, tr("Floating toolbar beside the charts")).on_hover_text(tr("Center, bigger, smaller and fit, down the left side of the charts on the Trees tab")).changed();
                     if !self.settings.tb_hidden.is_empty() && ui.button(tr("Show every toolbar button again")).clicked() {
                         self.settings.tb_hidden.clear();
                         changed = true;

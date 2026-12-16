@@ -129,7 +129,7 @@ impl App {
                     }
                 }
             });
-            ui.label(crate::i18n::tr("Colours:"));
+            ui.label(crate::i18n::tr("Colors:"));
             let c = self.settings.ped_colours.min(2);
             egui::ComboBox::from_id_salt("ped_colours").selected_text(crate::i18n::trv(PED_COLOURS[c as usize])).show_ui(ui, |ui| {
                 for (i, s) in PED_COLOURS.iter().enumerate() {
@@ -139,7 +139,7 @@ impl App {
                 }
             });
             let mut band = self.settings.ped_band;
-            if ui.checkbox(&mut band, crate::i18n::tr("Colour band")).on_hover_text(crate::i18n::tr("A thin coloured band across the top of each card: blue for men and pink for women, or the father's and mother's sides when Colours is set to them")).changed() {
+            if ui.checkbox(&mut band, crate::i18n::tr("Color band")).on_hover_text(crate::i18n::tr("A thin colored band across the top of each card: blue for men and pink for women, or the father's and mother's sides when Colors is set to them")).changed() {
                 *act = Some(Action::PedBand(band));
             }
             ui.separator();

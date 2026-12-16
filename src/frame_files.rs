@@ -135,12 +135,12 @@ impl App {
                     }
                 });
                 ui.separator();
-                ui.label(RichText::new(crate::i18n::tr("Licence and notices")).strong());
-                ui.label(crate::i18n::tr("Gilded Roots is free, open-source software under the MIT licence. It comes as is, without any warranty."));
+                ui.label(RichText::new(crate::i18n::tr("License and notices")).strong());
+                ui.label(crate::i18n::tr("Gilded Roots is free, open-source software under the MIT license. It comes as is, without any warranty."));
                 ui.label(RichText::new(crate::i18n::trv(NOT_AFFILIATED)).small().weak());
                 ui.label(RichText::new(crate::i18n::tr("Map data: Natural Earth (public domain). Town names: GeoNames, CC BY 4.0.")).small().weak());
                 ui.horizontal(|ui| {
-                    if ui.button(crate::i18n::tr("Open-source licences...")).clicked() {
+                    if ui.button(crate::i18n::tr("Open-source licenses...")).clicked() {
                         self.x.licenses_open = true;
                     }
                     if PROJECT_URL.is_empty() {
@@ -154,7 +154,7 @@ impl App {
         }
         if self.x.licenses_open {
             let mut open = true;
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Open-source licences"))).open(&mut open).default_size([640.0, 560.0]).show(ctx, |ui| {
+            crate::look::window(crate::look::wtitle(crate::i18n::tr("Open-source licenses"))).open(&mut open).default_size([640.0, 560.0]).show(ctx, |ui| {
                 ui.label(crate::i18n::tr("Gilded Roots is built with these open-source libraries. Thank you to their authors."));
                 ui.separator();
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {

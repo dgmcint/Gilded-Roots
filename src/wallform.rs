@@ -40,6 +40,8 @@ pub(super) fn heading(g: usize) -> String {
         1 => tr("Parents").to_string(),
         2 => tr("Grandparents").to_string(),
         3 => tr("Great-grandparents").to_string(),
+        // only English writes 2nd, 3rd, 4th great-grandparents this way
+        _ if !matches!(crate::i18n::language().as_str(), "" | "en") => trf("Generation {}", &["Generation ", ""], &[(g + 1).to_string()]),
         _ => trf("{} great-grandparents", &["", " great-grandparents"], &[ordinal(g - 2)]),
     }
 }
@@ -329,6 +331,10 @@ mod tests {
     use super::*;
 
     fn full(gens: usize) -> Source {
+        // GR_LANG=de cargo test form: the same checks in another language
+        if let Ok(l) = std::env::var("GR_LANG") {
+            crate::i18n::set_language(&l);
+        }
         let mut db = Db::default();
         for i in 1..1u32 << gens {
             let place = "Moy and Dalarossie, Inverness-shire, Scotland".to_string();

@@ -166,7 +166,7 @@ impl App {
             Action::EditCancel => {
                 if let Some(e) = self.editing.take() {
                     self.load_snapshot(e.snapshot);
-                    self.status = crate::i18n::tr("Changes cancelled. The person is back as they were.").to_string();
+                    self.status = crate::i18n::tr("Changes canceled. The person is back as they were.").to_string();
                     self.dirty = true;
                 }
             }

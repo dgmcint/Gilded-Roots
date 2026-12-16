@@ -363,7 +363,7 @@ fn merc(lat: f32) -> f32 {
 
 /// The map styles offered under "Map style". All are quiet, low-contrast backgrounds, so the
 /// coloured pins and DNA regions on top are what stand out.
-pub const MAP_STYLES: &[&str] = &["Match the app", "Charcoal", "Warm grey", "Slate blue", "Paper"];
+pub const MAP_STYLES: &[&str] = &["Match the app", "Charcoal", "Warm gray", "Slate blue", "Paper"];
 
 /// The map's flat colours for the chosen style: sea, land, country borders and state borders.
 /// "Match the app" builds the colours from the app's background and accent (View > Colours) in

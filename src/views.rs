@@ -686,7 +686,7 @@ impl App {
             *act = Some(Action::Open(id));
             ui.close_menu();
         }
-        if self.sel != Some(id) && matches!(self.view, View::Family | View::Pedigree | View::Descendants) && ui.button(crate::i18n::tr("Make them the centre")).clicked() {
+        if self.sel != Some(id) && matches!(self.view, View::Family | View::Pedigree | View::Descendants) && ui.button(crate::i18n::tr("Make them the center")).clicked() {
             *act = Some(Action::Select(id));
             ui.close_menu();
         }
@@ -753,7 +753,7 @@ impl App {
             ui.menu_button(crate::i18n::tr("Show which parents"), |ui| self.which_parents(ui, id, act));
         }
         ui.separator();
-        if ui.button(crate::i18n::tr("Centre chart on this person")).clicked() {
+        if ui.button(crate::i18n::tr("Center chart on this person")).clicked() {
             *act = Some(Action::Select(id));
             ui.close_menu();
         }

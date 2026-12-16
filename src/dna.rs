@@ -1075,7 +1075,7 @@ impl App {
                 }
                 let missing: Vec<&str> = regions.iter().filter(|r| r.pct > 0.0 && !r.name.trim().is_empty() && region_place(&r.name).is_none()).map(|r| r.name.as_str()).collect();
                 if !missing.is_empty() {
-                    ui.label(RichText::new(crate::i18n::trf("Not on the map (name not recognised): {}", &["Not on the map (name not recognised): ", ""], &[(missing.join(", ")).to_string()])).small().weak());
+                    ui.label(RichText::new(crate::i18n::trf("Not on the map (name not recognized): {}", &["Not on the map (name not recognized): ", ""], &[(missing.join(", ")).to_string()])).small().weak());
                 }
                 ui.label(RichText::new(crate::i18n::tr("Circles are placed in the middle of each region; their size follows the percentage.")).small().weak());
             });

@@ -275,7 +275,7 @@ impl App {
                         self.start_practice();
                         ui.close_menu();
                     }
-                    if ui.button(crate::i18n::tr("Open-source licences")).clicked() {
+                    if ui.button(crate::i18n::tr("Open-source licenses")).clicked() {
                         self.x.licenses_open = true;
                         ui.close_menu();
                     }

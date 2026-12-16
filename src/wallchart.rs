@@ -2144,7 +2144,7 @@ fn choices(ui: &mut egui::Ui, o: &mut Opts, src: &Source) {
     let before = o.look;
     pick(ui, &mut o.look, &[(0, "Heirloom"), (1, "Classic"), (2, "Modern"), (3, "Midnight"), (4, "Black and white")]);
     if o.look == 4 {
-        ui.label(RichText::new(tr("Only black and grey on white, for a plan or engineering print, which costs far less than a color poster.")).weak().small());
+        ui.label(RichText::new(tr("Only black and gray on white, for a plan or engineering print, which costs far less than a color poster.")).weak().small());
     }
     if before != o.look {
         o.sheet = true;

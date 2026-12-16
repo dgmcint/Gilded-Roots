@@ -269,7 +269,7 @@ fn pedigree(pg: &mut Pages, chart: &PedChart, no: usize, total: usize) {
         pg.text(l, 64.0, 7.5, Face::Sans, SOFT, &s);
     }
     pg.line((l, 70.0), (r, 70.0), INK, 1.1);
-    let (top, bottom) = (78.0, pg.h - MARGIN - if o.lds { 30.0 } else { 16.0 });
+    let (top, bottom) = (78.0, pg.h - MARGIN - if o.lds { 38.0 } else { 16.0 });
     let hh = bottom - top;
     let (w, half) = (r - l, |g: usize| hh / (1 << (g + 1)) as f32);
     let wide = pg.w > pg.h;
@@ -1194,6 +1194,10 @@ mod tests {
     use hayro::hayro_syntax::Pdf;
 
     fn family() -> Source {
+        // GR_LANG=de cargo test form: the same checks in another language
+        if let Ok(l) = std::env::var("GR_LANG") {
+            crate::i18n::set_language(&l);
+        }
         let mut db = sample_family();
         let root = *db.people.keys().find(|i| db.parents(**i).0.is_some_and(|f| db.parents(f).0.is_some()) && !db.children_of(**i).is_empty()).unwrap();
         let ev = |kind: &str, date: &str, temp: &str, stat: &str| Event { kind: kind.into(), date: date.into(), temp: temp.into(), stat: stat.into(), ..Default::default() };

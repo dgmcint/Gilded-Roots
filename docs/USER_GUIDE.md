@@ -88,7 +88,7 @@ practice mode. Try anything: nothing is saved, and your own tree is not touched.
 6. **The chart or page itself.** Click a person to highlight them; double-click to start the tree with them or open their page. Drag an empty
    part of a chart, or scroll, to move it.
 7. **Status bar:** what just happened, and whether your changes are saved.
-8. **Floating toolbar** beside the charts: Centre, home person, Bigger, Smaller, Fit, Print and the chart options.
+8. **Floating toolbar** beside the charts: Center, home person, Bigger, Smaller, Fit, Print and the chart options.
 
 Hover over any button to see what it does and its keyboard shortcut.
 
@@ -198,7 +198,7 @@ standard form.
   Adoptive, step and foster parents and half-siblings are listed too.
 - **Keyboard:** Right arrow = father (Shift = mother), Left arrow = a child (the one you came from, if any),
   Up/Down = previous/next brother or sister, Home = home person. Arrow keys are ignored while you type.
-- The selected person has a bold outline; a clicked (highlighted) person has a thick coloured border.
+- The selected person has a bold outline; a clicked (highlighted) person has a thick colored border.
 
 See also: [Quick jump](#quick-jump) [Pedigree box actions](#pedigree-box-actions) [Large trees](#large-trees)
 
@@ -306,40 +306,40 @@ The top button of the floating toolbar, and **View → Tree**, list every tree, 
 The **Style** list above the pedigree changes how the chart looks; your choice is remembered.
 - **Classic:** names and dates in boxes, the chosen person on the left and ancestors to the right.
 - **Photo cards:** bigger cards with each person's photo, name, years and birthplace.
-- **Couple cards:** one card for each couple, with a coloured edge for each person, their marriage, and a
+- **Couple cards:** one card for each couple, with a colored edge for each person, their marriage, and a
   **Children** list on every card to jump to one of the couple's children.
 - **Upright tree:** the chosen person (and spouse) near the bottom, parents and grandparents rising above as
   couple tiles with round photos, and the children in a row underneath with **+ Add child**.
 - **Compact:** names only, in narrow boxes, so up to 10 generations fit.
 
-**Colours** tints the boxes: **Plain**, **Men and women**, or **Father's and mother's side** (the chosen person's
-father's ancestors in one colour and mother's in another). Tick **Colour band** for a thin coloured band across the
-top of each card instead: blue for men and pink for women, or the two sides when Colours is set to them. Every chart
-sits on its own backdrop (darker than the cards in dark mode, a soft grey behind white cards in light mode) so the
+**Colors** tints the boxes: **Plain**, **Men and women**, or **Father's and mother's side** (the chosen person's
+father's ancestors in one color and mother's in another). Tick **Color band** for a thin colored band across the
+top of each card instead: blue for men and pink for women, or the two sides when Colors is set to them. Every chart
+sits on its own backdrop (darker than the cards in dark mode, a soft gray behind white cards in light mode) so the
 people stand out. **Generations** and the zoom (on the floating toolbar)
-work in every style. Click a person to make them the centre, double-click to start the tree with them or open their page, and right-click
+work in every style. Click a person to make them the center, double-click to start the tree with them or open their page, and right-click
 for the usual menu. Printing the pedigree prints the classic chart.
 
 ## Pedigree box actions
 Every box on the pedigree has a portrait (or the person's initial) to the left of the name and a **...** button on
 the right; right-clicking a box opens the same menu:
 - **Open individual page**
-- **View their tree**: ancestors (pedigree), descendants, or family, centred on that person
+- **View their tree**: ancestors (pedigree), descendants, or family, centerd on that person
 - **Quick edit...**: a small window for name, sex, birth, death and living, with Save and Cancel
 - **Add a relative**: father, mother, another set of parents, brother or sister, spouse, or child
 - **Show which parents** (when someone has more than one set, such as birth and adoptive parents)
-- **Centre chart on this person** and **Bookmark this person**
+- **Center chart on this person** and **Bookmark this person**
 
 **Pedigree, Descendants, Fan chart and Hourglass** are the four charts of the Trees tab: choose one at the start
 of the row above the chart. **Descendants** shows the chosen person's children, grandchildren and so on, across the
 page.
 
 **Moving around a chart:** every chart on the Trees tab sits on a canvas that fills the window, as on the
-genealogy websites. The chart starts at the left, centred from top to bottom. Drag anywhere on the canvas to move
+genealogy websites. The chart starts at the left, centerd from top to bottom. Drag anywhere on the canvas to move
 it, or use the scroll wheel or trackpad; a click on a person still goes to them. It stays where you put it until you
 choose another person or change the zoom.
 
-**The floating toolbar** down the left of the charts has **Centre** (puts the chart back in its place), the **home
+**The floating toolbar** down the left of the charts has **Center** (puts the chart back in its place), the **home
 person**, **Bigger**, **Smaller**, **Fit** and **Print** (this chart, or save it as a PDF). It is where the zoom lives: turn it off in **View** or **Settings → Toolbars**, and the zoom
 moves to the tab toolbar (or, with that hidden too, to the row above the chart).
 
@@ -435,9 +435,9 @@ Each child's card has their photo, years, whether son or daughter (and Adopted, 
 birth and death date and place, and how many spouses and children they have. The selected person has an outline.
 The right side, **Relationships**, holds only what the left side does not: other parent sets (adoptive, step and so
 on), **brothers and sisters** (half-siblings marked), **other marriages** with a "Show this family" button, and
-other relationships. Click any card to make that person the centre of the Family tab; **double-click** to edit them
-(Settings → Charts → **Double-clicking a person on the Family tab** can open their page or make them the centre
-instead), and **right-click** for every choice: Edit, Open their page, Make them the centre, Bookmark and more. In a
+other relationships. Click any card to make that person the center of the Family tab; **double-click** to edit them
+(Settings → Charts → **Double-clicking a person on the Family tab** can open their page or make them the center
+instead), and **right-click** for every choice: Edit, Open their page, Make them the center, Bookmark and more. In a
 narrow window the Relationships panel moves below.
 
 ![The Family tab](images/guide/family.png)
@@ -477,7 +477,7 @@ open it. The pictures go out in GEDCOM files with the citation and come back in.
 ## How sure is each fact? (confidence)
 Every fact can carry a rating: **Confirmed by original records**, **Supported by several sources**, **Probable**,
 **Uncertain** or **Disputed**. Set it with the small drop-down beside Born, Christened, Died and Buried, and beside each
-event, while editing. Locked pages show it as a coloured label. The rating belongs to the fact, not the person: a birth
+event, while editing. Locked pages show it as a colored label. The rating belongs to the fact, not the person: a birth
 can be confirmed while a death is disputed. The Person list's **Show → Uncertain or disputed facts** lists everyone
 with doubtful facts, and the Report designer has a "Doubtful facts" column. Ratings are kept in GEDCOM exports as `_CONF`.
 
@@ -582,7 +582,7 @@ Undo, backups and archives keep working. **Stop keeping them sorted** in the sam
 ## Fan chart and hourglass
 The **Trees** tab has four views, chosen at the start of its toolbar row: **Pedigree**, **Descendants**, **Fan chart** and
 **Hourglass**.
-- **Fan chart:** the person in the centre, their father's side in blue and mother's side in rose, each ring one
+- **Fan chart:** the person in the center, their father's side in blue and mother's side in rose, each ring one
   generation further back. Choose **Half**, **240°** or **Full circle**, and 3 to 8 generations. Empty slots show the
   gaps in your research: click one to add that father or mother. The top-left corner counts how many ancestors are found.
 - **Hourglass:** ancestors above (3 to 8 generations, set with Generations), the person in the middle, children and
@@ -691,7 +691,7 @@ poster printer of a print shop. The picture in the window is the sheet as it wil
   8 points or more on plan paper, and 10 to 12 to read them standing back. A warning shows when words are small: use a larger sheet, fewer generations or a roll, or turn off places.
 - **Look closer** shows the sheet about as large as it will be printed.
 - The rest is how it looks: photos, dates, places and marriages; title and border; five looks; and colors by branch or
-  generation. **Black and white** is only black and grey on white, for a plan or
+  generation. **Black and white** is only black and gray on white, for a plan or
   engineering print on bond paper, which costs far less than a color poster. The border can be ruled or braided.
 
 **Save for the print shop** makes one PDF exactly the size of the sheet. Ask the shop to print it **at actual size
@@ -801,7 +801,7 @@ everywhere**.
 Edit → Undo puts any change back. Everything here works without the internet.
 
 ## Map
-The **Map** tab shows pins where people were born (green), married (purple), died (red), were buried (grey) and lived
+The **Map** tab shows pins where people were born (green), married (purple), died (red), were buried (gray) and lived
 or had other events (blue). It works without the internet: the world map and about 170,000 town names are built in.
 - **Show:** this person, their ancestors, their descendants, or everyone. Tick or untick each kind of event.
 - **Up to the year:** drag the slider, or press **Play** to watch the family move over the years.
@@ -816,8 +816,8 @@ or had other events (blue). It works without the internet: the world map and abo
   pinch) to zoom in further. **World** shows the whole world.
 - The map wraps around: keep dragging east or west and the world carries on, so Pacific moves (to Hawaii, Samoa or
   New Zealand) show without a break.
-- **Map style:** Match the app (follows the background and accent colours in Settings → Colours), Charcoal, Warm
-  grey, Slate blue or Paper. The same style is used for the DNA map.
+- **Map style:** Match the app (follows the background and accent colors in Settings → Colors), Charcoal, Warm
+  gray, Slate blue or Paper. The same style is used for the DNA map.
 - Click a pin to list everyone and everything at that place; click a name to go to them.
 - A hollow pin means only the state or country was found, so it sits in the middle of it.
 - **Not found** lists places the map could not work out (a farm, a parish, a misspelling). Pick one and click where
@@ -949,7 +949,7 @@ shows the entries about them and has **Add a journal entry**.
 
 ## Historical events in timelines
 A person's timeline shows world events (and regional ones for the places in their life) that happened while they were
-alive, with their age at the time, in grey italics: wars, pandemics, census years, migrations. Turn them off with the
+alive, with their age at the time, in gray italics: wars, pandemics, census years, migrations. Turn them off with the
 "with historical events" tick. **Lists → Historical events** lists the built-in events and lets you add your own
 (a local flood, a mine closing, the year the family moved).
 
@@ -1003,7 +1003,7 @@ paternal relative.
 **Importing.** Match lists can be CSV or tab-separated text (as downloaded), UTF-16 text, or an Excel workbook
 (.xlsx; the first sheet is read). Old .xls files need saving as .xlsx or CSV first. Files with one row per shared
 segment (23andMe) are added up for each person. **Where do I get the file?** under the buttons says where each
-company keeps its downloads. A raw DNA data file is recognised and not imported, since it holds your own DNA
+company keeps its downloads. A raw DNA data file is recognized and not imported, since it holds your own DNA
 readings rather than matches.
 
 DNA results are saved with your tree and in Family Tree Archives, but are not part of GEDCOM files.
@@ -1114,7 +1114,7 @@ Gilded Roots is tested with trees of 100,000 people, and saving happens in the b
 never wait for a save.
 - **Fit** (next to the zoom buttons, or **View → Fit chart to window**, or **F5**) shows the whole chart in the
   window. Zoom goes down to 25%.
-- **Centre on a person:** right-click a box and choose **Centre chart on this person**, or use **Search → Find
+- **Center on a person:** right-click a box and choose **Center chart on this person**, or use **Search → Find
   individual…**.
 - **Renumber people:** **Tools → Renumber people...** gives everyone new ID numbers 1, 2, 3... with no gaps, and
   renumbers families too. Choose the order: the home person first and then their family (parents and grandparents,
@@ -1149,9 +1149,9 @@ out like a desktop program's preferences: the pages down the left, and each page
 scrolling. **Reset all settings...** at the bottom puts every setting back as Gilded Roots comes (it asks first); your
 trees, photos and notes, the trees you opened lately and the report designs you made are not touched.
 - **Appearance:** **Light**, **Dark** or **Automatic** (light or dark as your computer is set, changing when it
-  does), and every colour scheme on show at once under three headings, **Light**, **Dark** and **Glass**.
-  **Back to the Gilded Roots look** at the bottom puts the colours back.
-- **Colours:** accent colour and dark background, each with a **Custom** colour picker.
+  does), and every color scheme on show at once under three headings, **Light**, **Dark** and **Glass**.
+  **Back to the Gilded Roots look** at the bottom puts the colors back.
+- **Colors:** accent color and dark background, each with a **Custom** color picker.
 - **Text and readability:** text size, the **font** (the computer's own, San Francisco on a Mac, Segoe UI on Windows,
   your desktop's font on Linux, or the one built into Gilded Roots) and **Easier to see**.
 - **Language**, **Names and dates**, **Charts** (generations, what chart boxes show, profile photo size),
@@ -1177,23 +1177,23 @@ else and work the same on every computer.
 - Names show as "John Henry Smith", "SMITH, John Henry" or "Smith, John Henry", and dates as typed, "12 Mar 1921",
   "March 12, 1921" or "1921-03-12" (Settings → Names and dates). Dates with words in them ("about 1850") are shown as
   written. These only change how things look; what you typed is kept and exported unchanged.
-- The window opens at a comfortable size the first time (most of the screen, centred) and then remembers the size you
+- The window opens at a comfortable size the first time (most of the screen, centerd) and then remembers the size you
   leave it at.
 
 ## Easier to see and to use
 **Edit → Settings → Appearance** has what helps if the screen is hard to read or the mouse is hard to use:
-- **Glass** looks (Settings → Appearance): **Light Glass** (frosted white over a pale grey), **Dark Glass** and
+- **Glass** looks (Settings → Appearance): **Light Glass** (frosted white over a pale gray), **Dark Glass** and
   **Blue Glass**. The panels and windows are see-through over a soft, plain backdrop, with light
   edges and rounder corners. Choosing a glass look shows its choices right beside the glass swatches: **A splash of
-  colour** adds soft glows of the accent colour, **Frosting** sets how see-through the glass is, and **Transparent
+  color** adds soft glows of the accent color, **Frosting** sets how see-through the glass is, and **Transparent
   window** lets your desktop show behind Gilded Roots. A window is made see-through when it opens, so a **Restart now**
   button appears: it saves everything and opens Gilded Roots again with the change.
-- **Colour schemes** that help: **High contrast light** (black on white) and **High contrast dark** (white on black,
+- **Color schemes** that help: **High contrast light** (black on white) and **High contrast dark** (white on black,
   with yellow for what is selected), and **Sepia**, a warm brown look like an old album.
 - **High contrast:** every button, box, window and chart card gets a clear outline, and chart lines are drawn in the
-  text colour. Works with any colour scheme.
-- **Colour-blind friendly chart colours:** men and women, and the father's and mother's sides, are blue and orange
-  instead of blue and pink, so people with red-green colour blindness can tell them apart (the fan chart too).
+  text color. Works with any color scheme.
+- **Color-blind friendly chart colors:** men and women, and the father's and mother's sides, are blue and orange
+  instead of blue and pink, so people with red-green color blindness can tell them apart (the fan chart too).
 - **Show where the keyboard is:** press **Tab** to move from button to button; a bright outline shows where you are,
   and **Space** or **Enter** presses it. The outline goes away at the next mouse click. On the charts, the arrow keys
   move to the father (Shift: the mother), a child, and brothers and sisters.
@@ -1234,9 +1234,9 @@ More languages are coming.
 - **What went wrong** is written in **Startup problems.txt** in the Gilded Roots data folder (the message says
   where). Send that file with a question on GitHub.
 
-## About, licences and help
-**Help → About Gilded Roots** shows the version, where your data is kept, and the licence. Gilded Roots is free
-under the MIT licence and comes as is, without warranty. **Help → Open-source licences** lists the libraries it is
+## About, licenses and help
+**Help → About Gilded Roots** shows the version, where your data is kept, and the license. Gilded Roots is free
+under the MIT license and comes as is, without warranty. **Help → Open-source licenses** lists the libraries it is
 built with. Gilded Roots is an independent project, not affiliated with FamilySearch, The Church of Jesus Christ of
 Latter-day Saints, Ancestry or any other company named in this guide; their product names are used only to describe
 compatibility. Questions and bug reports go to the Issues tab of the project's GitHub page.
