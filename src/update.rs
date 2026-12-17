@@ -72,6 +72,11 @@ impl App {
                 }
             }
         }
+        // light or dark may be chosen somewhere that cannot repaint the colours itself (the floating
+        // toolbar on the Trees tab)
+        if (ctx.theme() == egui::Theme::Dark) != self.settings.dark {
+            apply_theme(ctx, &self.settings);
+        }
         crate::look::note_screen(ctx);
         paint_glass_backdrop(ctx, &self.settings);
         crate::wallpaper::paint(ctx, &self.settings);

@@ -41,6 +41,47 @@ fn dim(settings: &Settings) -> u8 {
     if settings.dark { 185 } else { 255 }
 }
 
+/// The picture's own tone, worked out once for each.
+fn tone(key: &str) -> Option<Color32> {
+    static KNOWN: std::sync::Mutex<Option<(String, Option<Color32>)>> = std::sync::Mutex::new(None);
+    let mut known = KNOWN.lock().ok()?;
+    if let Some((k, c)) = known.as_ref() {
+        if k == key {
+            return *c;
+        }
+    }
+    let c = opened(key).map(|i| crate::views::average(&i.thumbnail(64, 64).to_rgb8()));
+    *known = Some((key.to_string(), c));
+    c
+}
+
+/// The colour of the panels over a wallpaper, for a window of colour `c`. In the light looks a
+/// picture under a pale panel goes white, so the panels take on some of the picture's own tone: the
+/// fainter the picture, the more.
+pub(crate) fn ground(settings: &Settings, c: Color32) -> Color32 {
+    if settings.dark || settings.high_contrast || settings.wallpaper.is_empty() || !settings.glass.is_empty() {
+        return c;
+    }
+    let Some(t) = tone(&settings.wallpaper) else { return c };
+    // (a dark picture's tone is lightened: dark text goes on it)
+    let lift = (150.0 / t.r().max(t.g()).max(t.b()).max(1) as f32).max(1.0);
+    let m = |x: u8| (x as f32 * lift).min(255.0) as u8;
+    let t = Color32::from_rgb(m(t.r()), m(t.g()), m(t.b()));
+    // never so much that black text could be lost over the darkest picture
+    let mut much = 0.6 - 0.2 * settings.wallpaper_show.clamp(0.0, 1.0);
+    while much > 0.0 && crate::settings::contrast(Color32::BLACK, worst(settings, crate::settings::mix(t, c, much))) < 4.7 {
+        much -= 0.02;
+    }
+    crate::settings::mix(t, c, much.max(0.0))
+}
+
+fn opened(key: &str) -> Option<image::DynamicImage> {
+    match key.strip_prefix(OURS) {
+        Some(k) => BUILT_IN.iter().find(|b| b.0 == k).and_then(|b| image::load_from_memory(b.3).ok()),
+        None => open_upright(&backgrounds_dir().join(key)),
+    }
+}
+
 /// The least favourable colour a wallpaper could leave behind the text, for a panel of colour `c`:
 /// a white picture in the dark looks, a black one in the light.
 pub(crate) fn worst(settings: &Settings, c: Color32) -> Color32 {
@@ -89,11 +130,7 @@ fn texture(ctx: &egui::Context, key: &str, small: bool) -> Option<egui::TextureH
     if let Some(t) = ctx.data(|d| d.get_temp::<Option<egui::TextureHandle>>(id)) {
         return t;
     }
-    let img = match key.strip_prefix(OURS) {
-        Some(k) => BUILT_IN.iter().find(|b| b.0 == k).and_then(|b| image::load_from_memory(b.3).ok()),
-        None => open_upright(&backgrounds_dir().join(key)),
-    };
-    let t = img.map(|img| {
+    let t = opened(key).map(|img| {
         let img = if small { img.resize_to_fill(220, 138, image::imageops::FilterType::Triangle) } else if img.width().max(img.height()) > LARGEST { img.resize(LARGEST, LARGEST, image::imageops::FilterType::Triangle) } else { img };
         let px = img.to_rgb8();
         ctx.load_texture(format!("wallpaper {key} {small}"), egui::ColorImage::from_rgb([px.width() as usize, px.height() as usize], px.as_raw()), egui::TextureOptions::LINEAR)
@@ -134,6 +171,23 @@ pub(crate) fn paint(ctx: &egui::Context, settings: &Settings) {
         let b = if settings.dark { settings.bg } else { settings.light_bg };
         p.rect_filled(r, 0.0, crate::settings::glass_rgba(b[0], b[1], b[2], (veil(settings) * 235.0) as u8));
     }
+}
+
+/// Draw the part of the wallpaper that is behind `r` again, over the panel's veil, so that it lines
+/// up with the rest of it.
+pub(crate) fn paint_part(ui: &egui::Ui, settings: &Settings, r: Rect, strength: f32) {
+    if settings.wallpaper.is_empty() || strength <= 0.0 {
+        return;
+    }
+    let Some(t) = texture(ui.ctx(), &settings.wallpaper, false) else { return };
+    let all = ui.ctx().screen_rect();
+    let r = r.intersect(all);
+    if !r.is_positive() {
+        return;
+    }
+    let uv = cover(t.size_vec2(), all);
+    let at = |p: egui::Pos2| pos2(egui::remap(p.x, all.x_range(), uv.x_range()), egui::remap(p.y, all.y_range(), uv.y_range()));
+    ui.painter().image(t.id(), r, Rect::from_min_max(at(r.min), at(r.max)), Color32::from_gray(dim(settings)).gamma_multiply(strength));
 }
 
 /// Settings > Appearance > Wallpaper. Returns whether anything changed.
@@ -256,14 +310,14 @@ mod tests {
     #[test]
     fn text_stays_readable_over_any_wallpaper() {
         let mut s = Settings { wallpaper: "gr:leather".into(), ..Default::default() };
-        for (dark, show) in [(true, 1.0), (false, 1.0), (true, 0.0), (false, 0.5)] {
+        for (dark, show) in [(true, 1.0), (false, 1.0), (true, 0.0), (false, 0.0), (false, 0.5)] {
             s.set_dark(dark);
             s.wallpaper_show = show;
             let ctx = egui::Context::default();
             crate::settings::apply_theme(&ctx, &s);
             let v = ctx.style().visuals.clone();
             let b = if dark { s.bg } else { s.light_bg };
-            let back = worst(&s, Color32::from_rgb(b[0], b[1], b[2]));
+            let back = worst(&s, ground(&s, Color32::from_rgb(b[0], b[1], b[2])));
             let faint = crate::settings::contrast(v.weak_text_color(), back);
             assert!(faint >= 2.6, "dark {dark}, strength {show}: faint text only {faint}");
             for w in [&v.widgets.noninteractive, &v.widgets.inactive] {

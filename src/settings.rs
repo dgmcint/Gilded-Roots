@@ -822,7 +822,7 @@ pub(crate) fn apply_theme(ctx: &egui::Context, settings: &Settings) {
     }
     // Wallpaper: the panels let a little of it through
     if !glass && !settings.wallpaper.is_empty() {
-        let p = v.panel_fill;
+        let p = crate::wallpaper::ground(settings, v.panel_fill);
         v.panel_fill = glass_rgba(p.r(), p.g(), p.b(), (crate::wallpaper::veil(settings) * 255.0) as u8);
     }
     // High contrast: every button and box gets a clear outline in the text colour, and the text is
@@ -844,6 +844,7 @@ pub(crate) fn apply_theme(ctx: &egui::Context, settings: &Settings) {
     let texts = [v.widgets.noninteractive.fg_stroke.color, v.widgets.inactive.fg_stroke.color, v.widgets.active.fg_stroke.color];
     // (with glass the panels are see-through, so judge against the backdrop's own colour)
     let behind = if glass || !settings.wallpaper.is_empty() { Color32::from_rgb(if dark { bg[0] } else { settings.light_bg[0] }, if dark { bg[1] } else { settings.light_bg[1] }, if dark { bg[2] } else { settings.light_bg[2] }) } else { v.panel_fill };
+    let behind = crate::wallpaper::ground(settings, behind);
     // Faint text (hints, IDs, empty "-") is the text colour mixed halfway toward this colour, so
     // it must be the background the text actually sits on; egui's default (near-black for dark
     // themes, see-through for glass) made faint text vanish on lighter or blue schemes.

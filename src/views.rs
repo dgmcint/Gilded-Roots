@@ -431,7 +431,7 @@ fn tone(ctx: &egui::Context, path: &std::path::Path) -> Option<Color32> {
     None
 }
 
-fn average(i: &image::RgbImage) -> Color32 {
+pub(crate) fn average(i: &image::RgbImage) -> Color32 {
     let n = (i.width() as u64 * i.height() as u64).max(1);
     let t = i.pixels().fold([0u64; 3], |t, p| std::array::from_fn(|k| t[k] + p.0[k] as u64));
     Color32::from_rgb((t[0] / n) as u8, (t[1] / n) as u8, (t[2] / n) as u8)
@@ -480,6 +480,7 @@ impl App {
         let c = self.chart_stage_solid(ui);
         if self.settings.glass.is_empty() && !self.settings.wallpaper.is_empty() {
             // over a wallpaper: deeper than the panel it sits on, but still letting some through
+            let c = crate::wallpaper::ground(&self.settings, c);
             return glass_rgba(c.r(), c.g(), c.b(), 110);
         }
         c
@@ -509,6 +510,7 @@ impl App {
         let a = ui.available_rect_before_wrap();
         let r = Rect::from_min_max(pos2(a.min.x - 8.0, a.min.y + 4.0), pos2(a.max.x + 8.0, a.max.y + 8.0));
         ui.painter().rect_filled(r, 0.0, self.chart_stage(ui));
+        self.clear_wallpaper(ui, r);
         self.paint_tree_picture(ui, r);
         ui.add_space(8.0);
     }
@@ -534,6 +536,19 @@ impl App {
         }
     }
 
+    /// Behind a chart the wallpaper shows in its own colours, the more so the stronger it is set:
+    /// the names there are on cards, or have a ground of their own, so it needs no veil.
+    pub(crate) fn clear_wallpaper(&self, ui: &egui::Ui, r: Rect) {
+        if self.settings.glass.is_empty() && !self.settings.high_contrast {
+            crate::wallpaper::paint_part(ui, &self.settings, r, 0.15 + 0.85 * self.settings.wallpaper_show.clamp(0.0, 1.0));
+        }
+    }
+
+    /// Is there a picture right behind the charts?
+    fn over_picture(&self) -> bool {
+        !self.settings.tree_bg.is_empty() || (!self.settings.wallpaper.is_empty() && self.settings.glass.is_empty())
+    }
+
     pub(crate) fn paint_tree_picture(&self, ui: &egui::Ui, r: Rect) {
         let pic = self.settings.tree_bg.clone();
         // at the strongest it is the photo itself, not faded at all: the cards are solid, and
@@ -556,7 +571,7 @@ impl App {
 
     /// The lines of a chart, with a light edge (dark in the dark looks) when a picture is behind.
     pub(crate) fn wire(&self, ui: &egui::Ui, painter: &egui::Painter, at: Vec<egui::Pos2>, line: Stroke) {
-        if self.settings.tree_bg.is_empty() {
+        if !self.over_picture() {
             painter.add(egui::Shape::line(at, line));
             return;
         }
@@ -567,7 +582,7 @@ impl App {
 
     /// Words straight on the chart's backdrop, on a ground of their own when a picture is behind.
     pub(crate) fn words_on_chart(&self, ui: &egui::Ui, painter: &egui::Painter, at: egui::Pos2, t: String, size: f32, ink: Color32) {
-        let pic = !self.settings.tree_bg.is_empty();
+        let pic = self.over_picture();
         let v = ui.visuals();
         let g = painter.layout_no_wrap(t, FontId::proportional(size), if pic { v.strong_text_color() } else { ink });
         if pic {
