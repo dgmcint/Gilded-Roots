@@ -2,7 +2,7 @@
 
 Major work so far, in the order it was done.
 
-## 1.3.0 (in progress)
+## 1.3.0
 - **Photo book** (Reports > Photo book): a coffee table book of one family, filled in from the tree and designed in
   a window of its own. Choose from 38 styles, from the monks of Iona to the 1950s and folk painting from where your family
   came from; add and remove pages from a library; click any words or photo to change them; add stickers; and leave
