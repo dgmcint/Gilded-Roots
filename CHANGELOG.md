@@ -2,7 +2,7 @@
 
 Major work so far, in the order it was done.
 
-## 1.3.0 (in progress)
+## 1.3.0
 - **Photo book** (Reports > Photo book): a coffee table book of one family, filled in from the tree and designed in
   a window of its own. Choose from 38 styles, from the monks of Iona to the 1950s and folk painting from where your family
   came from; add and remove pages from a library; click any words or photo to change them; add stickers; and leave
@@ -20,6 +20,9 @@ Major work so far, in the order it was done.
   saved as ordinary sheets to print at home and tape together.
 - **Reports, lists and blank forms open in a window of their own** on Mac and Windows instead of the web browser, with
   buttons to print and to open the page in your browser. To always use the browser, choose it in Settings.
+- **Help > Check for a new version** says whether there is a newer Gilded Roots and opens the download page. To be told
+  without asking, turn on **Tell me when there is a new version** (Settings > Printing and privacy). It is off until you
+  turn it on, sends nothing about you or your family, and installs nothing by itself.
 - All the forms are together in **Reports > Forms**, and their previews are sharp, with **Look closer** for the small print.
 - **A traditional pedigree wall chart**, evenly spaced with a place for everyone, that goes on from sheet to sheet for 15,
   30 or more generations, with boxes for LDS ordinances if you want them.
@@ -27,8 +30,16 @@ Major work so far, in the order it was done.
   your tree are shown, so the chart stays a size you can move around.
 - The **fan chart** is easier to read with many generations: the outer rings are deeper, names are shortened to fit
   instead of running into each other, and zooming in enlarges it.
-- **Photo book**: a ready-made **small book of about 10 pages**, **Start over** beside Undo,
+- **Photo book**: a ready-made **small book of about 10 pages**, **Print** straight from the
+  book's window to your own printer, **Start over** beside Undo,
   and a choice of whose chapters are in the book.
+- **DNA**: GEDmatch admixture tables can be pasted in, and the map no longer puts "Amerindian" in India or ancient
+  peoples on today's map.
+- **Printed forms and charts always fit their page**: a one-page form no longer runs on to a second, and a chart is turned
+  whichever way makes it larger.
+- **Pictures behind the charts** are no longer washed out: at the strongest setting you see the photo itself, with the
+  lines and headings still easy to read.
+- **Fan wall chart**: names round each ring are about the same size.
 - **Portrait or landscape** for every record form and wall chart, **double-click** any preview to look closer at that
   spot, and **Start over** puts a wall chart back to the usual settings (and can be undone).
 - Dates put on reports and backups are now the day where you are, not the day in London.

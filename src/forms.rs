@@ -101,7 +101,7 @@ fn family_group(lds: bool) -> String {
     // the LDS sheet has more to fit on one page, so its rows are a little shorter
     let tight = if lds { "table.fg td,table.fg th{height:16px}table.ch td{height:22px}table.ch th{font-size:9px}.box{height:34px}td.pair{padding:0}td.pair div{display:flex;height:100%}td.pair span{flex:37;padding:1px 4px}td.pair span.k{flex:13;color:#555;font-size:10px;border-right:1px solid #b9b2a0}td.pair span.k~span.k{border-left:1px solid #b9b2a0}h1{font-size:18px}.rule{margin:4px 0 8px}" } else { "" };
     let css = format!("{}{}table.ord td{{height:16px}}table.ord td.same{{font-size:8.5px;color:#888}}tr.ordrow td{{height:16px;font-size:8.5px;color:#555;vertical-align:middle;border-top:0}}tr.ordrow span{{margin-right:5px;display:inline-block}}tr.kid td{{border-bottom:0}}.key{{font-size:9px;color:#555;margin:2px 0 5px}}table{{break-inside:auto}}tr{{break-inside:avoid}}", BLANK_CSS, tight);
-    page_with_css(title, &b, false, &css, true)
+    one_page(title, &b, false, &css, true)
 }
 
 /// Which details to write under each name in a generation of a blank pedigree.
@@ -211,7 +211,7 @@ fn pedigree(gens: u32, lds: bool) -> String {
     ));
     let b = format!("{}{}", census::LANDSCAPE_TIP, b);
     let title = if lds { format!("Pedigree chart with LDS ordinances ({} generations)", gens) } else { format!("Pedigree chart ({} generations)", gens) };
-    page_with_css(&title, &b, true, &format!("{}svg{{max-height:none}}@media print{{svg{{max-height:158mm}}}}", BLANK_CSS), true)
+    one_page(&title, &b, true, BLANK_CSS, true)
 }
 
 #[cfg(test)]
@@ -264,5 +264,9 @@ mod tests {
         std::fs::write(dir.join("family-group-lds.html"), blank_family_group_lds()).unwrap();
         std::fs::write(dir.join("pedigree-4-lds.html"), blank_pedigree_lds(4)).unwrap();
         std::fs::write(dir.join("pedigree-5-lds.html"), blank_pedigree_lds(5)).unwrap();
+        for (n, w, h) in [("chart-tall", 900, 1900), ("chart-wide", 1600, 700), ("chart-square", 1000, 1000)] {
+            let svg = format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {w} {h}\"><rect x=\"2\" y=\"2\" width=\"{}\" height=\"{}\" fill=\"none\" stroke=\"black\" stroke-width=\"4\"/></svg>", w - 4, h - 4);
+            std::fs::write(dir.join(format!("{n}.html")), chart_page_html(n, &svg)).unwrap();
+        }
     }
 }

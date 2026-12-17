@@ -501,7 +501,7 @@ impl App {
         let a = ui.available_rect_before_wrap();
         let r = Rect::from_min_max(pos2(a.min.x - 8.0, a.min.y), pos2(a.max.x + 8.0, a.max.y + 8.0));
         let pic = self.tab_picture(home).to_string();
-        self.paint_picture(ui, r, &pic);
+        self.paint_picture(ui, r, &pic, self.settings.tree_bg_strength.clamp(0.05, 0.6));
         // a veil of the window's own colour over it: the tab's plain text sits straight on the
         // picture (no chart backdrop as on the Trees tab), so it is kept softer to stay readable
         if !pic.is_empty() {
@@ -511,10 +511,35 @@ impl App {
 
     pub(crate) fn paint_tree_picture(&self, ui: &egui::Ui, r: Rect) {
         let pic = self.settings.tree_bg.clone();
-        self.paint_picture(ui, r, &pic);
+        // at the strongest it is the photo itself, not faded at all: the cards are solid, and
+        // what is written beside them has a ground of its own
+        let v = self.settings.tree_bg_strength.clamp(0.05, 0.6);
+        self.paint_picture(ui, r, &pic, if v <= 0.3 { v } else { 0.3 + (v - 0.3) / 0.3 * 0.7 });
     }
 
-    fn paint_picture(&self, ui: &egui::Ui, r: Rect, pic: &str) {
+    /// The lines of a chart, with a light edge (dark in the dark looks) when a picture is behind.
+    pub(crate) fn wire(&self, ui: &egui::Ui, painter: &egui::Painter, at: Vec<egui::Pos2>, line: Stroke) {
+        if self.settings.tree_bg.is_empty() {
+            painter.add(egui::Shape::line(at, line));
+            return;
+        }
+        let v = ui.visuals();
+        painter.add(egui::Shape::line(at.clone(), Stroke::new(line.width + 2.5, v.extreme_bg_color.gamma_multiply(0.75))));
+        painter.add(egui::Shape::line(at, Stroke::new(line.width.max(1.2), v.text_color())));
+    }
+
+    /// Words straight on the chart's backdrop, on a ground of their own when a picture is behind.
+    pub(crate) fn words_on_chart(&self, ui: &egui::Ui, painter: &egui::Painter, at: egui::Pos2, t: String, size: f32, ink: Color32) {
+        let pic = !self.settings.tree_bg.is_empty();
+        let v = ui.visuals();
+        let g = painter.layout_no_wrap(t, FontId::proportional(size), if pic { v.strong_text_color() } else { ink });
+        if pic {
+            painter.rect_filled(Rect::from_min_size(at, g.size()).expand2(vec2(7.0, 3.0)), 6.0, v.extreme_bg_color.gamma_multiply(0.85));
+        }
+        painter.galley(at, g, ink);
+    }
+
+    fn paint_picture(&self, ui: &egui::Ui, r: Rect, pic: &str, strength: f32) {
         if pic.is_empty() {
             return;
         }
@@ -530,7 +555,7 @@ impl App {
             let h = ia / ra;
             Rect::from_min_max(pos2(0.0, (1.0 - h) / 2.0), pos2(1.0, (1.0 + h) / 2.0))
         };
-        let a = (self.settings.tree_bg_strength.clamp(0.05, 0.6) * 255.0) as u8;
+        let a = (strength * 255.0) as u8;
         ui.painter().image(texture.id, r, uv, Color32::from_white_alpha(a));
     }
 
@@ -621,7 +646,7 @@ impl App {
                     let py = o.y + top + (pn.2 + 0.5) * pitch;
                     let cx = o.x + n.1 as f32 * (bw + gap);
                     let cy = o.y + top + (n.2 + 0.5) * pitch;
-                    painter.add(egui::Shape::line(vec![pos2(px, py), pos2(px + gap / 2.0, py), pos2(px + gap / 2.0, cy), pos2(cx, cy)], line));
+                    self.wire(ui, &painter, vec![pos2(px, py), pos2(px + gap / 2.0, py), pos2(px + gap / 2.0, cy), pos2(cx, cy)], line);
                 }
             }
             for (i, n) in nodes.iter().enumerate() {
@@ -1018,13 +1043,7 @@ impl App {
             let (black, edge, box_c, hover_c, ink_c, head_c, accent) = self.chart_colors(ui);
             let dark = ui.visuals().dark_mode;
             for g in 0..gens {
-                painter.text(
-                    pos2(o.x + g as f32 * (bw + gap), o.y + 4.0),
-                    Align2::LEFT_TOP,
-                    ordinal(g + 1),
-                    FontId::proportional(17.0 * z),
-                    head_c,
-                );
+                self.words_on_chart(ui, &painter, pos2(o.x + g as f32 * (bw + gap), o.y + 4.0), ordinal(g + 1).to_string(), 17.0 * z, head_c);
             }
             for g in 0..gens {
                 let n = 1usize << g;
@@ -1046,10 +1065,7 @@ impl App {
                         if cy.max(ccy) + bh < seen.min.y || cy.min(ccy) - bh > seen.max.y || x + bw < seen.min.x || x - gap > seen.max.x {
                             continue;
                         }
-                        painter.add(egui::Shape::line(
-                            vec![pos2(x, cy), pos2(x - gap / 2.0, cy), pos2(x - gap / 2.0, ccy), pos2(x - gap, ccy)],
-                            black,
-                        ));
+                        self.wire(ui, &painter, vec![pos2(x, cy), pos2(x - gap / 2.0, cy), pos2(x - gap / 2.0, ccy), pos2(x - gap, ccy)], black);
                     }
                     match slots[g][i] {
                         Some(id) => {

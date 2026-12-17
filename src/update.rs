@@ -443,6 +443,7 @@ impl App {
         self.trees_window(ctx);
         self.designer_window(ctx);
         self.wallchart_window(ctx);
+        self.new_version_window(ctx);
         self.record_form_window(ctx);
         self.story_window(ctx);
         self.media_folders_window(ctx);

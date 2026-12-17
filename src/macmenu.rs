@@ -15,6 +15,7 @@ use super::*;
 pub(crate) fn run_command(app: &mut App, ctx: &egui::Context, id: &str, act: &mut Option<Action>) {
     match id {
         "about" => app.show_about = true,
+        "newversion" => app.check_for_new_version(),
         "settings" => app.x.settings_open = true,
         "quit" | "close" => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
         "trees" => app.x.trees_open = true,
@@ -106,6 +107,7 @@ mod mac {
             true,
             &[
                 &item("about", &tr("About Gilded Roots"), None),
+                &item("newversion", &tr("Check for a new version..."), None),
                 &sep(),
                 &item("settings", &tr("Settings..."), Some((cmd, Code::Comma))),
                 &sep(),

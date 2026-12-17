@@ -98,6 +98,7 @@ mod books;
 mod photobook;
 mod tools;
 mod notes;
+mod newver;
 mod templates;
 mod i18n;
 mod tour;

@@ -269,9 +269,9 @@ impl App {
                     *act = Some(Action::SetZoom((z * zd).clamp(0.25, 1.8)));
                 }
             }
-            painter.text(pos2(o.x, o.y + 4.0), Align2::LEFT_TOP, ordinal(1), FontId::proportional(17.0 * z), head);
+            self.words_on_chart(ui, &painter, pos2(o.x, o.y + 4.0), ordinal(1).to_string(), 17.0 * z, head);
             for g in 1..gens {
-                painter.text(pos2(o.x + g as f32 * (cw + gap), o.y + 4.0), Align2::LEFT_TOP, ordinal(g + 1), FontId::proportional(17.0 * z), head);
+                self.words_on_chart(ui, &painter, pos2(o.x + g as f32 * (cw + gap), o.y + 4.0), ordinal(g + 1).to_string(), 17.0 * z, head);
             }
             let centre_y = |col: usize, i: usize| -> f32 {
                 // column col (>= 1) has 2^(col-1) cards; column 0 has one
@@ -306,7 +306,7 @@ impl App {
                     // the child is the father (top line) or mother (second line) of the card to the left
                     let line_y = |k: f32| -ch / 2.0 + 2.0 + (k + 0.5) * ch * 0.34;
                     let child_y = if col == 1 { cy0 } else { centre_y(col - 1, i / 2) + if i % 2 == 0 { line_y(0.0) } else { line_y(1.0) } };
-                    painter.add(egui::Shape::line(vec![pos2(x, cy), pos2(x - gap / 2.0, cy), pos2(x - gap / 2.0, child_y), pos2(x - gap, child_y)], line));
+                    self.wire(ui, &painter, vec![pos2(x, cy), pos2(x - gap / 2.0, cy), pos2(x - gap / 2.0, child_y), pos2(x - gap, child_y)], line);
                     let Some(child) = child else {
                         painter.rect(r, 6.0, box_c.gamma_multiply(0.45), edge);
                         continue;
@@ -467,7 +467,7 @@ impl App {
                             (cx[k - 1][i / 2] + if i % 2 == 0 { -tw / 4.0 } else { tw / 4.0 }, y_of(k - 1))
                         };
                         let mid = r.max.y + gy / 2.0;
-                        painter.add(egui::Shape::line(vec![pos2(c, r.max.y), pos2(c, mid), pos2(bx, mid), pos2(bx, by)], line));
+                        self.wire(ui, &painter, vec![pos2(c, r.max.y), pos2(c, mid), pos2(bx, mid), pos2(bx, by)], line);
                     }
                     let child = if k == 0 { None } else if k == 1 { Some(sel) } else { slots[k - 1][i] };
                     if k >= 1 && child.is_none() {

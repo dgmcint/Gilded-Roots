@@ -721,7 +721,8 @@ and an index. Keep Gilded Roots open while you work on it. Your choices are save
   and baby books and more. When the book has several chapters, **In the book** chooses whether all of them are printed or
   just one couple's. **Undo** takes back one change at a time; **Start over** clears every change to this book.
 - **Stickers:** drag them where you like; the blue dot turns and resizes them.
-- **Print:** this opens the book in your browser, which keeps the page sizes book printers need. Choose Lulu, Blurb, Mixam, IngramSpark, Amazon, another book printer or your own printer. The inside pages
+- **Print:** with **My own printer** the print window opens straight away, with the paper already chosen. For a book
+  printer the book opens in your browser, which saves PDFs of the exact size they need. Choose Lulu, Blurb, Mixam, IngramSpark, Amazon, another book printer or your own printer. The inside pages
   and the cover (back, spine and front in one piece) are saved as separate PDFs, at the size that printer needs. When
   a printer gives you a cover template, type its numbers into the Print window. Order one copy first and check it.
 
@@ -1026,6 +1027,17 @@ Gilded Roots needs no account or subscription, shows no advertising, and never s
 anywhere. Everything is kept in your data folder on this computer. Printouts and reports can keep living people
 private (Keep living people private, in the Print window), and **File → GEDCOM → Living people private** leaves out their
 details when you share a file.
+
+## New versions
+**Help → Check for a new version…** tells you whether there is a newer Gilded Roots and takes you to the download page.
+To be told without asking, turn on **Tell me when there is a new version** there or in **Settings → Printing and
+privacy**: Gilded
+Roots then looks about once a week while you are online. It is off until you turn it on. Nothing about you or your
+family is sent, nothing is installed by itself, and the program works the same if you never update. **Skip this
+version** keeps it quiet until the next one.
+
+To update, use **Back up now**, close Gilded Roots, then install the new version over the old one. Your tree and
+settings stay. On a USB drive, replace only the program, and keep the **FamilyTreeData** folder beside it.
 
 ## Keeping your tree safe
 Gilded Roots saves your tree in the background a moment after each change; the status bar says when it was last

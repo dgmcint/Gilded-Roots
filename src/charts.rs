@@ -354,7 +354,7 @@ impl App {
         }
         let found = anc.iter().skip(2).filter(|x| x.is_some()).count();
         let slots = anc.len() - 2;
-        painter.text(rect.min + vec2(6.0, 4.0), Align2::LEFT_TOP, format!("{} of {} ancestors found in {} generations", found, slots, gens), FontId::proportional(13.0), head_c);
+        self.words_on_chart(ui, &painter, rect.min + vec2(6.0, 4.0), format!("{} of {} ancestors found in {} generations", found, slots, gens), 13.0, head_c);
         });
         self.float_bar(ui, view, act);
     }
