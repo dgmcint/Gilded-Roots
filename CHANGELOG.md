@@ -2,6 +2,11 @@
 
 Major work so far, in the order it was done.
 
+## 1.3.1
+- **Pictures behind the charts** are faint, not bleached, at the lower end of the slider: they fade into the photo's own
+  tone instead of into white.
+- The Mac download, which was missing from 1.3.0.
+
 ## 1.3.0
 - **Photo book** (Reports > Photo book): a coffee table book of one family, filled in from the tree and designed in
   a window of its own. Choose from 38 styles, from the monks of Iona to the 1950s and folk painting from where your family
