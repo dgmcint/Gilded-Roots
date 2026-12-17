@@ -75,7 +75,15 @@ jobs:
           cp packaging/PORTABLE-README.pdf "stage/Portable (USB drive)/README.pdf"
           cp packaging/PORTABLE-README.pdf "stage/Portable (USB drive)/FamilyTreeData/ABOUT-THIS-FOLDER.pdf"
           cp packaging/README.pdf stage/README.pdf
-          hdiutil create -volname "Gilded Roots" -srcfolder stage -ov -format UDZO dist/GildedRoots-Mac.dmg
+          # hdiutil guesses the size of the disk image, and guesses too small for an app this big ("No
+          # space left on device"), so it is told: half as much again as what goes in. (Empty space
+          # is squeezed out of the finished dmg.) Tried again too, should the machine be busy.
+          MB=$(( $(du -sm stage | cut -f1) * 3 / 2 + 50 ))
+          for n in 1 2 3; do
+            hdiutil create -volname "Gilded Roots" -srcfolder stage -size "${MB}m" -ov -format UDZO dist/GildedRoots-Mac.dmg && break
+            [ "$n" = 3 ] && exit 1
+            sleep 15
+          done
       - uses: actions/upload-artifact@v5
         with:
           name: mac
