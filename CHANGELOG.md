@@ -12,6 +12,11 @@ Major work so far, in the order it was done.
   saved web pages, both on the Research tab and in Search everything. Scans have no words to find, so type out what they say.
   The Research tab shows the words it found under each file.
 
+## 1.3.1
+- **Pictures behind the charts** are faint, not bleached, at the lower end of the slider: they fade into the photo's own
+  tone instead of into white.
+- The Mac download, which was missing from 1.3.0.
+
 ## 1.3.0
 - **Photo book** (Reports > Photo book): a coffee table book of one family, filled in from the tree and designed in
   a window of its own. Choose from 38 styles, from the monks of Iona to the 1950s and folk painting from where your family

@@ -465,6 +465,31 @@ fn blurred(ctx: &egui::Context, path: &std::path::Path, amount: f32) -> Option<e
     s.tex.clone()
 }
 
+/// A picture's own tone: the average of its colours. Worked out once on a thread; None until then.
+fn tone(ctx: &egui::Context, path: &std::path::Path) -> Option<Color32> {
+    static KNOWN: std::sync::OnceLock<Mutex<HashMap<PathBuf, Option<Color32>>>> = std::sync::OnceLock::new();
+    let mut known = KNOWN.get_or_init(Default::default).lock().ok()?;
+    if let Some(c) = known.get(path) {
+        return *c;
+    }
+    known.insert(path.to_path_buf(), None);
+    let (ctx, path) = (ctx.clone(), path.to_path_buf());
+    std::thread::spawn(move || {
+        let c = image::open(&path).ok().map(|i| average(&i.thumbnail(64, 64).to_rgb8()));
+        if let Some(Ok(mut k)) = KNOWN.get().map(|k| k.lock()) {
+            k.insert(path, c);
+        }
+        ctx.request_repaint();
+    });
+    None
+}
+
+fn average(i: &image::RgbImage) -> Color32 {
+    let n = (i.width() as u64 * i.height() as u64).max(1);
+    let t = i.pixels().fold([0u64; 3], |t, p| std::array::from_fn(|k| t[k] + p.0[k] as u64));
+    Color32::from_rgb((t[0] / n) as u8, (t[1] / n) as u8, (t[2] / n) as u8)
+}
+
 pub(crate) fn card(painter: &egui::Painter, rect: Rect, rounding: f32, fill: Color32, edge: Stroke, dark: bool) {
     let shadow = egui::epaint::Shadow { offset: vec2(0.0, 2.0), blur: 8.0, spread: 0.0, color: Color32::from_black_alpha(if dark { 110 } else { 48 }) };
     // (a shadow is filled in, so under a see-through card it would hide the picture)
@@ -561,7 +586,7 @@ impl App {
         let a = ui.available_rect_before_wrap();
         let r = Rect::from_min_max(pos2(a.min.x - 8.0, a.min.y), pos2(a.max.x + 8.0, a.max.y + 8.0));
         let pic = self.tab_picture(home).to_string();
-        self.paint_picture(ui, r, &pic, self.settings.tree_bg_strength.clamp(0.05, 0.6));
+        self.paint_picture(ui, r, &pic, self.picture_strength() * 0.85);
         // a veil of the window's own colour over it: the tab's plain text sits straight on the
         // picture (no chart backdrop as on the Trees tab), so it is kept softer to stay readable
         if !pic.is_empty() {
@@ -573,8 +598,20 @@ impl App {
         let pic = self.settings.tree_bg.clone();
         // at the strongest it is the photo itself, not faded at all: the cards are solid, and
         // what is written beside them has a ground of its own
-        let v = self.settings.tree_bg_strength.clamp(0.05, 0.6);
-        self.paint_picture(ui, r, &pic, if v <= 0.3 { v } else { 0.3 + (v - 0.3) / 0.3 * 0.7 });
+        // in the light looks a picture that fades into the pale window goes white, so it fades into
+        // its own tone instead
+        if !pic.is_empty() && !ui.visuals().dark_mode {
+            if let Some(c) = tone(ui.ctx(), &crate::storage::backgrounds_dir().join(&pic)) {
+                ui.painter().rect_filled(r, 0.0, crate::settings::mix(c, ui.visuals().panel_fill, 0.6));
+            }
+        }
+        self.paint_picture(ui, r, &pic, self.picture_strength());
+    }
+
+    /// How solid the picture is drawn: the slider's ends are 0.05 and 0.6, for a picture that can
+    /// just be made out and for the photo itself.
+    fn picture_strength(&self) -> f32 {
+        0.15 + (self.settings.tree_bg_strength.clamp(0.05, 0.6) - 0.05) / 0.55 * 0.85
     }
 
     /// The lines of a chart, with a light edge (dark in the dark looks) when a picture is behind.
@@ -621,8 +658,8 @@ impl App {
             let h = ia / ra;
             Rect::from_min_max(pos2(0.0, (1.0 - h) / 2.0), pos2(1.0, (1.0 + h) / 2.0))
         };
-        let a = (strength * 255.0) as u8;
-        ui.painter().image(texture.id, r, uv, Color32::from_white_alpha(a));
+        // (not from_white_alpha, which adds light to the picture and leaves it looking bleached)
+        ui.painter().image(texture.id, r, uv, Color32::WHITE.gamma_multiply(strength.clamp(0.0, 1.0)));
     }
 
     pub(crate) fn descendants(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
@@ -1754,5 +1791,17 @@ mod see_through_tests {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod picture_tests {
+    use super::*;
+
+    #[test]
+    fn a_pictures_tone_is_its_average() {
+        let mut i = image::RgbImage::from_pixel(2, 1, image::Rgb([200, 100, 0]));
+        i.put_pixel(1, 0, image::Rgb([100, 100, 50]));
+        assert_eq!(average(&i), Color32::from_rgb(150, 100, 25));
     }
 }
