@@ -75,7 +75,12 @@ jobs:
           cp packaging/PORTABLE-README.pdf "stage/Portable (USB drive)/README.pdf"
           cp packaging/PORTABLE-README.pdf "stage/Portable (USB drive)/FamilyTreeData/ABOUT-THIS-FOLDER.pdf"
           cp packaging/README.pdf stage/README.pdf
-          hdiutil create -volname "Gilded Roots" -srcfolder stage -ov -format UDZO dist/GildedRoots-Mac.dmg
+          # (this now and then fails on GitHub's machines with "Resource busy", so it is tried a few times)
+          for n in 1 2 3 4 5; do
+            hdiutil create -volname "Gilded Roots" -srcfolder stage -ov -format UDZO dist/GildedRoots-Mac.dmg && break
+            [ "$n" = 5 ] && exit 1
+            sleep 15
+          done
       - uses: actions/upload-artifact@v5
         with:
           name: mac
