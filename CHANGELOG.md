@@ -20,9 +20,6 @@ Major work so far, in the order it was done.
 ## 1.3.1
 - **Pictures behind the charts** are faint, not bleached, at the lower end of the slider: they fade into the photo's own
   tone instead of into white.
-- **Wallpaper in the light looks** keeps the photo's own warmth instead of looking bleached, and on the Trees tab it
-  shows in its own colors, light or dark.
-- **Light** and **Dark** on the Trees tab's floating toolbar change the colors at once.
 - The Mac download, which was missing from 1.3.0.
 
 ## 1.3.0
