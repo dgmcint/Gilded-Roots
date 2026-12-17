@@ -416,6 +416,8 @@ impl App {
         self.help_window(ctx);
 
         self.jump_window(ctx, &mut act);
+        self.doc_window(ctx);
+        self.album_ask(ctx);
         if let Some((p, t)) = self.x.pdf_req.take() {
             match pdfview::PdfView::open(&p, &t) {
                 Ok(v) => self.x.pdf = Some(v),
@@ -456,7 +458,6 @@ impl App {
         self.media_folders_window(ctx);
         self.import_window(ctx);
         self.settings_window(ctx, &mut act);
-        self.research_picture(ctx);
         if self.x.tidy_pending && self.media_job.is_none() {
             self.tidy_media();
         }

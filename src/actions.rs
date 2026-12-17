@@ -46,7 +46,9 @@ impl App {
             }
             Action::Highlight(i) => self.hl = Some(i),
             Action::AttachFiles => {
-                if let Some(id) = self.sel {
+                if let Some(a) = self.album_shown() {
+                    self.album_pick(a);
+                } else if let Some(id) = self.sel {
                     self.attach_files(id);
                 }
             }

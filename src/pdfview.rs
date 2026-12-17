@@ -59,9 +59,20 @@ pub fn doubled(r: &egui::Response) -> Option<(f32, f32)> {
     Some(((p.x - r.rect.left()) / r.rect.width().max(1.0), (p.y - r.rect.top()) / r.rect.height().max(1.0)))
 }
 
+/// The first page, so wide, for a small picture of the file.
+pub(crate) fn first_page(b: Vec<u8>, wide: f32) -> Option<egui::ColorImage> {
+    let b = Arc::new(b);
+    let (w, h) = Pdf::new(b.clone()).ok()?.pages().first()?.render_dimensions();
+    render_page(&b, 0, (wide / w.max(h).max(1.0)).clamp(0.02, 3.0)).ok().map(|r| r.1)
+}
+
 impl PdfView {
     pub fn open(path: &Path, title: &str) -> Result<PdfView, String> {
-        let bytes = Arc::new(std::fs::read(path).map_err(|e| io_msg(&e))?);
+        Self::from_bytes(Arc::new(std::fs::read(path).map_err(|e| io_msg(&e))?), path, title)
+    }
+
+    /// The same for a PDF that was inside another file, `path`.
+    pub(crate) fn from_bytes(bytes: Arc<Vec<u8>>, path: &Path, title: &str) -> Result<PdfView, String> {
         let pdf = Pdf::new(bytes.clone()).map_err(|e| match format!("{:?}", e) {
             s if s.to_lowercase().contains("encrypt") || s.to_lowercase().contains("password") => "This PDF is password-protected, so it can only be opened in your PDF app.".to_string(),
             s => format!("This file could not be read as a PDF ({})", s),
@@ -126,33 +137,7 @@ impl PdfView {
             let ppp = ui.ctx().pixels_per_point();
             // render a little sharper than the screen needs, capped so huge pages stay quick
             let scale = (z * ppp).clamp(0.2, 6.0);
-            let key = (scale * 100.0) as u32;
-            let have = self.tex.as_ref().map(|t| (t.0, t.1)) == Some((self.page, key));
-            if !have && self.job.as_ref().map(|j| (j.0, j.1)) != Some((self.page, key)) {
-                let (tx, rx) = channel();
-                let bytes = self.bytes.clone();
-                let page = self.page;
-                let ctx2 = ui.ctx().clone();
-                std::thread::spawn(move || {
-                    let r = std::panic::catch_unwind(|| render_page(&bytes, page, scale)).unwrap_or_else(|_| Err("This page could not be drawn.".into()));
-                    let _ = tx.send(r);
-                    ctx2.request_repaint();
-                });
-                self.job = Some((self.page, key, rx));
-            }
-            if let Some((p, k, rx)) = &self.job {
-                if let Ok(r) = rx.try_recv() {
-                    match r {
-                        Ok((_, img)) => {
-                            let t = ui.ctx().load_texture(format!("pdf-{}-{}", p, k), img, egui::TextureOptions::LINEAR);
-                            self.tex = Some((*p, *k, t));
-                            self.error = None;
-                        }
-                        Err(e) => self.error = Some(e),
-                    }
-                    self.job = None;
-                }
-            }
+            self.draw(ui.ctx(), scale);
             if let Some(e) = &self.error {
                 ui.colored_label(Color32::from_rgb(220, 120, 90), e);
                 if ui.button(crate::i18n::tr("Open in my PDF app instead")).clicked() {
@@ -186,6 +171,69 @@ impl PdfView {
             }
         });
         open
+    }
+
+    /// One page to fit the room there is, beside the details of the file.
+    pub(crate) fn small(&mut self, ui: &mut egui::Ui) {
+        if self.pages > 1 {
+            ui.horizontal(|ui| {
+                if ui.add_enabled(self.page > 0, egui::Button::new("<").small()).clicked() {
+                    self.page -= 1;
+                }
+                ui.label(RichText::new(crate::i18n::trf("Page {} of {}", &["Page ", " of ", ""], &[(self.page + 1).to_string(), self.pages.to_string()])).small());
+                if ui.add_enabled(self.page + 1 < self.pages, egui::Button::new(">").small()).clicked() {
+                    self.page += 1;
+                }
+            });
+        }
+        let (pw, ph) = self.sizes[self.page];
+        let room = ui.available_size();
+        let z = (room.x / pw.max(1.0)).min(room.y / ph.max(1.0)).clamp(0.05, 3.0);
+        // (drawn in steps of size, so dragging the window does not draw it over and over)
+        let scale = ((z * ui.ctx().pixels_per_point() * 4.0).ceil() / 4.0).clamp(0.25, 4.0);
+        self.draw(ui.ctx(), scale);
+        match (&self.tex, &self.error) {
+            (Some((p, _, t)), _) if *p == self.page => {
+                ui.add(egui::Image::new((t.id(), vec2(pw * z, ph * z))));
+            }
+            (_, Some(e)) => {
+                ui.label(RichText::new(e.as_str()).weak());
+            }
+            _ => {
+                ui.spinner();
+            }
+        }
+    }
+
+    /// Have this page drawn at this scale, on a thread, unless it is already.
+    fn draw(&mut self, ctx: &egui::Context, scale: f32) {
+        let key = (scale * 100.0) as u32;
+        let have = self.tex.as_ref().map(|t| (t.0, t.1)) == Some((self.page, key));
+        if !have && self.job.as_ref().map(|j| (j.0, j.1)) != Some((self.page, key)) {
+            let (tx, rx) = channel();
+            let bytes = self.bytes.clone();
+            let page = self.page;
+            let ctx2 = ctx.clone();
+            std::thread::spawn(move || {
+                let r = std::panic::catch_unwind(|| render_page(&bytes, page, scale)).unwrap_or_else(|_| Err("This page could not be drawn.".into()));
+                let _ = tx.send(r);
+                ctx2.request_repaint();
+            });
+            self.job = Some((self.page, key, rx));
+        }
+        if let Some((p, k, rx)) = &self.job {
+            if let Ok(r) = rx.try_recv() {
+                match r {
+                    Ok((_, img)) => {
+                        let t = ctx.load_texture(format!("pdf-{}-{}", p, k), img, egui::TextureOptions::LINEAR);
+                        self.tex = Some((*p, *k, t));
+                        self.error = None;
+                    }
+                    Err(e) => self.error = Some(e),
+                }
+                self.job = None;
+            }
+        }
     }
 
     fn current_zoom(&self, avail_w: f32) -> f32 {

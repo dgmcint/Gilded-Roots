@@ -164,6 +164,7 @@ impl App {
             ("Fit chart to window", Jump::Act(Action::Fit)),
             ("Undo", Jump::Window("undo")),
             ("Redo", Jump::Window("redo")),
+            ("Albums", Jump::Window("albums")),
         ];
         if let Some(i) = sel {
             cmds.push(("Edit this person", Jump::Act(Action::EditStart)));
@@ -283,6 +284,11 @@ impl App {
                 "rel" => self.rel_open = true,
                 "home" => self.home_pick = Some(String::new()),
                 "letters" => self.x.letters_open = true,
+                "albums" => {
+                    self.view = View::Memories;
+                    self.settings.mem_kind = crate::memories::ALBUMS;
+                    self.x.album = None;
+                }
                 "groups" => self.x.groups_open = true,
                 "calc" => self.x.calc_open = true,
                 "nfr" => self.x.nfr_open = true,

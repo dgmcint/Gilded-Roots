@@ -556,12 +556,17 @@ impl App {
 
     /// The backdrop behind a tree chart, darker (or on light, greyer) than the cards on it.
     pub(crate) fn chart_stage(&self, ui: &egui::Ui) -> Color32 {
-        if self.settings.glass.is_empty() && !self.settings.wallpaper.is_empty() {
+        if self.settings.glass.is_empty() && !self.settings.wallpaper.is_empty() && !self.covered() {
             // over a wallpaper the chart has no backdrop of its own, which would leave an edge
             // across the picture under the toolbars
             return Color32::TRANSPARENT;
         }
         self.chart_stage_solid(ui)
+    }
+
+    /// The charts have a picture of their own, which covers the wallpaper.
+    fn covered(&self) -> bool {
+        !self.settings.tree_bg.is_empty() && !self.settings.tree_mix
     }
 
     fn chart_stage_solid(&self, ui: &egui::Ui) -> Color32 {
@@ -618,7 +623,7 @@ impl App {
     /// stronger it is set: under the pale veil red goes pink, and the names there are on cards, or
     /// have a ground of their own, so it needs none. (The dark looks keep one even picture.)
     pub(crate) fn clear_wallpaper(&self, ui: &egui::Ui, r: Rect) {
-        if !self.settings.dark && self.settings.glass.is_empty() && !self.settings.high_contrast {
+        if !self.settings.dark && self.settings.glass.is_empty() && !self.settings.high_contrast && !self.covered() {
             crate::wallpaper::paint_part(ui, &self.settings, r, 0.15 + 0.85 * self.settings.wallpaper_show.clamp(0.0, 1.0));
         }
     }
@@ -626,6 +631,15 @@ impl App {
     /// Is there a picture right behind the charts?
     fn over_picture(&self) -> bool {
         !self.settings.tree_bg.is_empty() || (!self.settings.wallpaper.is_empty() && self.settings.glass.is_empty())
+    }
+
+    /// The same behind the fan chart, which has no backdrop unless there is a picture.
+    pub(crate) fn paint_behind_fan(&self, ui: &egui::Ui, r: Rect) {
+        if !self.settings.tree_bg.is_empty() {
+            ui.painter().rect_filled(r, 0.0, self.chart_stage(ui));
+        }
+        self.clear_wallpaper(ui, r);
+        self.paint_tree_picture(ui, r);
     }
 
     pub(crate) fn paint_tree_picture(&self, ui: &egui::Ui, r: Rect) {
@@ -636,7 +650,9 @@ impl App {
         // its own tone instead
         if !pic.is_empty() && !ui.visuals().dark_mode {
             if let Some(c) = tone(ui.ctx(), &crate::storage::backgrounds_dir().join(&pic)) {
-                ui.painter().rect_filled(r, 0.0, crate::settings::mix(c, ui.visuals().panel_fill, 0.6));
+                let under = if self.settings.wallpaper.is_empty() { ui.visuals().panel_fill } else { self.chart_stage_solid(ui) };
+                let c = crate::settings::mix(c, under, 0.6);
+                ui.painter().rect_filled(r, 0.0, if self.settings.tree_mix && !self.settings.wallpaper.is_empty() { c.gamma_multiply(0.5) } else { c });
             }
         }
         self.paint_picture(ui, r, &pic, self.picture_strength());

@@ -568,6 +568,7 @@ impl App {
         self.undo.clear();
         self.redo.clear();
         self.viewing = None;
+        self.x.album = None;
         self.hl = None;
         self.dirty = false;
         self.last_json = serde_json::to_string(&self.db).unwrap_or_default();

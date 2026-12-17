@@ -275,9 +275,9 @@ pub(crate) fn is_image(f: &str) -> bool {
 
 /// File types the program keeps as photos, documents and recordings.
 pub(crate) fn is_media_name(f: &str) -> bool {
-    matches!(
+    is_audio(f) || matches!(
         ext_of(f).as_str(),
-        "jpg" | "jpeg" | "png" | "gif" | "bmp" | "webp" | "heic" | "heif" | "tif" | "tiff" | "pdf" | "doc" | "docx" | "rtf" | "txt" | "odt" | "htm" | "html" | "wav" | "mp3" | "m4a" | "ogg" | "flac" | "aac" | "mp4" | "mov" | "avi" | "eml" | "msg" | "mht" | "mhtml" | "webarchive" | "xls" | "xlsx" | "csv" | "ods"
+        "jpg" | "jpeg" | "png" | "gif" | "bmp" | "webp" | "heic" | "heif" | "tif" | "tiff" | "pdf" | "doc" | "docx" | "rtf" | "txt" | "odt" | "htm" | "html" | "mp4" | "m4v" | "mov" | "avi" | "mkv" | "webm" | "wmv" | "mpg" | "mpeg" | "3gp" | "eml" | "msg" | "mht" | "mhtml" | "webarchive" | "xls" | "xlsx" | "csv" | "tsv" | "ods" | "md" | "pages" | "numbers" | "key"
     )
 }
 
@@ -318,16 +318,10 @@ pub(crate) fn mprev(file: &str) -> PathBuf {
     }
 }
 
-/// Open a stored media file in the computer's own app, but only a media file inside the media
-/// folder (never a program or a file somewhere else on the computer).
+/// Open a stored media file, but only a media file inside the media folder (never a program or a
+/// file somewhere else on the computer). It is shown here when it can be (docview.rs).
 pub(crate) fn open_media(file: &str) {
-    if is_media_name(file) {
-        if let Some(p) = safe_media_path(file) {
-            if p.is_file() {
-                open_path(&p);
-            }
-        }
-    }
+    crate::docview::open(file, Path::new(file).file_name().map(|n| n.to_string_lossy()).as_deref().unwrap_or(file), "");
 }
 
 pub(crate) fn is_pdf(f: &str) -> bool {
@@ -335,7 +329,7 @@ pub(crate) fn is_pdf(f: &str) -> bool {
 }
 
 pub(crate) fn is_audio(f: &str) -> bool {
-    matches!(ext_of(f).as_str(), "wav" | "mp3" | "m4a" | "ogg" | "flac" | "aac")
+    matches!(ext_of(f).as_str(), "wav" | "mp3" | "mp2" | "m4a" | "m4b" | "ogg" | "oga" | "opus" | "flac" | "aac" | "aif" | "aiff" | "aifc" | "caf" | "wma" | "amr")
 }
 
 pub(crate) fn sanitize(n: &str) -> String {

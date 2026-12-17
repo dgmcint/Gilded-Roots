@@ -2776,10 +2776,36 @@ pub fn renumber(db: &mut Db, order: &[u32]) -> HashMap<u32, u32> {
     for g in db.groups.iter_mut() {
         g.ids = g.ids.iter().map(|x| p(*x)).collect();
     }
+    // (someone deleted earlier has no new number, and their old one may be another person's now)
+    repoint(db, &|x| pm.get(&x).copied(), &|x| fm.get(&x).copied());
     // new records continue after the highest number in use (people, families, sources...)
     let top = [db.people.keys().max(), db.fams.keys().max(), db.sources.keys().max(), db.repos.keys().max(), db.notes.keys().max()].into_iter().flatten().max().copied().unwrap_or(0);
     db.next = db.next.max(top);
     pm
+}
+
+/// Point what is kept beside the people (research files, theories, letters, and suggestions set
+/// aside) at other people and families. None takes the link away.
+pub(crate) fn repoint(db: &mut Db, p: &dyn Fn(u32) -> Option<u32>, f: &dyn Fn(u32) -> Option<u32>) {
+    fn each(v: &mut Vec<u32>, to: &dyn Fn(u32) -> Option<u32>) {
+        let mut seen = HashSet::new();
+        *v = v.iter().filter_map(|x| to(*x)).filter(|x| seen.insert(*x)).collect();
+    }
+    for r in db.research.iter_mut() {
+        each(&mut r.people, p);
+        each(&mut r.fams, f);
+        let mut seen = HashSet::new();
+        r.facts = std::mem::take(&mut r.facts).into_iter().filter_map(|(x, k)| Some((p(x)?, k))).filter(|x| seen.insert(x.clone())).collect();
+    }
+    db.theories.iter_mut().for_each(|t| each(&mut t.people, p));
+    db.letters.iter_mut().for_each(|l| each(&mut l.people, p));
+    for person in db.people.values_mut() {
+        let off = std::mem::take(&mut person.clue_off);
+        person.clue_off = off.into_iter().filter_map(|k| match k.split_once(' ').filter(|x| matches!(x.0, "marriage" | "partner")).and_then(|(a, n)| Some((a.to_string(), n.parse::<u32>().ok()?))) {
+            Some((a, n)) => p(n).map(|n| format!("{a} {n}")),
+            None => Some(k),
+        }).collect();
+    }
 }
 
 fn add_unique<T: Clone>(dst: &mut Vec<T>, src: &[T], same: impl Fn(&T, &T) -> bool) {

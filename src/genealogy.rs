@@ -1102,6 +1102,7 @@ impl Db {
                 *f = Family { h: f.h, w: f.w, kids: f.kids.clone(), more: f.more.clone(), ..Default::default() };
             }
         }
+        crate::albums::only_shared(&mut d);
         notes::without_private_notes(d)
     }
 
@@ -1690,6 +1691,16 @@ impl Db {
                     k.extra.push(r);
                 }
             }
+            for t in d.todos {
+                if !k.todos.iter().any(|x| x.text == t.text) {
+                    k.todos.push(t);
+                }
+            }
+            for c in d.clue_off {
+                if !k.clue_off.contains(&c) {
+                    k.clue_off.push(c);
+                }
+            }
             k.name = compose_name(&k.given, &k.surname);
             if k.living || d.living {
                 k.living = true;
@@ -1725,6 +1736,17 @@ impl Db {
             }
         }
         replace_pointer(self, &format!("I{}", gone), Some(&format!("I{}", keep)));
+        let to = |x: u32| if x == gone { keep } else { x };
+        repoint(self, &|x| Some(to(x)), &Some);
+        for j in self.journal.iter_mut() {
+            j.people.iter_mut().for_each(|x| *x = to(*x));
+            let mut seen = HashSet::new();
+            j.people.retain(|x| seen.insert(*x));
+        }
+        for t in self.dna.iter_mut() {
+            t.person = t.person.map(to);
+            t.matches.iter_mut().for_each(|m| m.link = m.link.map(to));
+        }
         let ids: Vec<u32> = self.fams.keys().copied().collect();
         let mut seen: HashMap<(Option<u32>, Option<u32>), u32> = HashMap::new();
         for fid in ids {
@@ -1741,6 +1763,7 @@ impl Db {
                         absorb_family(t, f);
                     }
                     replace_pointer(self, &format!("F{}", fid), Some(&format!("F{}", first)));
+                    repoint(self, &Some, &|x| Some(if x == fid { first } else { x }));
                 }
             } else {
                 seen.insert(key, fid);

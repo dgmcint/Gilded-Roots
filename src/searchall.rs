@@ -14,6 +14,7 @@ pub(crate) enum Hit {
     Notepad(u32),
     Theory(u32),
     Letter(u32),
+    Album(u32),
     Journal,
 }
 
@@ -58,6 +59,7 @@ fn part_label(p: &str) -> String {
         "Notepad" => tr("Notepad").to_string(),
         "Theory" => tr("Theory").to_string(),
         "Letter" => tr("Letter").to_string(),
+        "Album" => tr("Album").to_string(),
         _ => crate::i18n::tr_dyn(p),
     }
 }
@@ -171,6 +173,10 @@ pub(crate) fn search_everything(db: &Db, q: &str) -> Vec<Found> {
     for l in &db.letters {
         add(&mut out, Hit::Letter(l.id), "Letter", &format!("{} {} {} {} {}", l.date, l.who, l.addr, l.subject, l.notes));
     }
+    for a in &db.albums {
+        let names: Vec<&str> = a.items.iter().flat_map(|m| [m.caption.as_str(), m.name.as_str()]).collect();
+        add(&mut out, Hit::Album(a.id), "Album", &format!("{} {} {}", a.title, a.about, names.join(" ")));
+    }
     for j in &db.journal {
         add(&mut out, Hit::Journal, "Research journal", &format!("{} {} {} {}", j.date, j.goal, j.place, j.notes));
     }
@@ -241,7 +247,7 @@ impl App {
                 groups.push((crate::research::fam_label(&self.db, fid), Hit::Family(fid), v));
             }
             if !other.is_empty() {
-                groups.push((tr("Sources, research files, theories, letters, notepad and journal").to_string(), Hit::Journal, other));
+                groups.push((tr("Sources, research files, theories, letters, albums, notepad and journal").to_string(), Hit::Journal, other));
             }
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 for (gi, (title, at, items)) in groups.iter().enumerate() {
@@ -300,6 +306,7 @@ impl App {
                 self.x.research_only_sel = false;
                 self.view = View::Research;
             }
+            Some(Hit::Album(a)) => self.album_go(a),
             Some(Hit::Notepad(n)) => {
                 self.x.notepad_page = n;
                 self.x.notepad_open = true;

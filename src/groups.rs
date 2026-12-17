@@ -330,6 +330,7 @@ pub(crate) fn keep_only(db: &Db, keep: &BTreeSet<u32>) -> Db {
     for g in d.groups.iter_mut() {
         g.ids.retain(|x| keep.contains(x));
     }
+    crate::albums::only_shared(&mut d);
     d
 }
 

@@ -546,6 +546,11 @@ impl App {
                 ui.label(tr("Strong"));
             });
             ui.end_row();
+            if !self.settings.tree_bg.is_empty() && !self.settings.wallpaper.is_empty() && self.settings.glass.is_empty() {
+                ui.label("");
+                changed |= ui.checkbox(&mut self.settings.tree_mix, tr("Let the wallpaper show through")).changed();
+                ui.end_row();
+            }
             ui.label(tr("Blur"));
             ui.horizontal(|ui| {
                 ui.label(tr("Sharp"));

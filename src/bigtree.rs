@@ -250,6 +250,8 @@ fn time_big_tree() {
     t("renumber: work out family order", &mut || { std::hint::black_box(gedcom::renumber_order(&db, gedcom::RenumberOrder::Family)); });
     t("group: birthplace contains Idaho", &mut || { std::hint::black_box(groups::matching(&db, 5, 0, "idaho")); });
     t("group: everyone connected", &mut || { std::hint::black_box(groups::related(&db, &ix, some, 3, 0, false, false)); });
+    t("censuses to look for (a person's ancestors)", &mut || { std::hint::black_box(db.census_gaps(Some(some))); });
+    t("what to look for next (2000 people)", &mut || { for id in db.people.keys().take(2000) { std::hint::black_box(db.clues(*id, false)); } });
     t("find duplicates", &mut || { std::hint::black_box(db.duplicate_pairs()); });
     let mut app = App::for_test(db.clone());
     app.sel = Some(some);

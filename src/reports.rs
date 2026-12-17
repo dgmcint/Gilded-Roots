@@ -320,8 +320,10 @@ pub(crate) fn cite_list(
                         ui.horizontal(|ui| {
                             let name = if m.name.is_empty() { m.file.clone() } else { m.name.clone() };
                             if !m.file.is_empty() {
-                                if ui.link(&name).on_hover_text(crate::i18n::tr("Open")).clicked() {
-                                    open_path(&mfile(&m.file));
+                                let (r, at) = ui.allocate_exact_size(vec2(64.0, 80.0), egui::Sense::click());
+                                let shown = crate::docview::thumb(ui, r, &m.file);
+                                if ui.link(&name).on_hover_text(crate::i18n::tr("Open")).clicked() || shown && at.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                                    crate::docview::open(&m.file, &name, "");
                                 }
                             } else if is_url(&m.path) {
                                 ui.hyperlink_to(&name, m.path.clone());

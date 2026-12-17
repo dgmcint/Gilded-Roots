@@ -77,6 +77,7 @@ impl App {
             self.fwd.clear();
             self.hl = None;
             self.viewing = None;
+            self.x.album = None;
             self.rel_a = self.rel_a.map(p);
             self.rel_b = self.rel_b.map(p);
             self.merge_other = None;
@@ -457,6 +458,7 @@ impl App {
             self.undo.clear();
             self.redo.clear();
             self.viewing = None;
+            self.x.album = None;
             self.last_json = serde_json::to_string(&self.db).unwrap_or_default();
             self.tree_replaced();
             self.remember_state();

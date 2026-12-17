@@ -477,11 +477,11 @@ impl App {
                 ])
             }
             View::Memories | View::Gallery => ("Memories", vec![
-                Tool::new("mem_files", Icon::Clip, crate::i18n::tr("Add files"), crate::i18n::tr("Add photos, documents or recordings to the selected person")).enabled(has),
+                Tool::new("mem_files", Icon::Clip, crate::i18n::tr("Add files"), if self.album_shown().is_some() { crate::i18n::tr("Add photos, documents or recordings to this album") } else { crate::i18n::tr("Add photos, documents or recordings to the selected person") }).enabled(has || self.album_shown().is_some()),
                 Tool::new("mem_story", Icon::Story, crate::i18n::tr("Write a story"), "").enabled(has),
                 Tool::new("mem_rec", Icon::Mic, crate::i18n::tr("Record a story"), crate::i18n::tr("Record a spoken story with the microphone")).enabled(has && self.rec.is_none()),
                 Tool::new(GAP, Icon::Back, "", ""),
-                Tool::new("mem_select", Icon::Select, crate::i18n::tr("Select..."), crate::i18n::tr("Tick several items to remove them in one go")).enabled(self.settings.mem_kind != 6),
+                Tool::new("mem_select", Icon::Select, crate::i18n::tr("Select..."), crate::i18n::tr("Tick several items to remove them in one go")).enabled(!matches!(self.settings.mem_kind, 6 | crate::memories::ALBUMS)),
             ]),
             View::Charts => return,
             View::Table => ("Person list", vec![

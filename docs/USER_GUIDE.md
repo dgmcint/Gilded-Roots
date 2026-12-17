@@ -250,7 +250,7 @@ open on the Trees tab instead). It shows:
 - **On this day**: who in the family was born, married or died on today's date, and how many years ago;
 - the **research to-do list** (the newest items, and a button for the whole list);
 - **What to look for next**: ancestors of the home person with no parents entered yet (the ends of the line),
-  and people with dates but no sources; click a name to go to them;
+  people with dates but no sources, and ancestors with censuses still to find; click a name to go to them;
 - **Your tree at a glance**: how many people, families, places, sources and photos and documents, and how many
   generations back from the home person the tree goes;
 - **Things to check**: how many things the data checker finds (such as dates that cannot be right) and how many
@@ -495,6 +495,32 @@ chooses where: **Notes** (people, families, events, shared notes, sources and re
 keeps its map pin) and **Fact details** (what an event says, such as an occupation). It lists each match first, with
 the words around it; untick any to leave it alone, then press **Replace**. Undo puts everything back.
 
+## What to look for next
+The **Research** tab of a Person page starts with **What to look for next**: ideas worked out from what your tree already
+says, in three groups.
+
+- **Missing facts:** no death date, only a birth year, no burial place, no parents, no marriage date, a birth or death
+  with no source to prove it.
+- **Censuses they should be in:** each census taken in their lifetime in the country where they were living, when
+  nothing of theirs names it yet. It says how old they were, where they were near that time, and if someone in the same
+  household has been found in it already, since they are probably on the same page. It knows the censuses of the United
+  States (1850 to 1950; nearly all of 1890 was lost), the United Kingdom, Canada, Ireland and Norway.
+- **Other records to try:** United States draft cards and Civil War papers for men of the right age, passenger lists or
+  citizenship papers for someone who moved to the United States or Canada, and an obituary.
+
+On each line, **Search** opens FamilySearch in your web browser with the name, the years and, for a United States census,
+that census filled in. **+ To-do** puts it on their to-do list, where you can tick it off. **x** means it is not needed,
+and it is not suggested again; **Bring them back** undoes that.
+
+A census counts as found when a source, picture, research file, task or note of theirs has the year and the word
+"census" close together, or they have a Census or Residence event in that year. These are only ideas: the places in your
+tree need a country or a state at the end for the censuses to be worked out. Nothing leaves your computer until you press
+Search. Living people are only asked for a birth date, a birth place and parents.
+So is anyone who may still be alive: nothing says they died, and they would be 95 or younger.
+
+For the whole family, **Home** lists the ancestors with censuses still to find, and **Reports → Lists → Censuses to look
+for** prints them all, to take along.
+
 ## Research to-do list
 Every person has a **Research to-do** panel on their Person page. Type what you still want to find ("1880
 census", "marriage record") and press **Add task**. Tick a task when it is done. Tasks can be added and ticked even
@@ -520,8 +546,12 @@ grid like the Memories tab, with photos of others they are tagged in after their
 (photos, PDFs, letters, certificates, sound or video) and works out what it is, or lets you **write a story** or
 **record a spoken story**. Click a card to open it (tag faces or choose the profile photo in a photo). To remove one,
 point at its card and click the **×** in its corner; you are asked first, and Undo (Ctrl+Z) brings it back.
-**Choose several...** ticks many to remove together. The Person tab's toolbar has **Add files**, **Write a story**
-and **Record a story** too. Research files are on the **Research** tab.
+**Choose several...** ticks many to remove together. After their own come the **pictures of records on their sources**,
+their **family's photos** and their **research files**, so everything about them is in one place. Each says in its
+corner where it is kept (**Source**, **Family** or **Research**). Click one to open it. Click the line under a source's
+picture or a research file to go to where it is kept, which is also where it is changed or removed. A family photo can be
+removed with its **×**. **From sources** and **Research** in the filter show only those. The
+Person tab's toolbar has **Add files**, **Write a story** and **Record a story** too. Research files are added on the **Research** tab.
 
 **The Memories tab** (Ctrl/Cmd+5) shows everything in the tree with the same filters plus **Notes**. Choose
 **Photos** for the photo grid. The filter you used last is remembered.
@@ -548,6 +578,27 @@ and **Record a story** too. Research files are on the **Research** tab.
 - **Remove online links:** a tree from Ancestry or MyHeritage brings links to photos on their websites rather than the
   pictures. **Remove online links...** takes them all off in one go. Nothing on your computer is deleted, and Undo
   brings them back.
+
+### Albums
+An **album** gathers photos, documents and recordings from any number of people, or from nobody in particular: a
+reunion, a house, a trip, a war. Choose **Albums** on the Memories tab.
+
+- **+ New album** makes one. Type its name, and what it is about if you like, at the top of its page.
+- **Put things in it** by dropping files or a folder on its open page, or with **+ Add files**. Anywhere else in
+  Memories, point at a card and press the **+** in its corner. For many at once, click **Select...**, tick them, and
+  press **Add to an album...**.
+- Nothing is copied twice. The same photo can be in several albums and on several people's pages.
+- **Drag a card** to move it. Click a picture to see it large, then go through the album's pictures with **<** and
+  **>** or the left and right arrow keys.
+- The **...** under a card puts it on the front of the album, moves it to the start or the end, adds it to the
+  selected person's memories too, or opens the photo to tag the people in it (once it is on someone's page).
+- The **×** takes a card out of the album only. **Delete album...** removes the album only. The files stay, and Undo
+  brings either back.
+- A person's Memories say which albums they are in, and **Search everything** finds an album by its name, its words or
+  the captions in it.
+
+Albums are kept in your tree file and its backups. A GEDCOM file has no place for them, so they do not go to other
+programs.
 
 ## Tagging faces in photos
 Open a photo and press **Tag faces**. Drag a box around someone's face, then type their name (the photo owner's close
@@ -910,6 +961,14 @@ media folder; the originals are never changed.
    those items.
 5. Under **Evidence**, choose the source it is evidence for, or click **New source from this**. **Cite it on:** then
    adds a citation to each fact you chose, with the transcription as its text and the file attached.
+
+**Reading a file.** Choose it in the list and it is shown beside its details. Double-click it, in the list or the
+preview, to open it in a window of its own: PDFs, pictures and scans, Word (.doc and .docx), Pages, RTF, text,
+OpenDocument, spreadsheets, saved web pages and emails. There you can find words, make it bigger or smaller, and turn a
+picture. The words, headings, lists, tables and pictures are shown; the exact page layout may differ, so to print it or
+change it choose **Open in its own program**. Nothing you do in the window changes the file. Recordings play in
+a small player that stays open, so you can type out what is said; the space bar stops and starts it. Films open in your
+own player.
 
 **Emails.** Saved emails (.eml), whole mailboxes (.mbox, made by Gmail's Google Takeout and by Apple Mail's
 **Mailbox → Export Mailbox**) and Outlook messages (.msg) are read right in the tab: who it is from and to, the date,

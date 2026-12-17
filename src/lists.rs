@@ -14,6 +14,7 @@ pub(crate) const LISTS: &[(&str, &str)] = &[
     ("Possible duplicates", "Pairs of people who may be the same person"),
     ("Kinship list", "Everyone related to the home person, and exactly how: grandparents, cousins, in-laws and so on"),
     ("Missing information", "For each person, what is not recorded yet: birth date or place, death, parents, sources"),
+    ("Censuses to look for", "The home person's ancestors, with the censuses they should be in that are not found yet"),
 ];
 
 fn sort_key(p: &Person) -> (String, String, u32) {
@@ -193,6 +194,14 @@ impl App {
                 // a home person kept private shows as "Living": say "the home person" instead
                 let who = if db.people.get(&root).is_some_and(|p| p.living && display_name(p).starts_with("Living")) { "the home person".to_string() } else { name(root) };
                 (format!("Everyone related to {}, nearest first. Husbands and wives of relatives come last.", who), self.kinship_table(&db, root))
+            }
+            9 => {
+                let gaps = self.db.census_gaps(self.db.home.or(self.sel));
+                let rows: Vec<Vec<String>> = gaps.iter().filter_map(|(id, years)| {
+                    let p = self.db.people.get(id)?;
+                    Some(vec![id.to_string(), name(*id), dp(&p.bd, &p.bp), dp(&p.dd, &p.dp), esc(&years.join(", "))])
+                }).collect();
+                (format!("{} ancestors of the home person, nearest first. Cross off each one as you find it.", rows.len()), table(&["ID", "Name", "Born", "Died", "Censuses to look for"], &rows))
             }
             8 => {
                 // what is missing for each person; living people are only asked for a birth date

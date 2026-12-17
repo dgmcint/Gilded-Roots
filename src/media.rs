@@ -94,6 +94,28 @@ pub(crate) fn remove_media_items(db: &mut Db, sel: &HashSet<(u32, usize)>) -> us
     n
 }
 
+/// The round remove button in the corner of a card. True when it is clicked.
+pub(crate) fn cross(ui: &egui::Ui, tile: Rect, id: egui::Id, hint: &str) -> bool {
+    let c = pos2(tile.max.x - 15.0, tile.min.y + 15.0);
+    let r = ui.interact(Rect::from_center_size(c, vec2(24.0, 24.0)), id, Sense::click()).on_hover_text(hint);
+    ui.painter().circle_filled(c, 12.0, if r.hovered() { Color32::from_rgb(200, 60, 60) } else { Color32::from_black_alpha(170) });
+    let st = Stroke::new(2.0_f32, Color32::WHITE);
+    ui.painter().line_segment([c + vec2(-4.5, -4.5), c + vec2(4.5, 4.5)], st);
+    ui.painter().line_segment([c + vec2(-4.5, 4.5), c + vec2(4.5, -4.5)], st);
+    r.clicked()
+}
+
+/// The round button beside it that puts the card in an album.
+fn plus(ui: &egui::Ui, tile: Rect, id: egui::Id, in_by: f32) -> bool {
+    let c = pos2(tile.max.x - in_by, tile.min.y + 15.0);
+    let r = ui.interact(Rect::from_center_size(c, vec2(24.0, 24.0)), id, Sense::click()).on_hover_text(crate::i18n::tr("Add to an album..."));
+    ui.painter().circle_filled(c, 12.0, if r.hovered() { Color32::from_rgb(60, 130, 70) } else { Color32::from_black_alpha(170) });
+    let st = Stroke::new(2.0_f32, Color32::WHITE);
+    ui.painter().line_segment([c - vec2(5.5, 0.0), c + vec2(5.5, 0.0)], st);
+    ui.painter().line_segment([c - vec2(0.0, 5.5), c + vec2(0.0, 5.5)], st);
+    r.clicked()
+}
+
 /// One card in Memories or the Gallery: (owner, media index or NOTE_ITEM, kind, title, owner name).
 pub(crate) type MemItem = (u32, usize, u8, String, String);
 /// What the list of cards depends on, besides the tree: (tree version, photos, kind, only the
@@ -125,6 +147,7 @@ pub(crate) fn media_in_use(db: &Db) -> HashSet<String> {
         used.extend(f.media.iter().filter(|m| !m.file.is_empty()).map(|m| m.file.clone()));
     }
     db.each_cite(&mut |_, _, c| used.extend(c.media.iter().filter(|m| !m.file.is_empty()).map(|m| m.file.clone())));
+    used.extend(db.albums.iter().flat_map(|a| &a.items).filter(|m| !m.file.is_empty()).map(|m| m.file.clone()));
     for r in &db.research {
         if !r.file.is_empty() {
             used.insert(r.file.clone());
@@ -281,7 +304,7 @@ impl App {
     pub(crate) fn attach_files(&mut self, id: u32) {
         if let Some(paths) = rfd::FileDialog::new()
             .set_title(crate::i18n::tr("Add photos or documents"))
-            .add_filter(crate::i18n::tr("Photos, PDFs, documents and recordings"), &["jpg", "jpeg", "png", "gif", "bmp", "webp", "heic", "heif", "tif", "tiff", "pdf", "doc", "docx", "rtf", "txt", "odt", "htm", "html", "wav", "mp3", "m4a", "ogg", "flac", "aac", "mp4", "mov"])
+            .add_filter(crate::i18n::tr("Photos, PDFs, documents and recordings"), &["jpg", "jpeg", "png", "gif", "bmp", "webp", "heic", "heif", "tif", "tiff", "pdf", "doc", "docx", "pages", "rtf", "txt", "md", "odt", "xls", "xlsx", "ods", "csv", "numbers", "key", "htm", "html", "wav", "mp3", "m4a", "ogg", "opus", "flac", "aac", "aif", "aiff", "caf", "wma", "amr", "mp4", "mov"])
             .add_filter(crate::i18n::tr("All files"), &["*"])
             .pick_files()
         {
@@ -480,7 +503,7 @@ impl App {
             ui.add(egui::TextEdit::singleline(&mut m.caption).hint_text(crate::i18n::tr("Caption")).desired_width(f32::INFINITY));
             ui.horizontal(|ui| {
                 if ui.button(crate::i18n::tr("Open full size")).clicked() {
-                    open_media(&m.file);
+                    crate::docview::open(&m.file, if m.caption.is_empty() { &m.name } else { &m.caption }, "");
                 }
                 if ui.button(crate::i18n::tr("Use as profile photo")).clicked() {
                     portrait = Some(file_name.clone());
@@ -808,46 +831,54 @@ impl App {
         ui.horizontal_wrapped(|ui| {
             ui.heading(crate::i18n::tr("Memories"));
             ui.add_space(8.0);
-            ui.add_enabled_ui(self.sel.is_some(), |ui| {
-                ui.menu_button(RichText::new(crate::i18n::tr("+ Add")).strong(), |ui| {
-                    ui.label(RichText::new(crate::i18n::trf("For {}", &["For ", ""], &[(sel_name).to_string()])).small().weak());
-                    if ui.button(crate::i18n::tr("Photos, documents or recordings...")).clicked() {
-                        *act = Some(Action::AttachFiles);
-                        ui.close_menu();
-                    }
-                    if ui.button(crate::i18n::tr("Write a story...")).clicked() {
-                        if let Some(s) = self.sel {
-                            self.x.story = Some(StoryEdit { who: s, idx: None, title: String::new(), text: String::new() });
+            // (an album has a button of its own, so this one is not taken for it)
+            if kind != crate::memories::ALBUMS {
+                ui.add_enabled_ui(self.sel.is_some(), |ui| {
+                    ui.menu_button(RichText::new(crate::i18n::tr("+ Add")).strong(), |ui| {
+                        ui.label(RichText::new(crate::i18n::trf("For {}", &["For ", ""], &[(sel_name).to_string()])).small().weak());
+                        if ui.button(crate::i18n::tr("Photos, documents or recordings...")).clicked() {
+                            *act = Some(Action::AttachFiles);
+                            ui.close_menu();
                         }
-                        ui.close_menu();
-                    }
-                    if ui.button(crate::i18n::tr("Record a spoken story")).clicked() {
-                        *act = Some(Action::StartRec);
-                        self.view = View::Person;
-                        self.settings.person_tab = "media".to_string();
-                        ui.close_menu();
-                    }
-                    if ui.button(crate::i18n::tr("Write a note...")).clicked() {
-                        self.view = View::Person;
-                        self.settings.person_tab = "notes".to_string();
-                        *act = Some(Action::EditStart);
-                        ui.close_menu();
-                    }
-                });
-            })
-            .response
-            .on_disabled_hover_text(crate::i18n::tr("Select a person first"));
+                        if ui.button(crate::i18n::tr("Write a story...")).clicked() {
+                            if let Some(s) = self.sel {
+                                self.x.story = Some(StoryEdit { who: s, idx: None, title: String::new(), text: String::new() });
+                            }
+                            ui.close_menu();
+                        }
+                        if ui.button(crate::i18n::tr("Record a spoken story")).clicked() {
+                            *act = Some(Action::StartRec);
+                            self.view = View::Person;
+                            self.settings.person_tab = "media".to_string();
+                            ui.close_menu();
+                        }
+                        if ui.button(crate::i18n::tr("Write a note...")).clicked() {
+                            self.view = View::Person;
+                            self.settings.person_tab = "notes".to_string();
+                            *act = Some(Action::EditStart);
+                            ui.close_menu();
+                        }
+                    });
+                })
+                .response
+                .on_disabled_hover_text(crate::i18n::tr("Select a person first"));
+            }
             ui.separator();
             for (k, l) in TAB_KINDS {
-                let label = if k == 6 { l.to_string() } else { format!("{} ({})", l, counts[k as usize]) };
+                let label = if k == crate::memories::ALBUMS { format!("{} ({})", crate::i18n::trv(l), self.db.albums.len()) } else if k == 6 { l.to_string() } else { format!("{} ({})", l, counts[k as usize]) };
                 if ui.selectable_label(kind == k, label).clicked() {
                     self.settings.mem_kind = k;
+                    self.x.album = None;
                     self.x.gal_pick = false;
                     self.x.gal_sel.clear();
                     save_settings(&self.settings);
                 }
             }
         });
+        if kind == crate::memories::ALBUMS {
+            self.albums_view(ui, act);
+            return;
+        }
         if kind == 6 {
             self.unlinked_view(ui, act);
             return;
@@ -946,6 +977,8 @@ impl App {
                         _ => "Document",
                     };
                     fixed_label(ui, 70.0, RichText::new(crate::i18n::trv(badge)).small().color(ui.visuals().hyperlink_color));
+                    let (r, _) = ui.allocate_exact_size(vec2(22.0, ui.spacing().interact_size.y), Sense::hover());
+                    crate::docview::thumb(ui, r, name);
                     fixed_label(ui, 360.0, name.as_str());
                     fixed_label(ui, 70.0, RichText::new(size_words(*size)).small().weak());
                     if ui.small_button(crate::i18n::tr("Open")).clicked() {
@@ -1050,7 +1083,8 @@ impl App {
         }
         if self.x.gal_pick {
             // only keep ticks for items still listed
-            let shown: HashSet<(u32, usize)> = items.iter().map(|x| (x.0, x.1)).collect();
+            // (and not for what is kept elsewhere: it is removed there)
+            let shown: HashSet<(u32, usize)> = items.iter().filter(|x| x.1 < crate::memories::ALSO || x.1 == NOTE_ITEM).map(|x| (x.0, x.1)).collect();
             self.x.gal_sel.retain(|k| shown.contains(k));
             ui.horizontal(|ui| {
                 ui.label(RichText::new(crate::i18n::trf("{} selected", &["", " selected"], &[(self.x.gal_sel.len()).to_string()])).strong());
@@ -1063,6 +1097,11 @@ impl App {
                 if ui.add_enabled(!self.x.gal_sel.is_empty(), egui::Button::new(crate::i18n::tr("Remove selected..."))).clicked() {
                     self.x.gal_confirm = true;
                     self.x.gal_freed = files_freed_by(&self.db, &self.x.gal_sel);
+                }
+                let notes = self.x.gal_sel.iter().all(|k| k.1 == NOTE_ITEM);
+                if ui.add_enabled(!notes, egui::Button::new(crate::i18n::tr("Add to an album..."))).clicked() {
+                    // (in the order shown)
+                    self.x.album_add = Some(items.iter().filter(|x| self.x.gal_sel.contains(&(x.0, x.1))).filter_map(|x| self.db.people.get(&x.0)?.media.get(x.1)).cloned().collect());
                 }
                 if ui.button(crate::i18n::tr("Done")).clicked() {
                     self.x.gal_pick = false;
@@ -1210,6 +1249,25 @@ impl App {
                 };
             }
         }
+        if let Some((who, mark)) = self.x.also_remove.clone() {
+            let (mut go, mut cancel) = (false, false);
+            crate::look::window(crate::look::wtitle(crate::i18n::tr("Remove this from the family..."))).id(egui::Id::new("also_remove")).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ui.ctx().screen_rect().center()).show(ui.ctx(), |ui| {
+                ui.label(crate::i18n::tr("It is taken off the pages of everyone in that family. The file stays in your media folder, and Undo (Ctrl+Z) brings it back."));
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    go = ui.button(RichText::new(crate::i18n::tr("Remove")).strong()).clicked();
+                    cancel = ui.button(crate::i18n::tr("Cancel")).clicked();
+                });
+            });
+            if go {
+                self.db.remove_family_media(who, &mark);
+                self.x.also = None;
+                self.dirty = true;
+            }
+            if go || cancel {
+                self.x.also_remove = None;
+            }
+        }
         if self.x.gal_online_confirm {
             let online = self.db.people.values().map(|p| p.media.iter().filter(|m| online_photo(m)).count()).sum::<usize>();
             let people = self.db.people.values().filter(|p| p.media.iter().any(online_photo)).count();
@@ -1248,6 +1306,70 @@ impl App {
         }
     }
 
+    /// The card of something kept elsewhere about the person: a source's picture, a family photo or
+    /// a research file. It says where it is, and the words under it go there.
+    fn also_card(&mut self, ui: &mut egui::Ui, i: usize, size: egui::Vec2) {
+        use crate::memories::Kept;
+        let tr = crate::i18n::tr;
+        let Some(a) = self.x.also.as_ref().and_then(|x| x.2.get(i)).cloned() else { return };
+        let mail = matches!(a.from, Kept::Research(_)) && matches!(ext_of(&a.media.file).as_str(), "eml" | "msg");
+        let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
+        let v = ui.visuals().clone();
+        ui.painter().rect(rect, 6.0_f32, if resp.hovered() { v.widgets.hovered.bg_fill } else { v.faint_bg_color }, v.widgets.noninteractive.bg_stroke);
+        if a.media.file.is_empty() || a.kind == 3 || mail || !crate::docview::thumb(ui, rect.shrink(6.0), &a.media.file) {
+            let sign = if a.media.file.is_empty() { tr("Open online") } else if a.kind == 3 { "\u{266A}" } else if mail { tr("Email") } else { "" };
+            ui.painter().text(rect.center(), Align2::CENTER_CENTER, sign, FontId::proportional(if a.kind == 3 { 28.0 } else { 15.0 }), v.hyperlink_color);
+        }
+        let place = match a.from {
+            Kept::Source | Kept::Fact => tr("Source"),
+            Kept::Family => tr("Family"),
+            Kept::Research(_) => tr("Research"),
+        };
+        // where it is kept, in the corner, in the accent colour so it stands apart from their own
+        let g = ui.painter().layout_no_wrap(place.to_string(), FontId::proportional(10.5), v.selection.stroke.color);
+        let r = Rect::from_min_size(rect.left_bottom() + vec2(6.0, -23.0), g.size() + vec2(12.0, 5.0));
+        ui.painter().rect(r, 4.0, v.window_fill, Stroke::NONE);
+        ui.painter().rect(r, 4.0, v.selection.bg_fill, Stroke::NONE);
+        ui.painter().galley(r.min + vec2(6.0, 2.5), g, v.selection.stroke.color);
+        if ui.rect_contains_pointer(rect) && plus(ui, rect, egui::Id::new(("also_album", i)), if a.from == Kept::Family { 43.0 } else { 15.0 }) {
+            self.x.album_add = Some(vec![Media { caption: a.title.clone(), ..a.media.clone() }]);
+            return;
+        }
+        let opened = resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(a.title.as_str()).clicked();
+        ui.add(egui::Label::new(RichText::new(a.title.as_str()).small()).truncate());
+        // the facts it supports, or only where it is
+        let about: Vec<String> = a.about.iter().map(|k| crate::memories::fact_word(k)).collect();
+        let words = if about.is_empty() { place.to_string() } else { about.join(", ") };
+        // (a family's photos have no page of their own to go to: they are shown and removed here)
+        let go = if a.from == Kept::Family {
+            ui.add(egui::Label::new(RichText::new(words).small().weak()).truncate());
+            if ui.rect_contains_pointer(rect) && cross(ui, rect, egui::Id::new(("also_remove", i)), tr("Remove this from the family...")) {
+                self.x.also_remove = Some((self.sel.unwrap_or(0), if a.media.file.is_empty() { a.media.path.clone() } else { a.media.file.clone() }));
+            }
+            false
+        } else {
+            ui.add(egui::Label::new(RichText::new(words).small().color(v.hyperlink_color)).truncate().sense(Sense::click())).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(tr("Go to where this is kept")).clicked()
+        };
+        if opened && !mail {
+            if a.media.file.is_empty() {
+                ui.ctx().open_url(egui::OpenUrl::new_tab(a.media.path.clone()));
+            } else {
+                crate::docview::open(&a.media.file, &a.title, "");
+            }
+        } else if go || opened {
+            match a.from {
+                Kept::Source => self.settings.person_tab = "sources".to_string(),
+                Kept::Fact => self.settings.person_tab = "facts".to_string(),
+                Kept::Family => {}
+                Kept::Research(id) => {
+                    self.x.research_sel = Some(id);
+                    self.x.research_tab = 0;
+                    self.view = View::Research;
+                }
+            }
+        }
+    }
+
     /// One card on the Memories tab: a photo, or a badge for a document, story, recording or note.
     fn memory_card(&mut self, ui: &mut egui::Ui, act: &mut Option<Action>, it: &MemItem, cw: f32, pdf_req: &mut Option<(PathBuf, String)>, story_open: &mut Option<(u32, usize)>) {
         let (id, i, kind, title, name) = (&it.0, &it.1, &it.2, &it.3, &it.4);
@@ -1255,6 +1377,9 @@ impl App {
                 ui.set_max_width(cw);
                 let size = vec2(cw, (cw * 0.76).round());
                 let tile = Rect::from_min_size(ui.cursor().min, size);
+                if *i != NOTE_ITEM && *i >= crate::memories::ALSO {
+                    return self.also_card(ui, *i - crate::memories::ALSO, size);
+                }
                 if *i == NOTE_ITEM {
                     // a note: show its first lines on a card
                     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
@@ -1332,9 +1457,18 @@ impl App {
                         let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
                         let hov = resp.hovered();
                         ui.painter().rect(rect, 6.0_f32, if hov { ui.visuals().widgets.hovered.bg_fill } else { ui.visuals().faint_bg_color }, ui.visuals().widgets.noninteractive.bg_stroke);
-                        ui.painter().text(rect.center() - vec2(0.0, 12.0), Align2::CENTER_CENTER, badge, FontId::proportional(28.0), ui.visuals().hyperlink_color);
                         let online = m.file.is_empty() && is_url(&m.path);
-                        ui.painter().text(rect.center() + vec2(0.0, 26.0), Align2::CENTER_CENTER, if online { "Open online" } else { hint }, FontId::proportional(12.0), ui.visuals().weak_text_color());
+                        if !m.file.is_empty() && crate::docview::thumb(ui, rect.shrink(6.0), &m.file) {
+                            // what it is, small in the corner
+                            let v = ui.visuals();
+                            let g = ui.painter().layout_no_wrap(badge.to_string(), FontId::proportional(10.0), v.strong_text_color());
+                            let r = Rect::from_min_size(rect.left_bottom() + vec2(6.0, -22.0), g.size() + vec2(10.0, 4.0));
+                            ui.painter().rect_filled(r, 4.0, v.window_fill);
+                            ui.painter().galley(r.min + vec2(5.0, 2.0), g, v.strong_text_color());
+                        } else {
+                            ui.painter().text(rect.center() - vec2(0.0, 12.0), Align2::CENTER_CENTER, badge, FontId::proportional(28.0), ui.visuals().hyperlink_color);
+                            ui.painter().text(rect.center() + vec2(0.0, 26.0), Align2::CENTER_CENTER, if online { "Open online" } else { hint }, FontId::proportional(12.0), ui.visuals().weak_text_color());
+                        }
                         if self.x.gal_sel.contains(&(*id, *i)) {
                             ui.painter().rect_stroke(rect.expand(2.0), 7.0_f32, Stroke::new(3.0_f32, ui.visuals().hyperlink_color));
                         }
@@ -1352,7 +1486,7 @@ impl App {
                             } else if *kind == 1 && m.thumb.is_empty() && !m.file.is_empty() {
                                 self.viewing = Some((*id, *i));
                             } else if !m.file.is_empty() {
-                                open_media(&m.file);
+                                crate::docview::open(&m.file, title, "");
                             }
                         }
                     }
@@ -1375,15 +1509,10 @@ impl App {
                 }
                 // a remove button on the card itself, so nothing has to be opened first
                 if !self.x.gal_pick && ui.rect_contains_pointer(tile) {
-                    let b = Rect::from_center_size(pos2(tile.max.x - 15.0, tile.min.y + 15.0), vec2(24.0, 24.0));
-                    let r = ui.interact(b, egui::Id::new(("mem_remove", *id, *i)), Sense::click()).on_hover_text(crate::i18n::tr("Remove this from the person..."));
-                    let fill = if r.hovered() { Color32::from_rgb(200, 60, 60) } else { Color32::from_black_alpha(170) };
-                    ui.painter().circle_filled(b.center(), 12.0, fill);
-                    let c = b.center();
-                    let st = Stroke::new(2.0_f32, Color32::WHITE);
-                    ui.painter().line_segment([c + vec2(-4.5, -4.5), c + vec2(4.5, 4.5)], st);
-                    ui.painter().line_segment([c + vec2(-4.5, 4.5), c + vec2(4.5, -4.5)], st);
-                    if r.clicked() {
+                    if *i != NOTE_ITEM && plus(ui, tile, egui::Id::new(("mem_album", *id, *i)), 43.0) {
+                        self.x.album_add = self.db.people.get(id).and_then(|p| p.media.get(*i)).map(|m| vec![m.clone()]);
+                    }
+                    if cross(ui, tile, egui::Id::new(("mem_remove", *id, *i)), crate::i18n::tr("Remove this from the person...")) {
                         self.x.gal_sel.clear();
                         self.x.gal_sel.insert((*id, *i));
                         self.x.gal_freed = files_freed_by(&self.db, &self.x.gal_sel);

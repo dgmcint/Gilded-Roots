@@ -220,6 +220,10 @@ impl App {
                     });
                 }
                 "research" => {
+                    self.clue_panel(ui, id);
+                    ui.add_space(12.0);
+                    ui.label(RichText::new(crate::i18n::tr("Research to-do")).size(17.0).strong());
+                    ui.separator();
                     self.todo_panel(ui, id);
                     ui.add_space(12.0);
                     self.person_research(ui, id);

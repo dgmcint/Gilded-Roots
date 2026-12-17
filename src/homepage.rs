@@ -430,7 +430,29 @@ impl App {
                         }
                     });
                 }
-                if ends.is_empty() && unsourced.is_empty() {
+                if self.x.census_gaps.as_ref().map(|g| (g.0, g.1)) != Some((self.x.data_ver, self.db.home)) {
+                    self.x.census_gaps = Some((self.x.data_ver, self.db.home, self.db.census_gaps(self.db.home)));
+                }
+                let gaps = self.x.census_gaps.as_ref().map(|g| g.2.as_slice()).unwrap_or_default();
+                if !gaps.is_empty() {
+                    let mut go = None;
+                    ui.add_space(4.0);
+                    ui.label(crate::i18n::trf("{} ancestors have censuses still to find", &["", " ancestors have censuses still to find"], &[gaps.len().to_string()]));
+                    for (k, years) in gaps.iter().take(5) {
+                        ui.horizontal(|ui| {
+                            if ui.link(self.db.label(*k)).on_hover_text(tr("See what to look for on their page")).clicked() {
+                                go = Some(*k);
+                            }
+                            ui.add(egui::Label::new(RichText::new(years.join(", ")).small().color(soft)).truncate());
+                        });
+                    }
+                    if let Some(k) = go {
+                        self.settings.person_tab = "research".to_string();
+                        *act = Some(Action::Open(k));
+                    }
+                }
+                let none = self.x.census_gaps.as_ref().map_or(true, |g| g.2.is_empty());
+                if ends.is_empty() && unsourced.is_empty() && none {
                     ui.label(RichText::new(tr("Nothing stands out. Try the data checker (F7) for a closer look.")).color(soft));
                 }
             }

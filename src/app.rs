@@ -130,7 +130,8 @@ pub(crate) struct Extra {
     pub(crate) research_tag: String,
     pub(crate) research_link_sel: bool,
     pub(crate) research_confirm: Option<u32>,
-    pub(crate) research_view_pic: Option<String>,
+    /// The look at a research file is beside its details (there is room).
+    pub(crate) peek_beside: bool,
     /// The research files whose own words match the search, for (the search, how many are being
     /// read, how many there are).
     pub(crate) research_in: Option<((String, usize, usize), HashSet<u32>)>,
@@ -173,6 +174,27 @@ pub(crate) struct Extra {
     /// does not need a whole new copy of the tree in memory.
     pub(crate) last_hash: u64,
     pub(crate) map_cache: Option<std::sync::Arc<mapview::MapShown>>,
+    /// What is kept about the person shown, outside their own memories (memories.rs).
+    pub(crate) also: Option<(u64, u32, std::sync::Arc<Vec<crate::memories::Also>>)>,
+    /// The family photo waiting for a yes before it is taken out.
+    pub(crate) also_remove: Option<(u32, String)>,
+    /// Albums (albums.rs): the one open, its new name to be typed, the item dragged, where each
+    /// file belongs, whether deleting was asked, what is to be added to one, and a new one's name.
+    pub(crate) album: Option<u32>,
+    pub(crate) album_name: bool,
+    pub(crate) album_drag: Option<usize>,
+    pub(crate) album_places: Option<(u64, std::sync::Arc<HashMap<String, crate::albums::Place>>)>,
+    pub(crate) album_confirm: bool,
+    pub(crate) album_add: Option<Vec<Media>>,
+    pub(crate) album_title: String,
+    /// The pictures to go through in the document window, (file, title), and the one shown.
+    pub(crate) slides: Option<(Vec<(String, String)>, usize)>,
+    /// The albums that hold something of the person shown, as `also`.
+    pub(crate) in_albums: Vec<(u32, String)>,
+    /// What to look for next about the person shown (clues.rs).
+    pub(crate) clues: Option<(u64, u32, std::sync::Arc<Vec<crate::clues::Clue>>)>,
+    /// Ancestors with censuses to find, for the Home card.
+    pub(crate) census_gaps: Option<(u64, Option<u32>, Vec<(u32, Vec<String>)>)>,
     pub(crate) mem_cache: Option<(media::MemKey, std::sync::Arc<Vec<media::MemItem>>)>,
     /// On the Memories tab: each ancestor's place in the home person's line (1 the home person,
     /// 2 and 3 the parents, and so on), so their memories come first, in that order.
@@ -294,6 +316,11 @@ pub(crate) struct Extra {
     pub(crate) crop_mode: bool,
     pub(crate) pdf: Option<pdfview::PdfView>,
     pub(crate) pdf_req: Option<(PathBuf, String)>,
+    /// The document or picture open in its window, and the look at one on the Research tab.
+    pub(crate) doc: Option<crate::docview::DocView>,
+    pub(crate) peek: Option<crate::docview::Peek>,
+    /// The recording that is playing.
+    pub(crate) player: Option<crate::audioplay::Player>,
     pub(crate) licenses_open: bool,
     pub(crate) sized: bool,
     pub(crate) backup_open: bool,

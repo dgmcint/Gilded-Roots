@@ -79,12 +79,12 @@ pub(crate) struct EmailInfo {
 pub(crate) fn rkind_of(name: &str) -> u8 {
     match ext_of(name).as_str() {
         "eml" | "mbox" | "msg" | "emlx" => 1,
-        "mp3" | "m4a" | "wav" | "ogg" | "flac" | "aac" => 2,
+        _ if is_audio(name) => 2,
         "pdf" => 3,
-        "doc" | "docx" | "rtf" | "txt" | "odt" | "xls" | "xlsx" | "csv" | "ods" => 4,
+        "doc" | "docx" | "rtf" | "txt" | "md" | "odt" | "pages" | "key" | "numbers" | "xls" | "xlsx" | "csv" | "tsv" | "ods" => 4,
         "jpg" | "jpeg" | "png" | "gif" | "bmp" | "webp" | "heic" | "heif" | "tif" | "tiff" => 5,
         "htm" | "html" | "mht" | "mhtml" | "webarchive" => 6,
-        "mp4" | "mov" | "avi" => 7,
+        "mp4" | "m4v" | "mov" | "avi" | "mkv" | "webm" | "wmv" | "mpg" | "mpeg" | "3gp" => 7,
         _ => 0,
     }
 }
@@ -282,6 +282,9 @@ pub(crate) fn html_to_text(h: &str) -> String {
                 }
                 if matches!(name.as_str(), "br" | "p" | "div" | "tr" | "li" | "h1" | "h2" | "h3" | "blockquote") {
                     out.push('\n');
+                }
+                if matches!(t.as_str(), "/td" | "/th") {
+                    out.push('\t');
                 }
                 tag.clear();
             } else {
@@ -715,13 +718,13 @@ pub(crate) fn files_in(from: Vec<PathBuf>, want: impl Fn(&str) -> bool) -> (Vec<
 }
 
 /// Is this very file among the research files already?
-fn already_kept(db: &Db, p: &Path) -> bool {
-    let Some(name) = p.file_name().map(|n| n.to_string_lossy().to_string()) else { return false };
-    let Ok(size) = std::fs::metadata(p).map(|m| m.len()) else { return false };
-    db.research.iter().filter(|r| r.name == name && !r.file.is_empty()).any(|r| {
+fn already_kept(db: &Db, p: &Path) -> Option<u32> {
+    let name = p.file_name()?.to_string_lossy().to_string();
+    let size = std::fs::metadata(p).ok()?.len();
+    db.research.iter().filter(|r| r.name == name && !r.file.is_empty()).find(|r| {
         let kept = mfile(&r.file);
         std::fs::metadata(&kept).is_ok_and(|m| m.is_file() && m.len() == size) && matches!((std::fs::read(&kept), std::fs::read(p)), (Ok(a), Ok(b)) if a == b)
-    })
+    }).map(|r| r.id)
 }
 
 impl ResearchItem {
@@ -733,7 +736,7 @@ impl ResearchItem {
 
 impl App {
     /// Add research files: choose files (or a whole folder), and each becomes an item.
-    pub(crate) fn research_add(&mut self, folder: bool) {
+    pub(crate) fn research_add(&mut self, folder: bool, about: Option<u32>) {
         let mut paths: Vec<PathBuf> = Vec::new();
         if folder {
             let Some(dir) = rfd::FileDialog::new().set_title(crate::i18n::tr("Choose a folder of research files (or an exported Mail mailbox)")).set_directory(start_dir()).pick_folder() else { return };
@@ -746,18 +749,25 @@ impl App {
             }
             paths = v;
         }
-        self.research_add_paths(paths);
+        self.research_add_paths(paths, about);
     }
 
     /// Bring these in as research files; a folder brings in the files inside it.
-    pub(crate) fn research_add_paths(&mut self, from: Vec<PathBuf>) {
+    pub(crate) fn research_add_paths(&mut self, from: Vec<PathBuf>, about: Option<u32>) {
         let (paths, more) = files_in(from, |n| is_media_name(n) || matches!(ext_of(n).as_str(), "eml" | "emlx" | "mbox" | "msg"));
         let (mut n, mut had, mut errs) = (0, 0, Vec::new());
-        let link = if self.x.research_link_sel { self.sel.filter(|s| self.db.people.contains_key(s)) } else { None };
+        let link = about.filter(|s| self.db.people.contains_key(s));
         for p in paths {
             // the same file again (a folder dropped a second time for its new letters) is not kept twice
-            if already_kept(&self.db, &p) {
+            if let Some(id) = already_kept(&self.db, &p) {
                 had += 1;
+                // but it is about this person now, if it was not before
+                if let (Some(s), Some(r)) = (link, self.db.research.iter_mut().find(|r| r.id == id)) {
+                    if !r.people.contains(&s) {
+                        r.people.push(s);
+                        self.dirty = true;
+                    }
+                }
                 continue;
             }
             match items_from_file(&p) {
@@ -815,11 +825,11 @@ impl App {
         ui.horizontal_wrapped(|ui| {
             ui.menu_button(RichText::new(tr("+ Add")).strong(), |ui| {
                 if ui.button(tr("Files... (emails, scans, PDFs, documents, recordings)")).clicked() {
-                    self.research_add(false);
+                    self.research_add(false, if self.x.research_link_sel { self.sel } else { None });
                     ui.close_menu();
                 }
                 if ui.button(tr("A whole folder (or an exported Mail mailbox)...")).clicked() {
-                    self.research_add(true);
+                    self.research_add(true, if self.x.research_link_sel { self.sel } else { None });
                     ui.close_menu();
                 }
                 ui.separator();
@@ -892,11 +902,17 @@ impl App {
                         let on = self.x.research_sel == Some(*id);
                         let people: Vec<String> = r.people.iter().filter_map(|p| self.db.people.get(p)).map(|p| p.name.clone()).collect();
                         let resp = ui.add_sized([ui.available_width(), h - 4.0], egui::SelectableLabel::new(on, ""));
-                        let rect = resp.rect.shrink2(vec2(8.0, 4.0));
+                        let mut rect = resp.rect.shrink2(vec2(8.0, 4.0));
+                        if !r.file.is_empty() && r.email.is_none() {
+                            crate::docview::thumb(ui, Rect::from_min_size(rect.min - vec2(2.0, 2.0), vec2(34.0, rect.height() + 4.0)), &r.file);
+                        }
+                        rect.min.x += 42.0;
                         let col = ui.visuals().text_color();
                         let weak = ui.visuals().weak_text_color();
                         let badge = crate::i18n::trv(RKINDS.get(r.kind as usize).copied().unwrap_or("Other"));
                         ui.painter().text(rect.left_top(), Align2::LEFT_TOP, format!("{}  {}", r.title, r.date), FontId::proportional(14.0), col);
+                        // (which kind of document: a Word file and its PDF often share a name)
+                        let badge = if r.kind == 4 { format!("{badge} ({})", ext_of(&r.file).to_uppercase()) } else { badge.to_string() };
                         let mut sub = if people.is_empty() { badge.to_string() } else { format!("{badge} · {}", people.join(", ")) };
                         // found by the words inside it: show them
                         if within.contains(id) && !matches(&self.db, r, &q) {
@@ -910,15 +926,28 @@ impl App {
                         if resp.clicked() {
                             self.x.research_sel = Some(*id);
                         }
+                        if resp.double_clicked() && !r.file.is_empty() {
+                            crate::docview::open(&r.file, &r.title, &self.x.research_q);
+                        }
                     }
                 });
             });
             ui.separator();
-            ui.vertical(|ui| {
+            // with room enough, the file is shown to the right of its details; otherwise among them
+            let file = self.x.research_sel.and_then(|id| self.db.research.iter().find(|r| r.id == id)).filter(|r| !r.file.is_empty() && r.email.is_none()).map(|r| (r.file.clone(), r.title.clone()));
+            let (w, h) = (ui.available_width(), ui.available_height());
+            let beside = file.is_some() && w >= 640.0;
+            self.x.peek_beside = beside;
+            let (dw, find) = (if beside { (w * 0.48).min(620.0) } else { w }, self.x.research_q.clone());
+            ui.allocate_ui_with_layout(vec2(dw, h), egui::Layout::top_down(egui::Align::LEFT), |ui| {
                 egui::ScrollArea::vertical().id_salt("research_item").auto_shrink([false, false]).show(ui, |ui| {
                     self.research_item(ui, act);
                 });
             });
+            if let (true, Some((f, t))) = (beside, file) {
+                ui.separator();
+                ui.vertical(|ui| self.peek(ui, &f, &t, &find));
+            }
         });
     }
 
@@ -965,13 +994,7 @@ impl App {
                     _ => tr("Open"),
                 };
                 if ui.small_button(label).clicked() {
-                    if is_pdf(&r.file) {
-                        self.x.pdf_req = Some((mfile(&r.file), r.title.clone()));
-                    } else if r.kind == 5 {
-                        self.x.research_view_pic = Some(r.file.clone());
-                    } else {
-                        open_media(&r.file);
-                    }
+                    crate::docview::open(&r.file, &r.title, &self.x.research_q);
                 }
                 if ui.small_button(tr("Show in folder")).clicked() {
                     if let Some(p) = safe_media_path(&r.file).and_then(|p| p.parent().map(|d| d.to_path_buf())) {
@@ -1003,12 +1026,10 @@ impl App {
                 }
             }
         }
-        // a scan or picture is shown right here
-        if r.kind == 5 && !r.file.is_empty() {
-            let p = mfile(&r.file);
-            if p.is_file() {
-                ui.add(egui::Image::new(img_uri(&p)).max_height(320.0).max_width(ui.available_width()).rounding(4.0));
-            }
+        // the file itself is shown here when there is no room for it beside
+        if !r.file.is_empty() && r.email.is_none() && !self.x.peek_beside {
+            let find = self.x.research_q.clone();
+            ui.allocate_ui(vec2(ui.available_width(), 340.0), |ui| self.peek(ui, &r.file, &r.title, &find));
         }
         // an email, to read here
         if let Some(e) = &r.email {
@@ -1033,11 +1054,7 @@ impl App {
                         ui.horizontal(|ui| {
                             ui.label(n.as_str());
                             if ui.small_button(if is_pdf(f) { tr("Read") } else { tr("Open") }).clicked() {
-                                if is_pdf(f) {
-                                    self.x.pdf_req = Some((mfile(f), n.clone()));
-                                } else {
-                                    open_media(f);
-                                }
+                                crate::docview::open(f, n, &self.x.research_q);
                             }
                             if ui.small_button(tr("Add to Research")).on_hover_text(tr("Make this attachment an item of its own (a scan, a certificate...)")).clicked() {
                                 let nid = self.db.research_next_id();
@@ -1236,38 +1253,47 @@ impl App {
         }
     }
 
-    /// A picture from Research, shown large in a window of its own.
-    pub(crate) fn research_picture(&mut self, ctx: &egui::Context) {
-        let Some(f) = self.x.research_view_pic.clone() else { return };
-        let mut open = true;
-        crate::look::window(crate::look::wtitle(crate::i18n::tr("Scan"))).id(egui::Id::new("research_pic")).open(&mut open).default_size([800.0, 700.0]).show(ctx, |ui| {
-            egui::ScrollArea::both().show(ui, |ui| {
-                ui.add(egui::Image::new(img_uri(&mfile(&f))).max_width(ui.available_width()));
-            });
-        });
-        if !open {
-            self.x.research_view_pic = None;
-        }
-    }
-
     /// The research files about a person, for their Person page.
     pub(crate) fn person_research(&mut self, ui: &mut egui::Ui, id: u32) {
         let items: Vec<(u32, String, String, u8)> = self.db.research_for(id).iter().map(|r| (r.id, r.title.clone(), r.date.clone(), r.kind)).collect();
+        let tr = crate::i18n::tr;
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(crate::i18n::trf("Research files ({})", &["Research files (", ")"], &[items.len().to_string()])).size(17.0).strong());
+            if ui.small_button(tr("+ Add files...")).clicked() {
+                self.research_add(false, Some(id));
+            }
+        });
+        ui.separator();
         if items.is_empty() {
+            ui.label(RichText::new(tr("Letters, scans, PDFs and notes about this person. Add them here, or drop them on the window.")).weak());
             return;
         }
-        ui.add_space(6.0);
-        ui.label(RichText::new(crate::i18n::trf("Research files ({})", &["Research files (", ")"], &[items.len().to_string()])).strong());
-        for (rid, t, d, k) in items {
-            ui.horizontal(|ui| {
-                fixed_label(ui, 70.0, RichText::new(crate::i18n::trv(RKINDS.get(k as usize).copied().unwrap_or("Other"))).small().color(ui.visuals().hyperlink_color));
-                if ui.link(format!("{t}  {d}")).on_hover_text(crate::i18n::tr("Open in the Research tab")).clicked() {
-                    self.x.research_sel = Some(rid);
-                    self.x.research_tab = 0;
-                    self.view = View::Research;
-                }
-            });
-        }
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(12.0, 12.0);
+            for (rid, t, d, k) in items {
+                let Some(r) = self.db.research.iter().find(|r| r.id == rid) else { continue };
+                let (file, email) = (r.file.clone(), r.email.is_some());
+                ui.allocate_ui_with_layout(vec2(132.0, 190.0), egui::Layout::top_down(egui::Align::Center), |ui| {
+                    let (rect, resp) = ui.allocate_exact_size(vec2(132.0, 140.0), egui::Sense::click());
+                    let v = ui.visuals();
+                    ui.painter().rect(rect, 6.0, if resp.hovered() { v.widgets.hovered.bg_fill } else { v.faint_bg_color }, v.widgets.noninteractive.bg_stroke);
+                    if email || file.is_empty() || !crate::docview::thumb(ui, rect.shrink(6.0), &file) {
+                        ui.painter().text(rect.center(), Align2::CENTER_CENTER, crate::i18n::trv(RKINDS.get(k as usize).copied().unwrap_or("Other")), FontId::proportional(15.0), ui.visuals().hyperlink_color);
+                    }
+                    let mut details = false;
+                    if resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(&t).clicked() {
+                        if email || file.is_empty() { details = true } else { crate::docview::open(&file, &t, "") }
+                    }
+                    let name = if d.is_empty() { t.clone() } else { format!("{t}  {d}") };
+                    details |= ui.add(egui::Label::new(RichText::new(name).small().color(ui.visuals().hyperlink_color)).truncate().sense(egui::Sense::click())).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(tr("Open in the Research tab")).clicked();
+                    if details {
+                        self.x.research_sel = Some(rid);
+                        self.x.research_tab = 0;
+                        self.view = View::Research;
+                    }
+                });
+            }
+        });
     }
 
     /// Notes what was done in the research journal, when the automatic log is on.
@@ -1396,7 +1422,7 @@ mod tests {
                     app.research_view(ui, &mut act);
                     app.person_research(ui, p);
                 });
-                app.research_picture(ctx);
+                app.doc_window(ctx);
             });
         }
         assert_eq!(app.db.research.len(), 2);

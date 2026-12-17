@@ -98,7 +98,7 @@ fn own_pictures() -> Vec<String> {
 }
 
 /// Open a picture file, the right way up.
-fn open_upright(path: &std::path::Path) -> Option<image::DynamicImage> {
+pub(crate) fn open_upright(path: &std::path::Path) -> Option<image::DynamicImage> {
     use image::ImageDecoder;
     let mut d = image::ImageReader::open(path).ok()?.with_guessed_format().ok()?.into_decoder().ok()?;
     let o = d.orientation().ok();

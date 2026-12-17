@@ -746,6 +746,9 @@ pub(crate) struct Person {
     /// Research tasks for this person.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) todos: Vec<Todo>,
+    /// Suggestions of what to look for that were set aside (clues.rs).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) clue_off: Vec<String>,
     /// Profile picture cut from a face tag (takes the place of `portrait` when set).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) face_portrait: Option<FacePortrait>,
@@ -968,6 +971,9 @@ pub(crate) struct Db {
     /// The log of letters and emails sent and received while researching (Research tab).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) letters: Vec<crate::theories::Letter>,
+    /// Albums of photos and documents from any number of people (the Memories tab).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) albums: Vec<crate::albums::Album>,
 }
 
 /// A named set of people, and the steps it was made with.
@@ -984,7 +990,7 @@ pub(crate) struct Group {
 
 impl Default for Db {
     fn default() -> Self {
-        Db { title: String::new(), fact_types: Vec::new(), people: BTreeMap::new(), fams: Fams::default(), next: 0, media_folders: false, sample: false, sources: BTreeMap::new(), repos: BTreeMap::new(), notes: BTreeMap::new(), records: Vec::new(), bookmarks: Vec::new(), journal: Vec::new(), history: Vec::new(), place_coords: BTreeMap::new(), dna: Vec::new(), ver: 4, home: None, groups: Vec::new(), research: Vec::new(), notepad: Vec::new(), theories: Vec::new(), letters: Vec::new() }
+        Db { title: String::new(), fact_types: Vec::new(), people: BTreeMap::new(), fams: Fams::default(), next: 0, media_folders: false, sample: false, sources: BTreeMap::new(), repos: BTreeMap::new(), notes: BTreeMap::new(), records: Vec::new(), bookmarks: Vec::new(), journal: Vec::new(), history: Vec::new(), place_coords: BTreeMap::new(), dna: Vec::new(), ver: 4, home: None, groups: Vec::new(), research: Vec::new(), notepad: Vec::new(), theories: Vec::new(), letters: Vec::new(), albums: Vec::new() }
     }
 }
 

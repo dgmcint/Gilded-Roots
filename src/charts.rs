@@ -135,7 +135,7 @@ impl App {
         // on the canvas: it can be dragged about like the other charts
         // zoomed in, the fan is larger than the window and is dragged about
         let a = ui.available_rect_before_wrap();
-        self.clear_wallpaper(ui, Rect::from_min_max(pos2(a.min.x - 8.0, a.min.y), a.max + vec2(8.0, 8.0)));
+        self.paint_behind_fan(ui, Rect::from_min_max(pos2(a.min.x - 8.0, a.min.y), a.max + vec2(8.0, 8.0)));
         let avail = (ui.available_size() - vec2(84.0, 8.0)) * self.settings.zoom.max(1.0);
         let view = chart_canvas(ui, ("fan", root, gens), avail, |ui| {
         let (resp, mut painter) = ui.allocate_painter(avail, Sense::click());

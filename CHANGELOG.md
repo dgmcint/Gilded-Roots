@@ -10,6 +10,29 @@ Major work so far, in the order it was done.
 - **Wallpaper in the light looks** keeps the photo's own warmth instead of looking bleached, and on the Trees tab it
   shows in its own colors. In the dark looks it is the same brightness behind every chart and the toolbars.
 - **Light** and **Dark** on the Trees tab's floating toolbar change the colors at once.
+- **Files open inside Gilded Roots**: Word documents (old and new), Pages, RTF, text, OpenDocument, Excel and other
+  spreadsheets, saved web pages, emails and pictures (TIFF scans too), as PDFs already did. Find words in them, make them
+  bigger, turn pictures, or choose **Open in its own program**. The Research tab shows the file beside its details, and a
+  double click on it, or on the list, opens it. Pages, Numbers and Keynote files can be kept now.
+- **Recordings play inside Gilded Roots**, in a small player that stays open while you type out what is said. Many more
+  kinds of sound files are known (AIFF, CAF, WMA and others), which were taken for documents and would not open.
+- **Everything about a person in one place**: their Memories now also show the pictures of records on their sources,
+  their family's photos and their research files, each marked with where it is kept. **From sources** and **Research**
+  show only those.
+- **Albums** on the Memories tab: named collections of photos, documents and recordings from any number of people, in
+  your own order, with a picture on the front. Add to one with the **+** on any card, by choosing several, or by dropping
+  files on it. Click a picture and go through the album with the arrow keys.
+- **What to look for next** on a person's Research tab: the facts still missing, the censuses they should be in (with
+  their age then, and who in the household is found already), and other records to try. Search FamilySearch, put it on
+  the to-do list, or set it aside. Home and a new list, **Censuses to look for**, show them for all the ancestors.
+- **Fixed:** after **Renumber people**, research files, theories and letters could point to the wrong person. Merging two
+  people now keeps the second one's to-do list, research files, theories, letters, journal entries and DNA tests.
+- **Previews of the first page** of PDFs and documents wherever files are shown: Memories, a person's photos and
+  documents, Research, and the pictures of a source's record.
+- **Research files on a person's page**, under Research, with **+ Add files**. Files dropped on the window can be
+  kept as research about the selected person.
+- A picture behind the charts covers the wallpaper, and shows behind the fan chart too. **Let the wallpaper show
+  through** (Settings) mixes the two.
 - **Drag files in.** Drop files or a folder on the Research tab to keep them there; anywhere else you are asked
   whether they belong to the selected person or with your research files. Gilded Roots keeps its own copy.
   Folders inside folders come too, and a file that is already there is not added twice.

@@ -36,7 +36,7 @@ pub(crate) fn waiting() -> usize {
 
 /// Can this kind of file have words inside?
 pub(crate) fn readable(file: &str) -> bool {
-    matches!(ext_of(file).as_str(), "pdf" | "docx" | "odt" | "xlsx" | "ods" | "rtf" | "txt" | "md" | "csv" | "htm" | "html")
+    matches!(ext_of(file).as_str(), "pdf" | "doc" | "docx" | "odt" | "pages" | "key" | "numbers" | "xls" | "xlsx" | "ods" | "rtf" | "txt" | "md" | "csv" | "tsv" | "htm" | "html" | "mht" | "mhtml" | "webarchive")
 }
 
 /// What is known of this tree's files so far.
@@ -129,12 +129,14 @@ pub(crate) fn read(p: &Path) -> String {
     }
     let t = match ext_of(&name).as_str() {
         "pdf" => pdf(p),
-        "docx" => zipped(p, &["word/document.xml", "word/footnotes.xml", "word/endnotes.xml"]),
-        "odt" | "ods" => zipped(p, &["content.xml"]),
+        "ods" => zipped(p, &["content.xml"]),
         "xlsx" => zipped(p, &["xl/sharedStrings.xml"]),
-        "rtf" => rtf(&std::fs::read(p).unwrap_or_default()),
-        "htm" | "html" => crate::research::html_to_text(&String::from_utf8_lossy(&std::fs::read(p).unwrap_or_default())),
-        _ => String::from_utf8_lossy(&std::fs::read(p).unwrap_or_default()).into_owned(),
+        _ => {
+            let hook = quiet();
+            let r = std::panic::catch_unwind(|| crate::docread::words(p));
+            drop(hook);
+            r.unwrap_or_default()
+        }
     };
     tidy(&t)
 }
@@ -168,7 +170,7 @@ fn pdf(p: &Path) -> String {
 
 thread_local!(static QUIET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
 
-struct Quiet;
+pub(crate) struct Quiet;
 
 impl Drop for Quiet {
     fn drop(&mut self) {
@@ -177,7 +179,7 @@ impl Drop for Quiet {
 }
 
 /// While this is held, a failure on this thread is expected, and not worth telling anyone.
-fn quiet() -> Quiet {
+pub(crate) fn quiet() -> Quiet {
     QUIET.with(|q| q.set(true));
     Quiet
 }
@@ -220,7 +222,7 @@ fn xml(s: &str, out: &mut String) {
     }
 }
 
-fn entities(s: &str) -> String {
+pub(crate) fn entities(s: &str) -> String {
     if !s.contains('&') {
         return s.to_string();
     }
@@ -253,104 +255,6 @@ fn entities(s: &str) -> String {
         rest = &rest[j + 1..];
     }
     out + rest
-}
-
-/// The words of an RTF file, without its instructions, fonts, colours and pictures.
-fn rtf(b: &[u8]) -> String {
-    let mut out: Vec<u8> = Vec::new();
-    let mut text = String::new();
-    // for each open group: is it skipped, and how many stand-in letters follow a \u
-    let mut groups: Vec<(bool, usize)> = vec![(false, 1)];
-    let mut skip_next = 0usize;
-    let flush = |out: &mut Vec<u8>, text: &mut String| {
-        // plain RTF letters above 127 are Windows-1252, which is Latin-1 for names
-        text.extend(out.drain(..).map(|c| c as char));
-    };
-    let mut i = 0;
-    while i < b.len() {
-        let (skipped, _) = *groups.last().unwrap_or(&(false, 1));
-        match b[i] {
-            b'{' => groups.push(*groups.last().unwrap_or(&(false, 1))),
-            b'}' => {
-                if groups.len() > 1 {
-                    groups.pop();
-                }
-            }
-            b'\\' if i + 1 < b.len() => {
-                i += 1;
-                if b[i].is_ascii_alphabetic() {
-                    let s = i;
-                    while i < b.len() && b[i].is_ascii_alphabetic() {
-                        i += 1;
-                    }
-                    let word = std::str::from_utf8(&b[s..i]).unwrap_or("");
-                    let n = i;
-                    if i < b.len() && b[i] == b'-' {
-                        i += 1;
-                    }
-                    while i < b.len() && b[i].is_ascii_digit() {
-                        i += 1;
-                    }
-                    let num: Option<i32> = std::str::from_utf8(&b[n..i]).ok().and_then(|s| s.parse().ok());
-                    if i < b.len() && b[i] == b' ' {
-                        i += 1;
-                    }
-                    match word {
-                        "fonttbl" | "colortbl" | "stylesheet" | "info" | "pict" | "listtable" | "listoverridetable" | "themedata" | "datastore" | "generator" | "object" => {
-                            if let Some(g) = groups.last_mut() {
-                                g.0 = true;
-                            }
-                        }
-                        "par" | "line" | "tab" | "cell" | "row" | "sect" | "page" if !skipped => out.push(b' '),
-                        "uc" => {
-                            if let Some(g) = groups.last_mut() {
-                                g.1 = num.unwrap_or(1).max(0) as usize;
-                            }
-                        }
-                        "u" if !skipped => {
-                            flush(&mut out, &mut text);
-                            if let Some(c) = num.and_then(|n| char::from_u32(if n < 0 { n + 65536 } else { n } as u32)) {
-                                text.push(c);
-                            }
-                            skip_next = groups.last().map_or(1, |g| g.1);
-                        }
-                        _ => {}
-                    }
-                    continue;
-                }
-                match b[i] {
-                    b'\'' if i + 2 < b.len() => {
-                        let c = std::str::from_utf8(&b[i + 1..i + 3]).ok().and_then(|h| u8::from_str_radix(h, 16).ok());
-                        i += 2;
-                        if skip_next > 0 {
-                            skip_next -= 1;
-                        } else if let (false, Some(c)) = (skipped, c) {
-                            out.push(c);
-                        }
-                    }
-                    b'*' => {
-                        if let Some(g) = groups.last_mut() {
-                            g.0 = true;
-                        }
-                    }
-                    b'~' if !skipped => out.push(b' '),
-                    c @ (b'\\' | b'{' | b'}') if !skipped => out.push(c),
-                    _ => {}
-                }
-            }
-            b'\r' | b'\n' => {}
-            c => {
-                if skip_next > 0 {
-                    skip_next -= 1;
-                } else if !skipped {
-                    out.push(c);
-                }
-            }
-        }
-        i += 1;
-    }
-    flush(&mut out, &mut text);
-    text
 }
 
 #[cfg(test)]
