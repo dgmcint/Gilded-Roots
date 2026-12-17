@@ -12,7 +12,7 @@ Major work so far, in the order it was done.
   saved web pages, both on the Research tab and in Search everything. Scans have no words to find, so type out what they say.
   The Research tab shows the words it found under each file.
 
-## 1.3.0 (in progress)
+## 1.3.0
 - **Photo book** (Reports > Photo book): a coffee table book of one family, filled in from the tree and designed in
   a window of its own. Choose from 38 styles, from the monks of Iona to the 1950s and folk painting from where your family
   came from; add and remove pages from a library; click any words or photo to change them; add stickers; and leave
