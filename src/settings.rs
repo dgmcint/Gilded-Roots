@@ -209,6 +209,12 @@ pub(crate) struct Settings {
     /// the cards (both 0 to 1).
     #[serde(default)]
     pub(crate) tree_blur: f32,
+    /// How far the charts move for the mouse or trackpad (1 is the usual), and whether they are
+    /// held still.
+    #[serde(default = "usual_speed")]
+    pub(crate) chart_speed: f32,
+    #[serde(default)]
+    pub(crate) chart_hold: bool,
     #[serde(default)]
     pub(crate) card_clear: f32,
     /// The last choices in the Import options window.
@@ -383,7 +389,7 @@ pub(crate) fn default_bg() -> [u8; 3] {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { dark: true, accent: DEFAULT_ACCENT, bg: default_bg(), gens: default_gens(), hide_living: true, mic: String::new(), zoom: 1.0, home: None, dock: default_dock(), dock_w: default_dock_w(), ui_scale: 1.0, name_style: 0, date_style: 0, paper_a4: false, box_photos: true, box_places: false, box_ids: false, photo_size: 1, show_history: true, current_tree: String::new(), recent_trees: Vec::new(), tree_info: Default::default(), backup_every: 0, backup_keep: 14, backup_extra: String::new(), win: None, win_max: false, layouts: Vec::new(), reports: Vec::new(), map_style: 0, light_bg: default_light_bg(), ink: None, mem_kind: 0, mem_by_person: false, pmem_kind: 0, import: ImportChoices::default(), tb_main: true, tb_tab: true, tb_words: true, tb_large: false, tb_hidden: Vec::new(), language: String::new(), tour_done: Vec::new(), system_font: true, auto_log: true, ped_style: 1, ped_colours: 0, ped_band: false, high_contrast: false, cb_colours: false, focus_ring: true, glass: String::new(), start_home: true, home_cards: default_home_cards(), accent_gold: true, auto_dark: false, glass_splash: false, see_through: false, glass_frost: default_frost(), float_tb: true, ped_family: true, ped_siblings: true, ped_marks: true, first_line_mother: false, mem_group: true, mem_tile: 1, facts_family: true, tree_dbl: 0, fam_dbl: 0, bg_family: false, bg_home: false, bg_family_pic: String::new(), bg_home_pic: String::new(), person_tab: default_person_tab(), show_lds: false, book_browser: false, report_browser: false, wall: Default::default(), forms: Default::default(), wallpaper: String::new(), wallpaper_show: crate::wallpaper::default_show(), ped_mode: 0, tl_mode: 0, gfx_wgpu: false, tree_bg: String::new(), tree_bg_strength: 0.2, tree_blur: 0.0, card_clear: 0.0, update_check: false, update_day: 0, update_skip: String::new() }
+        Settings { dark: true, accent: DEFAULT_ACCENT, bg: default_bg(), gens: default_gens(), hide_living: true, mic: String::new(), zoom: 1.0, home: None, dock: default_dock(), dock_w: default_dock_w(), ui_scale: 1.0, name_style: 0, date_style: 0, paper_a4: false, box_photos: true, box_places: false, box_ids: false, photo_size: 1, show_history: true, current_tree: String::new(), recent_trees: Vec::new(), tree_info: Default::default(), backup_every: 0, backup_keep: 14, backup_extra: String::new(), win: None, win_max: false, layouts: Vec::new(), reports: Vec::new(), map_style: 0, light_bg: default_light_bg(), ink: None, mem_kind: 0, mem_by_person: false, pmem_kind: 0, import: ImportChoices::default(), tb_main: true, tb_tab: true, tb_words: true, tb_large: false, tb_hidden: Vec::new(), language: String::new(), tour_done: Vec::new(), system_font: true, auto_log: true, ped_style: 1, ped_colours: 0, ped_band: false, high_contrast: false, cb_colours: false, focus_ring: true, glass: String::new(), start_home: true, home_cards: default_home_cards(), accent_gold: true, auto_dark: false, glass_splash: false, see_through: false, glass_frost: default_frost(), float_tb: true, ped_family: true, ped_siblings: true, ped_marks: true, first_line_mother: false, mem_group: true, mem_tile: 1, facts_family: true, tree_dbl: 0, fam_dbl: 0, bg_family: false, bg_home: false, bg_family_pic: String::new(), bg_home_pic: String::new(), person_tab: default_person_tab(), show_lds: false, book_browser: false, report_browser: false, wall: Default::default(), forms: Default::default(), wallpaper: String::new(), wallpaper_show: crate::wallpaper::default_show(), ped_mode: 0, tl_mode: 0, gfx_wgpu: false, tree_bg: String::new(), tree_bg_strength: 0.2, tree_blur: 0.0, chart_speed: 1.0, chart_hold: false, card_clear: 0.0, update_check: false, update_day: 0, update_skip: String::new() }
     }
 }
 
@@ -603,6 +609,10 @@ pub(crate) fn swatch_grid(ui: &mut egui::Ui, list: &[(&str, [u8; 3])], cur: &mut
 
 pub(crate) fn settings_path() -> PathBuf {
     config_dir().join("settings.json")
+}
+
+fn usual_speed() -> f32 {
+    1.0
 }
 
 impl Settings {
@@ -828,7 +838,7 @@ pub(crate) fn apply_theme(ctx: &egui::Context, settings: &Settings) {
     }
     // Wallpaper: the panels let a little of it through
     if !glass && !settings.wallpaper.is_empty() {
-        let p = v.panel_fill;
+        let p = crate::wallpaper::ground(settings, v.panel_fill);
         v.panel_fill = glass_rgba(p.r(), p.g(), p.b(), (crate::wallpaper::veil(settings) * 255.0) as u8);
     }
     // High contrast: every button and box gets a clear outline in the text colour, and the text is
@@ -850,6 +860,7 @@ pub(crate) fn apply_theme(ctx: &egui::Context, settings: &Settings) {
     let texts = [v.widgets.noninteractive.fg_stroke.color, v.widgets.inactive.fg_stroke.color, v.widgets.active.fg_stroke.color];
     // (with glass the panels are see-through, so judge against the backdrop's own colour)
     let behind = if glass || !settings.wallpaper.is_empty() { Color32::from_rgb(if dark { bg[0] } else { settings.light_bg[0] }, if dark { bg[1] } else { settings.light_bg[1] }, if dark { bg[2] } else { settings.light_bg[2] }) } else { v.panel_fill };
+    let behind = crate::wallpaper::ground(settings, behind);
     // Faint text (hints, IDs, empty "-") is the text colour mixed halfway toward this colour, so
     // it must be the background the text actually sits on; egui's default (near-black for dark
     // themes, see-through for glass) made faint text vanish on lighter or blue schemes.

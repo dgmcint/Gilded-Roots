@@ -5,6 +5,11 @@ Major work so far, in the order it was done.
 ## 1.4.0 (in progress)
 - **Two new sliders for the picture behind the charts** (Settings > Charts): **Blur** softens a busy photo, and **Cards on
   the charts** lets it show through the cards.
+- **Moving around the charts** (Settings > Charts): make scrolling and pinching slower or faster, or **Hold the chart
+  still** so the mouse and trackpad leave it alone. Also on the floating toolbar.
+- **Wallpaper in the light looks** keeps the photo's own warmth instead of looking bleached, and on the Trees tab it
+  shows in its own colors. In the dark looks it is the same brightness behind every chart and the toolbars.
+- **Light** and **Dark** on the Trees tab's floating toolbar change the colors at once.
 - **Drag files in.** Drop files or a folder on the Research tab to keep them there; anywhere else you are asked
   whether they belong to the selected person or with your research files. Gilded Roots keeps its own copy.
   Folders inside folders come too, and a file that is already there is not added twice.
@@ -15,6 +20,9 @@ Major work so far, in the order it was done.
 ## 1.3.1
 - **Pictures behind the charts** are faint, not bleached, at the lower end of the slider: they fade into the photo's own
   tone instead of into white.
+- **Wallpaper in the light looks** keeps the photo's own warmth instead of looking bleached, and on the Trees tab it
+  shows in its own colors, light or dark.
+- **Light** and **Dark** on the Trees tab's floating toolbar change the colors at once.
 - The Mac download, which was missing from 1.3.0.
 
 ## 1.3.0

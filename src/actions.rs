@@ -72,6 +72,7 @@ impl App {
                 match k {
                     0 => self.settings.ped_family = on,
                     1 => self.settings.ped_siblings = on,
+                    3 => self.settings.chart_hold = on,
                     _ => self.settings.ped_marks = on,
                 }
                 save_settings(&self.settings);

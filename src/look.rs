@@ -778,6 +778,21 @@ impl App {
                         }
                     });
                 });
+                section(ui, tr("Moving around the charts"), &mut |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(tr("Scrolling and pinching"));
+                        ui.add_enabled_ui(!self.settings.chart_hold, |ui| {
+                            ui.label(tr("Slow"));
+                            changed |= ui.add(egui::Slider::new(&mut self.settings.chart_speed, 0.1..=2.0).show_value(false)).changed();
+                            ui.label(tr("Fast"));
+                            if (self.settings.chart_speed - 1.0).abs() > 0.01 && ui.small_button(tr("Usual speed")).clicked() {
+                                self.settings.chart_speed = 1.0;
+                                changed = true;
+                            }
+                        });
+                    });
+                    changed |= ui.checkbox(&mut self.settings.chart_hold, tr("Hold the chart still")).on_hover_text(tr("The mouse and trackpad no longer move or resize the chart. The buttons on the floating toolbar still do.")).changed();
+                });
                 section(ui, tr("Chart boxes"), &mut |ui| {
                     changed |= ui.checkbox(&mut self.settings.box_photos, tr("Show photos")).changed();
                     changed |= ui.checkbox(&mut self.settings.box_places, tr("Show birthplace")).changed();

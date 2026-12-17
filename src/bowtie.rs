@@ -95,7 +95,7 @@ impl App {
             let mut painter = painter;
             painter.set_clip_rect(ui.clip_rect());
             if resp.hovered() {
-                let zd = ui.input(|i| i.zoom_delta());
+                let zd = crate::views::chart_pinch(ui);
                 if (zd - 1.0).abs() > 0.001 {
                     *act = Some(Action::SetZoom((z * zd).clamp(0.25, 1.8)));
                 }

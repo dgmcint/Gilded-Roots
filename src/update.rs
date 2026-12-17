@@ -72,11 +72,17 @@ impl App {
                 }
             }
         }
+        // light or dark may be chosen somewhere that cannot repaint the colours itself (the floating
+        // toolbar on the Trees tab)
+        if (ctx.theme() == egui::Theme::Dark) != self.settings.dark {
+            apply_theme(ctx, &self.settings);
+        }
         crate::look::note_screen(ctx);
         paint_glass_backdrop(ctx, &self.settings);
         crate::wallpaper::paint(ctx, &self.settings);
         let mut act: Option<Action> = None;
         self.type_pending_letter(ctx);
+        crate::views::CHART_SPEED.store(if self.settings.chart_hold { 0 } else { (self.settings.chart_speed.clamp(0.1, 2.0) * 100.0) as u32 }, Ordering::Relaxed);
         NAME_STYLE.store(self.settings.name_style, Ordering::Relaxed);
         DATE_STYLE.store(self.settings.date_style, Ordering::Relaxed);
         PAPER_A4.store(self.settings.paper_a4, Ordering::Relaxed);

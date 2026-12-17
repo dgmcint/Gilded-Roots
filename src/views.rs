@@ -36,6 +36,18 @@ fn open_at(ui: &egui::Ui, key: impl std::hash::Hash, tall: f32, y: f32) {
 }
 
 
+/// How far the charts move for the mouse or trackpad, in hundredths: 0 when they are held still.
+pub(crate) static CHART_SPEED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(100);
+
+fn chart_speed() -> f32 {
+    CHART_SPEED.load(Ordering::Relaxed) as f32 / 100.0
+}
+
+/// Pinching, or the wheel with Ctrl or Cmd, at the speed chosen for the charts.
+pub(crate) fn chart_pinch(ui: &egui::Ui) -> f32 {
+    ui.input(|i| i.zoom_delta()).powf(chart_speed())
+}
+
 pub(crate) fn chart_canvas(ui: &mut egui::Ui, key: impl std::hash::Hash, size: egui::Vec2, add: impl FnOnce(&mut egui::Ui)) -> Rect {
     // Centre (on the side toolbar) starts every chart afresh
     let round = ui.ctx().data(|d| d.get_temp::<u32>(egui::Id::new("recentre"))).unwrap_or(0);
@@ -45,7 +57,9 @@ pub(crate) fn chart_canvas(ui: &mut egui::Ui, key: impl std::hash::Hash, size: e
     let bg = ui.interact(view, id.with("bg"), Sense::drag());
     let mut pan = ui.ctx().data(|d| d.get_temp::<egui::Vec2>(id)).unwrap_or(egui::Vec2::ZERO);
     let mut moved = false;
-    if bg.dragged() {
+    let speed = chart_speed();
+    if bg.dragged() && speed > 0.0 {
+        // (a drag keeps to the pointer, whatever the speed)
         pan += bg.drag_delta();
         moved = true;
     }
@@ -68,12 +82,12 @@ pub(crate) fn chart_canvas(ui: &mut egui::Ui, key: impl std::hash::Hash, size: e
     if ui.rect_contains_pointer(view) {
         let sd = ui.input(|i| i.smooth_scroll_delta);
         if sd != egui::Vec2::ZERO {
-            pan += sd;
+            pan += sd * speed;
             moved = true;
             ui.input_mut(|i| i.smooth_scroll_delta = egui::Vec2::ZERO);
         }
     }
-    if bg.dragged() {
+    if bg.dragged() && speed > 0.0 {
         ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
     }
     if moved {
@@ -319,6 +333,11 @@ impl App {
             }
         }
         ui.separator();
+        let mut hold = s.chart_hold;
+        if ui.checkbox(&mut hold, tr("Hold the chart still")).on_hover_text(tr("The mouse and trackpad no longer move or resize the chart. The buttons on the floating toolbar still do.")).changed() {
+            *act = Some(Action::ChartShow(3, hold));
+        }
+        ui.separator();
         ui.horizontal(|ui| {
             if ui.selectable_label(!s.dark, tr("Light")).clicked() {
                 *act = Some(Action::Dark(false));
@@ -484,7 +503,7 @@ fn tone(ctx: &egui::Context, path: &std::path::Path) -> Option<Color32> {
     None
 }
 
-fn average(i: &image::RgbImage) -> Color32 {
+pub(crate) fn average(i: &image::RgbImage) -> Color32 {
     let n = (i.width() as u64 * i.height() as u64).max(1);
     let t = i.pixels().fold([0u64; 3], |t, p| std::array::from_fn(|k| t[k] + p.0[k] as u64));
     Color32::from_rgb((t[0] / n) as u8, (t[1] / n) as u8, (t[2] / n) as u8)
@@ -540,6 +559,7 @@ impl App {
         let c = self.chart_stage_solid(ui);
         if self.settings.glass.is_empty() && !self.settings.wallpaper.is_empty() {
             // over a wallpaper: deeper than the panel it sits on, but still letting some through
+            let c = crate::wallpaper::ground(&self.settings, c);
             return glass_rgba(c.r(), c.g(), c.b(), 110);
         }
         c
@@ -569,6 +589,7 @@ impl App {
         let a = ui.available_rect_before_wrap();
         let r = Rect::from_min_max(pos2(a.min.x - 8.0, a.min.y + 4.0), pos2(a.max.x + 8.0, a.max.y + 8.0));
         ui.painter().rect_filled(r, 0.0, self.chart_stage(ui));
+        self.clear_wallpaper(ui, r);
         self.paint_tree_picture(ui, r);
         ui.add_space(8.0);
     }
@@ -594,6 +615,19 @@ impl App {
         }
     }
 
+    /// Behind a chart the wallpaper shows in its own colours, the more so the stronger it is set:
+    /// the names there are on cards, or have a ground of their own, so it needs no veil.
+    pub(crate) fn clear_wallpaper(&self, ui: &egui::Ui, r: Rect) {
+        if self.settings.glass.is_empty() && !self.settings.high_contrast {
+            crate::wallpaper::paint_part(ui, &self.settings, r, 0.15 + 0.85 * self.settings.wallpaper_show.clamp(0.0, 1.0));
+        }
+    }
+
+    /// Is there a picture right behind the charts?
+    fn over_picture(&self) -> bool {
+        !self.settings.tree_bg.is_empty() || (!self.settings.wallpaper.is_empty() && self.settings.glass.is_empty())
+    }
+
     pub(crate) fn paint_tree_picture(&self, ui: &egui::Ui, r: Rect) {
         let pic = self.settings.tree_bg.clone();
         // at the strongest it is the photo itself, not faded at all: the cards are solid, and
@@ -616,7 +650,7 @@ impl App {
 
     /// The lines of a chart, with a light edge (dark in the dark looks) when a picture is behind.
     pub(crate) fn wire(&self, ui: &egui::Ui, painter: &egui::Painter, at: Vec<egui::Pos2>, line: Stroke) {
-        if self.settings.tree_bg.is_empty() {
+        if !self.over_picture() {
             painter.add(egui::Shape::line(at, line));
             return;
         }
@@ -627,7 +661,7 @@ impl App {
 
     /// Words straight on the chart's backdrop, on a ground of their own when a picture is behind.
     pub(crate) fn words_on_chart(&self, ui: &egui::Ui, painter: &egui::Painter, at: egui::Pos2, t: String, size: f32, ink: Color32) {
-        let pic = !self.settings.tree_bg.is_empty();
+        let pic = self.over_picture();
         let v = ui.visuals();
         let g = painter.layout_no_wrap(t, FontId::proportional(size), if pic { v.strong_text_color() } else { ink });
         if pic {
@@ -731,7 +765,7 @@ impl App {
             // the chart can be dragged past where it was laid out, so paint anywhere in sight
             painter.set_clip_rect(ui.clip_rect());
             if resp.hovered() {
-                let zd = ui.input(|i| i.zoom_delta());
+                let zd = crate::views::chart_pinch(ui);
                 if (zd - 1.0).abs() > 0.001 {
                     *act = Some(Action::SetZoom((z * zd).clamp(0.25, 1.8)));
                 }
@@ -1138,7 +1172,7 @@ impl App {
             // the chart can be dragged past where it was laid out, so paint anywhere in sight
             painter.set_clip_rect(ui.clip_rect());
             if resp.hovered() {
-                let zd = ui.input(|i| i.zoom_delta());
+                let zd = crate::views::chart_pinch(ui);
                 if (zd - 1.0).abs() > 0.001 {
                     *act = Some(Action::SetZoom((z * zd).clamp(0.25, 1.8)));
                 }
