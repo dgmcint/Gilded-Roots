@@ -547,7 +547,7 @@ impl App {
             let ink = if dark { Color32::WHITE } else { Color32::BLACK };
             return (Stroke::new(1.5_f32, ink), Stroke::new(1.5_f32, ink), box_c, hover_c, ink, ink, accent);
         }
-        let clear = if self.settings.tree_bg.is_empty() { 0.0 } else { self.settings.card_clear };
+        let clear = if self.over_picture() { self.settings.card_clear } else { 0.0 };
         let see = |c| clear_card(c, clear, dark);
         // the smaller print is darkened to match, as its ground is no longer plain
         let head_c = head_c.lerp_to_gamma(ink_c, clear.clamp(0.0, 1.0));
