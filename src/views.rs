@@ -477,13 +477,12 @@ impl App {
 
     /// The backdrop behind a tree chart, darker (or on light, greyer) than the cards on it.
     pub(crate) fn chart_stage(&self, ui: &egui::Ui) -> Color32 {
-        let c = self.chart_stage_solid(ui);
         if self.settings.glass.is_empty() && !self.settings.wallpaper.is_empty() {
-            // over a wallpaper: deeper than the panel it sits on, but still letting some through
-            let c = crate::wallpaper::ground(&self.settings, c);
-            return glass_rgba(c.r(), c.g(), c.b(), 110);
+            // over a wallpaper the chart has no backdrop of its own, which would leave an edge
+            // across the picture under the toolbars
+            return Color32::TRANSPARENT;
         }
-        c
+        self.chart_stage_solid(ui)
     }
 
     fn chart_stage_solid(&self, ui: &egui::Ui) -> Color32 {
@@ -536,10 +535,11 @@ impl App {
         }
     }
 
-    /// Behind a chart the wallpaper shows in its own colours, the more so the stronger it is set:
-    /// the names there are on cards, or have a ground of their own, so it needs no veil.
+    /// In the light looks the wallpaper shows in its own colours behind a chart, the more so the
+    /// stronger it is set: under the pale veil red goes pink, and the names there are on cards, or
+    /// have a ground of their own, so it needs none. (The dark looks keep one even picture.)
     pub(crate) fn clear_wallpaper(&self, ui: &egui::Ui, r: Rect) {
-        if self.settings.glass.is_empty() && !self.settings.high_contrast {
+        if !self.settings.dark && self.settings.glass.is_empty() && !self.settings.high_contrast {
             crate::wallpaper::paint_part(ui, &self.settings, r, 0.15 + 0.85 * self.settings.wallpaper_show.clamp(0.0, 1.0));
         }
     }
