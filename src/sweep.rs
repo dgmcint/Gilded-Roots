@@ -151,3 +151,15 @@ fn toolbar_heard_and_pressed() {
     for _ in 0..2 { let _ = ctx.run(input(), |c| app.frame(c)); }
     assert_eq!(app.sel, first, "the toolbar Home, pressed as a screen reader would, goes to the home person");
 }
+
+/// Writes the sample family as the tree in a fresh data folder, for screenshots.
+/// `HOME=/tmp/shots cargo test write_sample_tree -- --ignored`
+#[test]
+#[ignore]
+fn write_sample_tree() {
+    let db = crate::sample::sample_family();
+    let dir = crate::storage::base_dir();
+    std::fs::create_dir_all(&dir).unwrap();
+    crate::storage::save_db_to(&dir, &db).unwrap();
+    eprintln!("WROTE {}", dir.display());
+}
