@@ -2,7 +2,7 @@
 
 Major work so far, in the order it was done.
 
-## 1.4.0 (in progress)
+## 1.4.0 (17 December 2026)
 - **DNA results look as the testing companies show them.** Ethnicity regions sit under the company's headings with a
   bar each, and "<2%" stays "less than"; FamilyTreeDNA's myOrigins file can be imported, and Ancestry's smaller regions
   (Devon & Somerset, Scottish Lowlands and the rest) have their own places on the map. Y-DNA markers come in all at once,
