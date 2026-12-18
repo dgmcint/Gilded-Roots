@@ -75,10 +75,12 @@ and photos came across, and anything that could not be carried over. Your origin
   PDFs, documents and saved web pages. Tag and search them, link them to the people, facts and families they are
   about, type a transcription, and cite one as a source's evidence in one click. Also theories (evidence for and
   against), a letters log, a research notepad (F10), and **Search everything** across the whole tree.
-- **DNA.** Autosomal results (ethnicity table, bar chart and map; match lists with shared cM and a "How related?"
-  guide), Y-DNA and mtDNA (haplogroup, markers or mutations, matches, and the direct line drawn on the map).
-  Match lists import from CSV, tab-separated and Excel files exported by FTDNA, Ancestry, 23andMe, MyHeritage
-  and others.
+- **DNA**, laid out the way the testing companies show it. Ethnicity under each company's headings with a bar and
+  a map (pasted from the site, or FamilyTreeDNA's myOrigins file); match lists with shared cM and a "How related?"
+  guide. Y-DNA markers imported all at once (up to 838 from a Big Y) in FamilyTreeDNA's panels; an mtDNA
+  full-sequence (FASTA) file compared with the reference and shown as HVR1, HVR2 and coding-region tables; and the
+  direct father's or mother's line drawn on the map. Match lists import from CSV, tab-separated and Excel files
+  exported by FTDNA, 23andMe, MyHeritage and others. Raw DNA data is never needed.
 - **Printable forms.** Blank family group sheets and 4- or 5-generation pedigree charts (plain or with LDS
   ordinance boxes), and census worksheets for the US (1790–1950), Canada (1851–1931) and England and Wales
   (1841–1921).
