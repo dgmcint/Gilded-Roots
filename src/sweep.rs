@@ -106,3 +106,48 @@ fn sweep_every_command_and_page() {
     }
     assert!(bad.is_empty(), "{} stopped the program", bad.len());
 }
+
+#[test]
+#[ignore]
+/// The toolbar buttons are in the screen-reader tree, and pressing Home there goes home.
+fn toolbar_heard_and_pressed() {
+    let home = std::env::temp_dir().join(format!("gr-ak-{}", std::process::id()));
+    std::fs::create_dir_all(&home).unwrap();
+    std::env::set_var("HOME", &home);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::for_test(crate::sample::sample_family());
+    app.view = View::Person;
+    let input = || egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1500.0, 950.0))), ..Default::default() };
+    let mut out = None;
+    for _ in 0..3 { out = Some(ctx.run(input(), |c| app.frame(c))); }
+    let up = out.unwrap().platform_output.accesskit_update.expect("tree");
+    let mut home_id = None;
+    for (id, n) in &up.nodes {
+        let l = n.name().unwrap_or("");
+        if ["Home", "Quick jump", "Undo", "Add person"].contains(&l) {
+            eprintln!("{:?} {:?} {:?} {:?}", id, n.role(), l, n.bounds());
+            if l == "Home" && n.role() == egui::accesskit::Role::Button { home_id = Some(*id); }
+        }
+    }
+    if let Some(h) = home_id {
+        let mut cur = h; let mut path = vec![];
+        'up: loop {
+            for (id, n) in &up.nodes { if n.children().contains(&cur) { path.push(format!("{:?}", n.role())); cur = *id; continue 'up; } }
+            break;
+        }
+        eprintln!("PATH {:?} root {:?} reached_root {}", path, up.tree.as_ref().map(|t| t.root), up.tree.as_ref().map(|t| t.root) == Some(cur));
+    }
+    let first = app.db.home;
+    eprintln!("home {:?} sel {:?}", first, app.sel);
+    let other = app.db.people.keys().copied().find(|k| Some(*k) != first).unwrap();
+    app.goto(other);
+    for _ in 0..2 { let _ = ctx.run(input(), |c| app.frame(c)); }
+    eprintln!("after goto sel {:?}", app.sel);
+    let hid = home_id.expect("toolbar Home has no node");
+    let mut i = input();
+    i.events.push(egui::Event::AccessKitActionRequest(egui::accesskit::ActionRequest { action: egui::accesskit::Action::Default, target: hid, data: None }));
+    let _ = ctx.run(i, |c| app.frame(c));
+    for _ in 0..2 { let _ = ctx.run(input(), |c| app.frame(c)); }
+    assert_eq!(app.sel, first, "the toolbar Home, pressed as a screen reader would, goes to the home person");
+}

@@ -89,6 +89,15 @@ fn northern(place: &str) -> bool {
     p.split(',').map(|x| x.trim().trim_start_matches("county ").trim_start_matches("co. ").trim_start_matches("co ")).any(|x| x == "northern ireland" || x == "belfast" || SIX.contains(&x))
 }
 
+/// "About 34 years old then", or for the very young "Under a year old then".
+fn age_then(n: i32) -> String {
+    match n {
+        ..=0 => crate::i18n::tr("Under a year old then").to_string(),
+        1 => crate::i18n::tr("About 1 year old then").to_string(),
+        n => crate::i18n::trf("About {} years old then", &["About ", " years old then"], &[n.to_string()]),
+    }
+}
+
 /// Whether some words speak of the census of a year: the two close together.
 pub(crate) fn tells_census(text: &str, y: &str) -> bool {
     const WORDS: [&str; 9] = ["census", "censo", "censimento", "recensement", "volksz", "volkstelling", "folketelling", "folket\u{00E6}lling", "folkr\u{00E4}kning"];
@@ -311,7 +320,7 @@ impl Db {
                         Land::Ireland => trf("{} Irish census", &["", " Irish census"], &[n.clone()]),
                         _ => trf("{} Norwegian census", &["", " Norwegian census"], &[n.clone()]),
                     };
-                    let mut why = vec![trf("About {} years old then", &["About ", " years old then"], &[(y - b).to_string()])];
+                    let mut why = vec![age_then(y - b)];
                     if died.is_none() && y > at.last().map_or(0, |x| x.0) {
                         why.push(tr("if still living").into());
                     }
@@ -339,7 +348,7 @@ impl Db {
                 before == Some(Land::Us) && after.map_or(true, |a| a == Land::Us)
             };
             let alive = |y: i32| b < y && died.map_or(y - b < 80, |d| d > y);
-            let age = |y: i32| trf("About {} years old then", &["About ", " years old then"], &[(y - b).to_string()]);
+            let age = |y: i32| age_then(y - b);
             let military = known.has(&["Military", "Military Service", "Military service", "Military Discharge"]);
             if p.sex == "M" {
                 if (1820..=1847).contains(&b) && alive(1861) && in_us(1861, 1865) && !military && !known.says(&["civil war", "union army", "confederate", "infantry", "cavalry", "pension"]) {

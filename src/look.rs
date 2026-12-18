@@ -402,7 +402,9 @@ impl App {
         }
         let mut open = true;
         let mut changed = false;
-        let (w, h) = (900.0, 600.0);
+        // as tall as the screen allows, so the pages fit without scrolling
+        let h = (ctx.screen_rect().height() - 110.0).clamp(560.0, 820.0);
+        let w = 900.0;
         crate::look::window(crate::look::wtitle(crate::i18n::tr("Settings")))
             .id(egui::Id::new("settings_window"))
             .open(&mut open)
@@ -612,6 +614,8 @@ impl App {
                 section(ui, tr("Pictures behind the tabs"), &mut |ui| {
                     changed |= self.tab_pictures_ui(ui);
                 });
+            }
+            1 => {
                 section(ui, tr("Color scheme"), &mut |ui| {
                     let started_clear = settings::WINDOW_SEE_THROUGH.load(std::sync::atomic::Ordering::Relaxed);
                     let mut restart = false;
@@ -639,8 +643,6 @@ impl App {
                         self.restart_app(ctx);
                     }
                 });
-            }
-            1 => {
                 section(ui, tr("Accent color"), &mut |ui| {
                     changed |= swatch_grid(ui, &PRESETS, &mut self.settings.accent, false);
                     ui.horizontal(|ui| {
@@ -770,9 +772,6 @@ impl App {
                             save_settings(&self.settings);
                         }
                     }
-                });
-                section(ui, tr("Pictures behind the tabs"), &mut |ui| {
-                    changed |= self.tab_pictures_ui(ui);
                 });
                 section(ui, tr("Generations"), &mut |ui| {
                     ui.horizontal_wrapped(|ui| {

@@ -403,10 +403,9 @@ impl App {
     pub(crate) fn main_toolbar(&mut self, ui: &mut egui::Ui, act: &mut Option<Action>) {
         let has = self.sel.map_or(false, |s| self.db.people.contains_key(&s));
         let tools = vec![
-            Tool::new("home", Icon::Home, crate::i18n::tr("Home"), crate::i18n::tr("Go to the home person (Home key)")).enabled(self.db.home.is_some() || has),
+            Tool::new("home", Icon::Home, crate::i18n::tr("Home person"), crate::i18n::tr("Go to the home person (Home key)")).enabled(self.db.home.is_some() || has),
             Tool::new(GAP, Icon::Back, "", ""),
             Tool::new("add", Icon::AddPerson, crate::i18n::tr("Add person"), crate::i18n::tr("Add a new person to the tree")),
-            Tool::new("edit", Icon::Edit, crate::i18n::tr("Edit"), crate::i18n::tr("Edit the selected person (opens their page)")).enabled(has && self.editing.is_none()),
             Tool::new(GAP, Icon::Back, "", ""),
             Tool::new("find", Icon::Find, crate::i18n::tr("Find"), crate::i18n::tr("Find a person by name, place or ID (F3)")),
             Tool::new("jump", Icon::Jump, crate::i18n::tr("Quick jump"), crate::i18n::tr("Jump to any person, tab or command by typing (Ctrl/Cmd+K)")),

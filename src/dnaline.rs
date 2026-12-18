@@ -12,7 +12,7 @@ use dna::{first_number, parse_csv, LineMatch};
 pub fn parse_markers(text: &str) -> Vec<(String, String)> {
     let is_marker = |w: &str| {
         let u = w.to_uppercase();
-        (u.starts_with("DYS") || u.starts_with("DYF") || u.starts_with("Y-GATA") || u.starts_with("YGATA") || u.starts_with("GATA") || u.starts_with("CDY") || u.starts_with("YCA") || u.starts_with("Y-GGAAT") || u.starts_with("DXYS"))
+        (u.starts_with("DYS") || u.starts_with("DYF") || u.starts_with("Y-GATA") || u.starts_with("YGATA") || u.starts_with("GATA") || u.starts_with("CDY") || u.starts_with("YCA") || u.starts_with("Y-GGAAT") || u.starts_with("DXYS") || u.starts_with("FTY"))
             && u.len() >= 3
     };
     let is_value = |w: &str| !w.is_empty() && w.chars().all(|c| c.is_ascii_digit() || c == '-' || c == '.' || c == ',') && w.chars().any(|c| c.is_ascii_digit());
@@ -22,7 +22,8 @@ pub fn parse_markers(text: &str) -> Vec<(String, String)> {
         let (a, b) = (&rows[0], &rows[1]);
         let names = a.iter().filter(|w| is_marker(w)).count();
         if names >= 3 && a.len() == b.len() {
-            return a.iter().zip(b.iter()).filter(|(n, v)| is_marker(n) && is_value(v)).map(|(n, v)| (n.trim().to_string(), v.trim().to_string())).collect();
+            // "-" is a marker the lab could not read; it is kept, as the results page shows it
+            return a.iter().zip(b.iter()).filter(|(n, v)| is_marker(n) && (is_value(v) || v.trim() == "-")).map(|(n, v)| (n.trim().to_string(), v.trim().to_string())).collect();
         }
     }
     // pairs anywhere in the text
@@ -39,6 +40,49 @@ pub fn parse_markers(text: &str) -> Vec<(String, String)> {
         }
     }
     out
+}
+
+/// How many places a marker takes in the count: "11-14" (DYS385) is two, "14-15-17-17" four.
+fn places(value: &str) -> usize {
+    let v = value.trim();
+    if v.is_empty() || v == "-" {
+        1
+    } else {
+        v.split('-').filter(|p| !p.is_empty()).count().max(1)
+    }
+}
+
+/// FamilyTreeDNA's panels (Panel 1, markers 1 to 12; Panel 2, 13 to 25...), for markers listed in
+/// their order (DYS393 first). Each panel: its name and the markers in it. `None` for markers from
+/// another company, which have no panels.
+pub fn ftdna_panels(markers: &[(String, String)]) -> Option<Vec<(String, std::ops::Range<usize>)>> {
+    if markers.len() < 12 || !markers[0].0.eq_ignore_ascii_case("DYS393") {
+        return None;
+    }
+    const ENDS: [usize; 7] = [12, 25, 37, 67, 111, 561, 838];
+    let mut out = Vec::new();
+    let (mut start, mut first, mut count, mut panel) = (0usize, 1usize, 0usize, 0usize);
+    for (i, (_, v)) in markers.iter().enumerate() {
+        count += places(v);
+        let end = ENDS.get(panel).copied().unwrap_or(usize::MAX);
+        if count >= end || i + 1 == markers.len() {
+            let name = if panel < ENDS.len() {
+                crate::i18n::trf("Panel {} ({} to {})", &["Panel ", " (", " to ", ")"], &[(panel + 1).to_string(), first.to_string(), count.to_string()])
+            } else {
+                crate::i18n::trf("More markers ({} to {})", &["More markers (", " to ", ")"], &[first.to_string(), count.to_string()])
+            };
+            out.push((name, start..i + 1));
+            start = i + 1;
+            first = count + 1;
+            panel += 1;
+        }
+    }
+    Some(out)
+}
+
+/// The number of markers as the results page counts them (DYS385 a and b as two).
+pub fn marker_count(markers: &[(String, String)]) -> usize {
+    if ftdna_panels(markers).is_some() { markers.iter().map(|(_, v)| places(v)).sum() } else { markers.len() }
 }
 
 /// A plain-words guide to a Y-DNA genetic distance at a test level. Rough on purpose: the
@@ -143,6 +187,8 @@ pub struct LineUi {
     pub import: Option<LineImport>,
     pub find: String,
     pub new_marker: (String, String),
+    /// the test whose results are open for changes (Edit); otherwise they only show
+    pub editing: Option<usize>,
 }
 
 impl App {
@@ -170,20 +216,49 @@ impl App {
         let si = self.x.dna.sel;
         let mut changed = false;
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+            let editing = self.x.line.editing == Some(si);
+            ui.horizontal(|ui| {
+                if editing {
+                    if ui.button(crate::i18n::tr("Done")).on_hover_text(crate::i18n::tr("Lock the results again")).clicked() {
+                        self.x.line.editing = None;
+                    }
+                    ui.label(RichText::new(crate::i18n::tr("Editing. Changes are kept as you make them; Undo (Ctrl+Z) takes them back.")).weak());
+                } else {
+                    if ui.button(crate::i18n::tr("Edit")).on_hover_text(crate::i18n::tr("Change the haplogroup, test level, markers or mutations")).clicked() {
+                        self.x.line.editing = Some(si);
+                    }
+                    ui.label(RichText::new(crate::i18n::tr("Locked. Press Edit to change anything.")).weak());
+                }
+            });
+            ui.add_space(4.0);
+            let editing = self.x.line.editing == Some(si);
             let t = &mut self.db.dna[si].line;
             egui::Grid::new("line_top").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
                 ui.label(crate::i18n::tr("Haplogroup"));
-                changed |= ui.add(egui::TextEdit::singleline(&mut t.haplogroup).hint_text(if y { crate::i18n::tr("e.g. R-M269 or R-FGC11134") } else { crate::i18n::tr("e.g. H1a1") }).font(egui::TextStyle::Heading).desired_width(320.0)).changed();
+                if editing {
+                    changed |= ui.add(egui::TextEdit::singleline(&mut t.haplogroup).hint_text(if y { crate::i18n::tr("e.g. R-M269 or R-FGC11134") } else { crate::i18n::tr("e.g. H1a1") }).font(egui::TextStyle::Heading).desired_width(320.0)).changed();
+                } else if t.haplogroup.is_empty() {
+                    ui.label(RichText::new(crate::i18n::tr("Not entered yet")).weak());
+                } else {
+                    ui.label(RichText::new(t.haplogroup.as_str()).heading());
+                }
                 ui.end_row();
                 ui.label(crate::i18n::tr("Test level"));
-                egui::ComboBox::from_id_salt("line_level").selected_text(if t.level.is_empty() { "Choose".to_string() } else { t.level.clone() }).width(220.0).show_ui(ui, |ui| {
-                    for l in if y { Y_LEVELS } else { MT_LEVELS } {
-                        if ui.selectable_label(t.level == *l, crate::i18n::trv(*l)).clicked() {
-                            t.level = l.to_string();
-                            changed = true;
+                if editing {
+                    egui::ComboBox::from_id_salt("line_level").selected_text(if t.level.is_empty() { "Choose".to_string() } else { t.level.clone() }).width(220.0).show_ui(ui, |ui| {
+                        for l in if y { Y_LEVELS } else { MT_LEVELS } {
+                            if ui.selectable_label(t.level == *l, crate::i18n::trv(*l)).clicked() {
+                                t.level = l.to_string();
+                                changed = true;
+                            }
                         }
-                    }
-                });
+                    });
+                } else if t.level.is_empty() {
+                    ui.label(RichText::new(crate::i18n::tr("Not entered yet")).weak());
+                } else {
+                    let known = (if y { Y_LEVELS } else { MT_LEVELS }).iter().find(|l| **l == t.level).copied();
+                    ui.label(known.map(|l| crate::i18n::trv(l).to_string()).unwrap_or_else(|| t.level.clone()));
+                }
                 ui.end_row();
             });
             ui.add_space(4.0);
@@ -195,7 +270,7 @@ impl App {
             ui.separator();
             if y {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(crate::i18n::trf("Y-STR markers ({})", &["Y-STR markers (", ")"], &[(t.markers.len()).to_string()])).strong());
+                    ui.label(RichText::new(crate::i18n::trf("Y-STR markers ({})", &["Y-STR markers (", ")"], &[(marker_count(&t.markers)).to_string()])).strong());
                     if ui.button(crate::i18n::tr("Paste markers...")).on_hover_text(crate::i18n::tr("Copy the marker table from the results page and paste it in")).clicked() {
                         self.x.line.paste = Some(String::new());
                     }
@@ -212,27 +287,41 @@ impl App {
                 let mut remove: Option<usize> = None;
                 let w = ui.available_width();
                 let per_row = ((w / 92.0).floor() as usize).clamp(4, 12);
-                for (ci, chunk) in t.markers.chunks_mut(per_row).enumerate() {
-                    ui.horizontal(|ui| {
-                        for (j, (name, val)) in chunk.iter_mut().enumerate() {
-                            ui.vertical(|ui| {
-                                ui.set_width(84.0);
-                                ui.horizontal(|ui| {
-                                    ui.label(RichText::new(name.as_str()).small().weak());
-                                    if ui.add(egui::Label::new(RichText::new("x").small().weak()).sense(Sense::click())).on_hover_text(crate::i18n::tr("Remove")).clicked() {
-                                        remove = Some(ci * per_row + j);
+                let groups = ftdna_panels(&t.markers).unwrap_or_else(|| vec![(String::new(), 0..t.markers.len())]);
+                for (title, range) in groups {
+                    if !title.is_empty() {
+                        ui.add_space(6.0);
+                        ui.label(RichText::new(title).small().strong());
+                    }
+                    let base = range.start;
+                    for (ci, chunk) in t.markers[range].chunks_mut(per_row).enumerate() {
+                        ui.horizontal(|ui| {
+                            for (j, (name, val)) in chunk.iter_mut().enumerate() {
+                                ui.vertical(|ui| {
+                                    ui.set_width(84.0);
+                                    ui.horizontal(|ui| {
+                                        ui.label(RichText::new(name.as_str()).small().weak());
+                                        if editing && ui.add(egui::Label::new(RichText::new("x").small().weak()).sense(Sense::click())).on_hover_text(crate::i18n::tr("Remove")).clicked() {
+                                            remove = Some(base + ci * per_row + j);
+                                        }
+                                    });
+                                    if editing {
+                                        changed |= ui.add(egui::TextEdit::singleline(val).desired_width(70.0)).changed();
+                                    } else if val.trim() == "-" {
+                                        ui.label(RichText::new("-").weak()).on_hover_text(crate::i18n::tr("No result for this marker"));
+                                    } else {
+                                        ui.label(RichText::new(val.as_str()).strong());
                                     }
                                 });
-                                changed |= ui.add(egui::TextEdit::singleline(val).desired_width(70.0)).changed();
-                            });
-                        }
-                    });
+                            }
+                        });
+                    }
                 }
                 if let Some(i) = remove {
                     t.markers.remove(i);
                     changed = true;
                 }
-                ui.horizontal(|ui| {
+                if editing { ui.horizontal(|ui| {
                     ui.add(egui::TextEdit::singleline(&mut self.x.line.new_marker.0).hint_text(crate::i18n::tr("Marker, e.g. DYS393")).desired_width(130.0));
                     ui.add(egui::TextEdit::singleline(&mut self.x.line.new_marker.1).hint_text(crate::i18n::tr("Value")).desired_width(70.0));
                     if ui.add_enabled(!self.x.line.new_marker.0.trim().is_empty(), egui::Button::new(crate::i18n::tr("Add"))).clicked() {
@@ -240,11 +329,75 @@ impl App {
                         t.markers.push((n.trim().to_uppercase(), v.trim().to_string()));
                         changed = true;
                     }
-                });
+                }); }
             } else {
-                ui.label(RichText::new(crate::i18n::tr("Mutations (differences from the reference sequence)")).strong());
-                ui.label(RichText::new(crate::i18n::tr("Paste them as your results page lists them, e.g. \"16129A 16519C 263G 315.1C\".")).small().weak());
-                changed |= ui.add(egui::TextEdit::multiline(&mut t.mutations).desired_rows(6).desired_width(f32::INFINITY).font(egui::TextStyle::Monospace)).changed();
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(crate::i18n::tr("Mutations (differences from the reference sequence)")).strong());
+                    if ui.button(crate::i18n::tr("Import results file...")).on_hover_text(crate::i18n::tr("A full-sequence file (FASTA, e.g. FamilyTreeDNA's mtFull download) or a list of mutations")).clicked() {
+                        if let Some(path) = rfd::FileDialog::new().add_filter(crate::i18n::tr("mtDNA results"), &["fasta", "fa", "fas", "txt", "csv", "tsv"]).set_directory(start_dir()).pick_file() {
+                            remember_dir(&path);
+                            let text = std::fs::read(&path).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+                            match crate::mtseq::from_file_text(&text) {
+                                Ok(m) => {
+                                    let whole = crate::mtseq::looks_like_sequence(&text);
+                                    t.mutations = m;
+                                    if whole && t.level.is_empty() {
+                                        if let Some(l) = MT_LEVELS.iter().find(|l| l.starts_with("Full")) {
+                                            t.level = l.to_string();
+                                        }
+                                    }
+                                    changed = true;
+                                    self.x.line.editing = Some(si);
+                                }
+                                Err(e) => self.status = e,
+                            }
+                        }
+                    }
+                });
+                if editing {
+                    ui.label(RichText::new(crate::i18n::tr("Paste them as your results page lists them, e.g. \"16129A 16519C 263G 315.1C\".")).small().weak());
+                    changed |= ui.add(egui::TextEdit::multiline(&mut t.mutations).desired_rows(6).desired_width(f32::INFINITY).font(egui::TextStyle::Monospace)).changed();
+                } else if t.mutations.trim().is_empty() {
+                    ui.label(RichText::new(crate::i18n::tr("None entered yet. Press Edit to paste them, or import the results file.")).weak());
+                } else {
+                    // as the results pages show them: three tables of position, reference, result
+                    let tables = crate::mtseq::rows(&t.mutations);
+                    let wide = ui.available_width() > 700.0;
+                    let show = |ui: &mut egui::Ui, k: usize, rows: &[crate::mtseq::Row]| {
+                        ui.vertical(|ui| {
+                            ui.label(RichText::new(crate::i18n::trf("{} differences from the reference ({})", &["", " differences from the reference (", ")"], &[crate::i18n::trv(crate::mtseq::REGIONS[k]).to_string(), rows.len().to_string()])).strong());
+                            if rows.is_empty() {
+                                ui.label(RichText::new(crate::i18n::tr("None")).weak());
+                                return;
+                            }
+                            egui::Grid::new(("mt_rows", k)).striped(true).spacing([18.0, 3.0]).show(ui, |ui| {
+                                ui.label(RichText::new(crate::i18n::tr("Position")).small().weak());
+                                ui.label(RichText::new("rCRS").small().weak()).on_hover_text(crate::i18n::tr("The base in the revised Cambridge Reference Sequence"));
+                                ui.label(RichText::new(crate::i18n::tr("Your result")).small().weak());
+                                ui.end_row();
+                                for r in rows {
+                                    ui.label(r.position.as_str());
+                                    ui.label(r.reference.as_str());
+                                    ui.label(RichText::new(r.result.as_str()).strong());
+                                    ui.end_row();
+                                }
+                            });
+                        });
+                    };
+                    if wide {
+                        ui.horizontal_top(|ui| {
+                            for (k, rows) in tables.iter().enumerate() {
+                                ui.allocate_ui(egui::vec2(260.0, 10.0), |ui| show(ui, k, rows));
+                                ui.add_space(24.0);
+                            }
+                        });
+                    } else {
+                        for (k, rows) in tables.iter().enumerate() {
+                            show(ui, k, rows);
+                            ui.add_space(8.0);
+                        }
+                    }
+                }
                 let n = t.mutations.split(|c: char| c.is_whitespace() || c == ',').filter(|w| !w.is_empty()).count();
                 if n > 0 {
                     ui.label(RichText::new(crate::i18n::trf("{} mutation(s)", &["", " mutation(s)"], &[(n).to_string()])).weak());
@@ -676,6 +829,23 @@ mod tests {
     }
 
     #[test]
+    fn ftdna_file_and_panels() {
+        // FamilyTreeDNA's download: one row of names, one of values; FTY markers and "-" kept
+        let names = ["DYS393", "DYS390", "DYS19", "DYS391", "DYS385", "DYS426", "DYS388", "DYS439", "DYS389I", "DYS392", "DYS389II", "DYS458", "DYS459", "FTY371", "FTY265"];
+        let vals = ["13", "24", "14", "11", "11-14", "12", "12", "13", "13", "13", "30", "17", "9-10", "5", "-"];
+        let m = parse_markers(&format!("{}\n{}\n", names.join(","), vals.join(",")));
+        assert_eq!(m.len(), 15);
+        assert_eq!(m[14], ("FTY265".to_string(), "-".to_string()));
+        assert_eq!(marker_count(&m), 17);
+        let p = ftdna_panels(&m).unwrap();
+        // DYS385 counts twice, so Panel 1 ends at DYS389II, the 11th name
+        assert_eq!(p[0].1, 0..11);
+        assert!(p[0].0.contains('1') && p[0].0.contains("12"));
+        assert_eq!(p[1].1, 11..15);
+        assert!(ftdna_panels(&parse_markers("DYS390 24 DYS393 13 DYS19 14")).is_none());
+    }
+
+    #[test]
     fn guides_read_sensibly() {
         assert!(ydna_guide(0, 37).starts_with("Very close"));
         assert!(ydna_guide(2, 111).starts_with("Very close") || ydna_guide(2, 111).starts_with("Close"));
@@ -738,4 +908,15 @@ mod tests {
         }
         assert_eq!(app.db.dna.len(), 2);
     }
+}
+
+#[cfg(test)]
+#[test]
+#[ignore]
+fn a_real_ystr_file() {
+    // GR_Y_FILE=path cargo test a_real_ystr_file -- --ignored --nocapture
+    let Ok(p) = std::env::var("GR_Y_FILE") else { return };
+    let m = parse_markers(&crate::dna::read_table_text(std::path::Path::new(&p)).unwrap());
+    let panels: Vec<String> = ftdna_panels(&m).unwrap_or_default().into_iter().map(|(t, r)| format!("{} = {} names", t, r.len())).collect();
+    eprintln!("REAL {} names, count {}, no-calls {}\n{}", m.len(), marker_count(&m), m.iter().filter(|x| x.1 == "-").count(), panels.join("\n"));
 }

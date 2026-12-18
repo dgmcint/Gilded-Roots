@@ -83,6 +83,36 @@ pub struct Region {
     #[serde(skip_serializing_if = "String::is_empty")]
     pub name: String,
     pub pct: f32,
+    /// the heading the company lists it under ("England", "Celtic & Gaelic", "Western Europe")
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub group: String,
+    /// shown as "less than" by the company ("<2%"): `pct` is then the number after the "<"
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub under: bool,
+}
+
+impl Region {
+    /// "52%", "<2%" as the company showed it
+    pub fn pct_text(&self) -> String {
+        if self.under {
+            format!("<{}%", self.pct.ceil().max(1.0))
+        } else if self.pct < 1.0 {
+            "<1%".to_string()
+        } else {
+            format!("{:.0}%", self.pct)
+        }
+    }
+    /// its share for adding up: half of a "less than" figure, the likeliest middle
+    pub fn share(&self) -> f32 {
+        if self.under { self.pct.ceil().max(1.0) / 2.0 } else { self.pct }
+    }
+}
+
+/// Whether the number before the % sign has a "<" in front of it.
+fn less_than(line: &str) -> bool {
+    let i = line.find('%').unwrap_or(line.len());
+    let before = line[..i].trim_end_matches(|c: char| c.is_ascii_digit() || c == '.' || c == ',' || c.is_whitespace());
+    before.trim_end().ends_with('<')
 }
 
 /// One DNA match.
@@ -581,11 +611,16 @@ pub fn where_from_help(ui: &mut egui::Ui) {
 /// "England & Northwestern Europe 45%", "Scotland: 22%" or a name with its percent on the next
 /// line. Range lines ("Range: 30-56%") are skipped.
 pub fn parse_regions(text: &str) -> Vec<Region> {
+    if let Some(v) = regions_from_table(text) {
+        return v;
+    }
     let mut out: Vec<Region> = Vec::new();
     let mut pending: Option<String> = None;
+    let mut group = String::new();
     for raw in text.lines() {
         let line = raw.trim();
-        if line.is_empty() {
+        // (badges and links the pages put beside a region)
+        if line.is_empty() || ["new", "about your results", "show all", "read more", "info"].contains(&line.to_lowercase().as_str()) {
             continue;
         }
         let low = line.to_lowercase();
@@ -602,15 +637,19 @@ pub fn parse_regions(text: &str) -> Vec<Region> {
                 name = name.trim().trim_matches(|c: char| c == ':' || c == '-' || c == '|' || c == '\t' || c == '\u{2013}' || c == '\u{2014}' || c == '(' || c == ')' || c.is_whitespace()).to_string();
                 if name.is_empty() {
                     if let Some(n) = pending.take() {
-                        out.push(Region { name: n, pct: p });
+                        out.push(Region { name: n, pct: p, group: group.clone(), under: less_than(line) });
                     }
                 } else {
                     pending = None;
-                    out.push(Region { name, pct: p });
+                    out.push(Region { name, pct: p, group: group.clone(), under: less_than(line) });
                 }
             }
             None => {
                 if first_number(line).is_none() || line.chars().any(|c| c.is_alphabetic()) {
+                    // two names in a row: the first was a heading over the regions that follow
+                    if let Some(h) = pending.take() {
+                        group = h;
+                    }
                     pending = Some(line.trim_end_matches(':').to_string());
                 }
             }
@@ -619,7 +658,50 @@ pub fn parse_regions(text: &str) -> Vec<Region> {
     if out.is_empty() {
         out = plain_table(text);
     }
+    // a whole continent given above its parts ("Europe 100%", then the regions in it) is dropped,
+    // so the parts add up to a hundred again
+    let total: f32 = out.iter().map(|r| r.share()).sum();
+    if total > 110.0 {
+        const WIDE: [&str; 9] = ["europe", "asia", "africa", "americas", "the americas", "oceania", "middle east", "west asia", "jewish"];
+        let wide: f32 = out.iter().filter(|r| WIDE.contains(&r.name.to_lowercase().as_str())).map(|r| r.pct).sum();
+        if (total - wide - 100.0).abs() <= 3.0 {
+            out.retain(|r| !WIDE.contains(&r.name.to_lowercase().as_str()));
+        }
+    }
     out
+}
+
+/// A downloaded table with a heading row, such as FamilyTreeDNA's myOrigins file
+/// ("Continent,Population,Percentage" then "European,British Isles,74"... "Trace Results,West
+/// Middle East,<1"). `None` when the text has no such heading.
+fn regions_from_table(text: &str) -> Option<Vec<Region>> {
+    let rows = parse_csv(text);
+    let head: Vec<String> = rows.first()?.iter().map(|h| h.trim().to_lowercase()).collect();
+    if head.len() < 2 {
+        return None;
+    }
+    let find = |words: &[&str]| head.iter().position(|h| words.iter().any(|w| h == w || h.starts_with(w)));
+    let pct = find(&["percentage", "percent", "%", "proportion", "share"])?;
+    let name = find(&["population", "region", "ethnicity", "name", "origin", "community"])?;
+    let group = find(&["continent", "category", "group", "super population"]);
+    let mut out = Vec::new();
+    for r in rows.iter().skip(1) {
+        let cell = |i: usize| r.get(i).map(|c| c.trim()).unwrap_or("");
+        let n = cell(name);
+        let v = cell(pct).trim_end_matches('%').trim();
+        if n.is_empty() || v.is_empty() {
+            continue;
+        }
+        let under = v.starts_with('<');
+        let Some(x) = first_number(v.trim_start_matches('<').trim()) else { continue };
+        out.push(Region {
+            name: n.to_string(),
+            pct: if under && x <= 1.0 { 0.5 } else { x },
+            group: group.map(|g| cell(g).to_string()).unwrap_or_default(),
+            under,
+        });
+    }
+    (!out.is_empty()).then_some(out)
 }
 
 /// A table with no percent signs, as GEDmatch's admixture pages have: a name and a number on each
@@ -631,7 +713,7 @@ fn plain_table(text: &str) -> Vec<Region> {
             let (name, n) = l.trim().rsplit_once(|c: char| c.is_whitespace())?;
             let pct: f32 = n.replace(',', ".").parse().ok().filter(|p| (0.0..=100.0).contains(p))?;
             let name = name.replace('_', " ").trim().trim_end_matches(':').to_string();
-            (name.chars().any(|c| c.is_alphabetic()) && !name.to_lowercase().contains("kit n")).then_some(Region { name, pct })
+            (name.chars().any(|c| c.is_alphabetic()) && !name.to_lowercase().contains("kit n")).then_some(Region { name, pct, ..Default::default() })
         })
         .collect();
     let all: f32 = rows.iter().map(|r| r.pct).sum();
@@ -650,6 +732,26 @@ const PLACES: &[(&str, f32, f32)] = &[
     ("british & irish", -3.5, 54.0),
     ("british and irish", -3.5, 54.0),
     ("northwestern europe", -1.0, 53.0),
+    ("southeastern england", 0.3, 51.3),
+    ("devon & somerset", -3.4, 50.9),
+    ("east midlands & yorkshire", -1.2, 53.4),
+    ("northern england", -1.9, 54.7),
+    ("west midlands", -2.1, 52.5),
+    ("scottish lowlands & central belt", -3.8, 55.8),
+    ("north east scotland", -2.6, 57.3),
+    ("southern wales", -3.4, 51.7),
+    ("northern wales & north west england", -3.0, 53.3),
+    ("ulster", -6.7, 54.7),
+    ("northwestern germany", 8.2, 52.8),
+    ("bavaria & western austria", 11.6, 47.9),
+    ("northwestern italy", 8.6, 45.2),
+    ("northeastern italy", 12.2, 45.8),
+    ("british isles", -3.0, 54.0),
+    ("southeast europe", 22.5, 43.0),
+    ("east europe", 28.0, 52.0),
+    ("west middle east", 38.0, 36.0),
+    ("central europe", 14.0, 49.5),
+    ("greece & balkans", 22.0, 41.5),
     ("england", -1.5, 52.5),
     ("scotland", -4.2, 56.8),
     ("wales", -3.7, 52.3),
@@ -952,82 +1054,127 @@ impl App {
         let mut changed = false;
         let mut regions = self.db.dna[si].regions.clone();
         regions.sort_by(|a, b| b.pct.partial_cmp(&a.pct).unwrap_or(std::cmp::Ordering::Equal));
-        let total: f32 = regions.iter().map(|r| r.pct).sum();
+        let total: f32 = regions.iter().map(|r| r.share()).sum();
         let avail = ui.available_size();
         let left_w = (avail.x * 0.42).clamp(320.0, 520.0);
         ui.horizontal_top(|ui| {
             ui.vertical(|ui| {
                 ui.set_width(left_w);
+                let editing = self.x.line.editing == Some(si);
                 ui.horizontal_wrapped(|ui| {
-                    if ui.button(crate::i18n::tr("+ Add a region")).clicked() {
-                        self.db.dna[si].regions.push(Region { name: String::new(), pct: 0.0 });
-                        changed = true;
+                    if editing {
+                        if ui.button(crate::i18n::tr("Done")).on_hover_text(crate::i18n::tr("Lock the results again")).clicked() {
+                            self.x.line.editing = None;
+                        }
+                        if ui.button(crate::i18n::tr("+ Add a region")).clicked() {
+                            self.db.dna[si].regions.push(Region::default());
+                            changed = true;
+                        }
+                    } else if ui.button(crate::i18n::tr("Edit")).on_hover_text(crate::i18n::tr("Change the regions and percentages")).clicked() {
+                        self.x.line.editing = Some(si);
                     }
                     if ui.button(crate::i18n::tr("Paste from the testing site...")).on_hover_text(crate::i18n::tr("Copy the list of regions and percentages from the company's web page and paste it in")).clicked() {
                         self.x.dna.paste = Some(String::new());
                     }
-                });
-                ui.add_space(4.0);
-                egui::ScrollArea::vertical().id_salt("dna_reg").max_height((avail.y * 0.5).max(160.0)).show(ui, |ui| {
-                    let mut remove: Option<usize> = None;
-                    egui::Grid::new("dna_regions").num_columns(4).striped(true).spacing([8.0, 4.0]).show(ui, |ui| {
-                        ui.label(RichText::new("").small());
-                        ui.label(RichText::new(crate::i18n::tr("Region")).strong());
-                        ui.label(RichText::new("%").strong());
-                        ui.label("");
-                        ui.end_row();
-                        let n = self.db.dna[si].regions.len();
-                        for i in 0..n {
-                            let rank = regions.iter().position(|r| *r == self.db.dna[si].regions[i]).unwrap_or(i);
-                            let (r, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
-                            ui.painter().rect_filled(r, 2.0_f32, pal(rank));
-                            let reg = &mut self.db.dna[si].regions[i];
-                            if ui.add_sized([(left_w - 150.0).max(150.0), 20.0], egui::TextEdit::singleline(&mut reg.name).hint_text(crate::i18n::tr("e.g. Scotland"))).changed() {
-                                changed = true;
+                    if ui.button(crate::i18n::tr("Import file...")).on_hover_text(crate::i18n::tr("An ethnicity file downloaded from the testing company, such as FamilyTreeDNA's myOrigins CSV")).clicked() {
+                        if let Some(path) = rfd::FileDialog::new().add_filter(crate::i18n::tr("Ethnicity estimate"), &["csv", "txt", "tsv", "xlsx", "xls"]).set_directory(start_dir()).pick_file() {
+                            remember_dir(&path);
+                            let text = read_table_text(&path).unwrap_or_default();
+                            if is_raw_dna(&text) {
+                                self.status = crate::i18n::tr("That is a raw DNA data file (your own DNA readings), not an ethnicity estimate.").to_string();
+                            } else {
+                                // shown in the paste window first, to be checked before it replaces anything
+                                self.x.dna.paste = Some(text);
                             }
-                            if ui.add(egui::DragValue::new(&mut reg.pct).range(0.0..=100.0).speed(0.5).suffix("%")).changed() {
-                                changed = true;
-                            }
-                            if ui.small_button("x").on_hover_text(crate::i18n::tr("Remove this region")).clicked() {
-                                remove = Some(i);
-                            }
-                            ui.end_row();
                         }
-                    });
-                    if let Some(i) = remove {
-                        self.db.dna[si].regions.remove(i);
-                        changed = true;
                     }
                 });
+                if !editing {
+                    ui.label(RichText::new(crate::i18n::tr("Locked. Press Edit to change anything.")).small().weak());
+                }
                 ui.add_space(4.0);
-                let tot_txt = format!("Total {:.0}%", total);
-                if regions.is_empty() {
-                    ui.label(RichText::new(crate::i18n::tr("No regions yet.")).weak());
-                } else if (total - 100.0).abs() > 2.0 {
-                    ui.colored_label(Color32::from_rgb(220, 120, 40), crate::i18n::trf("{} (the regions usually add up to about 100%)", &["", " (the regions usually add up to about 100%)"], &[(tot_txt).to_string()]));
-                } else {
-                    ui.label(RichText::new(tot_txt).weak());
-                }
-                ui.add_space(8.0);
-                // bar chart, largest first
-                let named: Vec<&Region> = regions.iter().filter(|r| r.pct > 0.0).collect();
-                if !named.is_empty() {
-                    ui.label(RichText::new(crate::i18n::tr("Chart")).strong());
-                    let maxp = named.iter().map(|r| r.pct).fold(1.0f32, f32::max);
-                    for (i, r) in named.iter().enumerate() {
-                        let (rect, resp) = ui.allocate_exact_size(vec2(left_w, 22.0), Sense::hover());
-                        let label_w = (left_w * 0.45).min(210.0);
-                        let p = ui.painter();
-                        let name = if r.name.trim().is_empty() { "(no name)" } else { r.name.trim() };
-                        let g = p.layout_no_wrap(name.to_string(), FontId::proportional(12.0), ui.visuals().text_color());
-                        p.with_clip_rect(Rect::from_min_size(rect.min, vec2(label_w - 6.0, rect.height()))).galley(pos2(rect.min.x, rect.center().y - g.size().y / 2.0), g, ui.visuals().text_color());
-                        let bar_w = (left_w - label_w - 50.0).max(20.0) * (r.pct / maxp);
-                        let bar = Rect::from_min_size(pos2(rect.min.x + label_w, rect.min.y + 4.0), vec2(bar_w.max(2.0), 14.0));
-                        p.rect_filled(bar, 3.0_f32, pal(i));
-                        p.text(pos2(bar.max.x + 6.0, rect.center().y), Align2::LEFT_CENTER, if r.pct < 1.0 { "<1%".to_string() } else { format!("{:.0}%", r.pct) }, FontId::proportional(12.0), ui.visuals().text_color());
-                        resp.on_hover_text(format!("{}: {:.1}%", name, r.pct));
+                // one scroll for the list and the chart, so a long estimate (Ancestry gives dozens
+                // of regions) never runs off the page
+                egui::ScrollArea::vertical().id_salt("dna_left").auto_shrink([false, false]).show(ui, |ui| {
+                    let grouped = self.db.dna[si].regions.iter().any(|r| !r.group.trim().is_empty());
+                    if editing {
+                        let mut remove: Option<usize> = None;
+                        egui::Grid::new("dna_regions").num_columns(5).striped(true).spacing([8.0, 4.0]).show(ui, |ui| {
+                            ui.label(RichText::new("").small());
+                            ui.label(RichText::new(crate::i18n::tr("Region")).strong());
+                            ui.label(RichText::new("%").strong());
+                            ui.label(RichText::new(crate::i18n::tr("Heading")).strong()).on_hover_text(crate::i18n::tr("The heading the company lists it under, such as \"England\" or \"Celtic & Gaelic\""));
+                            ui.label("");
+                            ui.end_row();
+                            let n = self.db.dna[si].regions.len();
+                            let name_w = (left_w - 290.0).max(130.0);
+                            for i in 0..n {
+                                let rank = regions.iter().position(|r| *r == self.db.dna[si].regions[i]).unwrap_or(i);
+                                let (r, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
+                                ui.painter().rect_filled(r, 2.0_f32, pal(rank));
+                                let reg = &mut self.db.dna[si].regions[i];
+                                if ui.add_sized([name_w, 20.0], egui::TextEdit::singleline(&mut reg.name).hint_text(crate::i18n::tr("e.g. Scotland"))).changed() {
+                                    changed = true;
+                                }
+                                ui.horizontal(|ui| {
+                                    if ui.selectable_label(reg.under, "<").on_hover_text(crate::i18n::tr("Less than: the company shows this share with a < in front")).clicked() {
+                                        reg.under = !reg.under;
+                                        changed = true;
+                                    }
+                                    if ui.add(egui::DragValue::new(&mut reg.pct).range(0.0..=100.0).speed(0.5).suffix("%")).changed() {
+                                        changed = true;
+                                    }
+                                });
+                                if ui.add_sized([110.0, 20.0], egui::TextEdit::singleline(&mut reg.group)).changed() {
+                                    changed = true;
+                                }
+                                if ui.small_button("x").on_hover_text(crate::i18n::tr("Remove this region")).clicked() {
+                                    remove = Some(i);
+                                }
+                                ui.end_row();
+                            }
+                        });
+                        if let Some(i) = remove {
+                            self.db.dna[si].regions.remove(i);
+                            changed = true;
+                        }
+                    } else {
+                        // as the companies show it: under each heading, a coloured mark, the name, the share
+                        let mut last_group: Option<&str> = None;
+                        let order: Vec<&Region> = if grouped { self.db.dna[si].regions.iter().collect() } else { regions.iter().collect() };
+                        for r in order {
+                            let rank = regions.iter().position(|x| x == r).unwrap_or(0);
+                            if grouped && last_group != Some(r.group.trim()) {
+                                ui.add_space(if last_group.is_some() { 8.0 } else { 0.0 });
+                                ui.label(RichText::new(if r.group.trim().is_empty() { crate::i18n::tr("Other") } else { r.group.trim() }).weak());
+                                last_group = Some(r.group.trim());
+                            }
+                            // one row: mark, name, a bar for the share, the share
+                            let maxp = regions.iter().map(|x| x.pct).fold(1.0f32, f32::max);
+                            let (rect, resp) = ui.allocate_exact_size(vec2(left_w - 16.0, 24.0), Sense::hover());
+                            let p = ui.painter();
+                            p.circle_filled(pos2(rect.min.x + 8.0, rect.center().y), 5.0, pal(rank));
+                            let name = if r.name.trim().is_empty() { "(no name)" } else { r.name.trim() };
+                            let pg = p.layout_no_wrap(r.pct_text(), FontId::proportional(14.0), ui.visuals().text_color());
+                            let name_w = (rect.width() * 0.5).min(250.0);
+                            crate::charts::fit_text(p, pos2(rect.min.x + 22.0, rect.center().y), rect.min.x + 22.0 + name_w - 8.0, name, FontId::proportional(14.0), ui.visuals().text_color());
+                            let bar_room = (rect.width() - 22.0 - name_w - 50.0).max(20.0);
+                            let bar = Rect::from_min_size(pos2(rect.min.x + 22.0 + name_w, rect.center().y - 6.0), vec2((bar_room * r.pct / maxp).max(3.0), 12.0));
+                            p.rect_filled(bar, 3.0_f32, pal(rank));
+                            p.galley(pos2(rect.max.x - pg.size().x, rect.center().y - pg.size().y / 2.0), pg, ui.visuals().text_color());
+                            resp.on_hover_text(format!("{}: {}", name, r.pct_text()));
+                        }
                     }
-                }
+                    ui.add_space(4.0);
+                    let tot_txt = format!("Total {:.0}%", total);
+                    if regions.is_empty() {
+                        ui.label(RichText::new(crate::i18n::tr("No regions yet.")).weak());
+                    } else if (total - 100.0).abs() > 2.0 {
+                        ui.colored_label(Color32::from_rgb(220, 120, 40), crate::i18n::trf("{} (the regions usually add up to about 100%)", &["", " (the regions usually add up to about 100%)"], &[(tot_txt).to_string()]));
+                    } else {
+                        ui.label(RichText::new(tot_txt).weak());
+                    }
+                });
             });
             ui.separator();
             // map
@@ -1071,12 +1218,12 @@ impl App {
                     painter.circle_filled(p, rad * 1.7, col.gamma_multiply(0.16));
                     painter.circle_filled(p, rad * 1.3, col.gamma_multiply(0.22));
                     painter.circle(p, rad, col.gamma_multiply(0.92), Stroke::new(1.2_f32, Color32::from_white_alpha(200)));
-                    painter.text(p, Align2::CENTER_CENTER, if r.pct < 1.0 { "<1".to_string() } else { format!("{:.0}%", r.pct) }, FontId::proportional(if rad > 18.0 { 12.0 } else { 10.0 }), Color32::WHITE);
+                    painter.text(p, Align2::CENTER_CENTER, r.pct_text(), FontId::proportional(if rad > 18.0 { 12.0 } else { 10.0 }), Color32::WHITE);
                     if r.pct >= 5.0 {
                         labels.push((p, rad, r.name.trim().to_string()));
                     }
                     if resp.hover_pos().is_some_and(|m| m.distance(p) <= rad) {
-                        hover = Some(format!("{}: {:.1}%", r.name, r.pct));
+                        hover = Some(format!("{}: {}", r.name, r.pct_text()));
                     }
                 }
                 // names go on top of all the circles, moved down when they would overlap
@@ -1413,9 +1560,9 @@ impl App {
                     ui.add(egui::TextEdit::multiline(&mut text).desired_rows(10).desired_width(f32::INFINITY));
                 });
                 let found = parse_regions(&text);
-                ui.label(crate::i18n::trf("Found {} region(s){}", &["Found ", " region(s)", ""], &[(found.len()).to_string(), (if found.is_empty() { String::new() } else { format!(", adding up to {:.0}%", found.iter().map(|r| r.pct).sum::<f32>()) }).to_string()]));
+                ui.label(crate::i18n::trf("Found {} region(s){}", &["Found ", " region(s)", ""], &[(found.len()).to_string(), (if found.is_empty() { String::new() } else { format!(", adding up to {:.0}%", found.iter().map(|r| r.share()).sum::<f32>()) }).to_string()]));
                 for r in found.iter().take(12) {
-                    ui.label(RichText::new(format!("{}  {}%", r.name, r.pct)).small());
+                    ui.label(RichText::new(format!("{}  {}{}", r.name, r.pct_text(), if r.group.is_empty() { String::new() } else { format!("   ({})", r.group) })).small());
                 }
                 ui.horizontal(|ui| {
                     if ui.add_enabled(!found.is_empty(), egui::Button::new(crate::i18n::tr("Replace the estimate with these"))).clicked() {
@@ -1758,7 +1905,21 @@ mod tests {
         assert_eq!(r.iter().map(|x| x.pct).collect::<Vec<_>>(), vec![45.0, 22.0, 18.0, 0.5]);
         let r = parse_regions("45% Germanic Europe\n12 % Norway");
         assert_eq!(r[0].name, "Germanic Europe");
-        assert_eq!(r[1], Region { name: "Norway".into(), pct: 12.0 });
+        assert_eq!(r[1], Region { name: "Norway".into(), pct: 12.0, ..Default::default() });
+        // pages that list regions under headings, with badges beside some
+        let r = parse_regions("England\nSoutheastern England\n28%\nDevon & Somerset\n6%\nWestern Europe\nFrance\n9%\nBelgium\nNew\n6%\n");
+        assert_eq!(r.iter().map(|x| (x.group.as_str(), x.name.as_str(), x.pct as i32)).collect::<Vec<_>>(), vec![("England", "Southeastern England", 28), ("England", "Devon & Somerset", 6), ("Western Europe", "France", 9), ("Western Europe", "Belgium", 6)]);
+        // a continent's total above its parts is left out
+        let r = parse_regions("Europe\n100%\nWestern Europe\nEngland, Wales, and Scotland\n52%\nIreland\n26%\nScandinavia\n16%\nCentral Europe\n4%\nSouthern Europe\nGreece & Balkans\n<2%\nSardinia\n<1%\n");
+        assert_eq!(r.len(), 6, "{:?}", r);
+        assert_eq!((r[0].group.as_str(), r[4].group.as_str()), ("Western Europe", "Southern Europe"));
+        assert_eq!((r[4].under, r[4].pct_text().as_str(), r[5].pct_text().as_str(), r[0].under), (true, "<2%", "<1%", false));
+        // FamilyTreeDNA's myOrigins download
+        let r = parse_regions("Continent,Population,Percentage\nEuropean,British Isles,74\nEuropean,Scandinavia,9\nTrace Results,Finland,3.367\nTrace Results,West Middle East,<1\n");
+        assert_eq!(r.len(), 4);
+        assert_eq!((r[0].group.as_str(), r[0].name.as_str(), r[0].pct), ("European", "British Isles", 74.0));
+        assert_eq!((r[3].group.as_str(), r[3].pct_text().as_str(), r[3].under), ("Trace Results", "<1%", true));
+        assert_eq!(r[2].pct_text(), "3%");
     }
 
     #[test]
@@ -1782,6 +1943,11 @@ mod tests {
     fn regions_find_their_place() {
         assert_eq!(region_place("Southern Italy"), Some([15.5, 40.0]));
         assert_eq!(region_place("Italy"), Some([12.5, 42.5]));
+        // Ancestry's and FamilyTreeDNA's smaller regions each have their own place
+        for n in ["Scottish Lowlands & Central Belt", "Devon & Somerset", "East Midlands & Yorkshire", "West Midlands", "Northern Wales & North West England", "Southeast Europe", "Northeastern Italy"] {
+            assert!(region_place(n).is_some(), "{n}");
+        }
+        assert_ne!(region_place("Southeastern England"), region_place("Northern England"));
         assert_eq!(region_place("England and Northwestern Europe"), Some([-1.5, 52.5]));
         assert!(region_place("Scotland").is_some());
         assert!(region_place("Zzzz nowhere").is_none());
@@ -1866,7 +2032,7 @@ mod tests {
         let db: Db = serde_json::from_str("{\"people\":{},\"fams\":{}}").unwrap();
         assert!(db.dna.is_empty());
         let mut db = Db::default();
-        db.dna.push(DnaTest { company: "23andMe".into(), regions: vec![Region { name: "Ireland".into(), pct: 40.0 }], matches: vec![DnaMatch { name: "Ann".into(), cm: Some(99.0), ..Default::default() }], ..Default::default() });
+        db.dna.push(DnaTest { company: "23andMe".into(), regions: vec![Region { name: "Ireland".into(), pct: 40.0, ..Default::default() }], matches: vec![DnaMatch { name: "Ann".into(), cm: Some(99.0), ..Default::default() }], ..Default::default() });
         let back: Db = serde_json::from_str(&serde_json::to_string(&db).unwrap()).unwrap();
         assert!(back.dna == db.dna);
     }

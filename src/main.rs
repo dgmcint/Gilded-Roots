@@ -55,6 +55,7 @@ mod help;
 mod media;
 mod albums;
 mod memories;
+mod mtseq;
 mod mediafolders;
 mod importopts;
 mod toolbar;
