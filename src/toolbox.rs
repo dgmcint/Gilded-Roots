@@ -136,6 +136,10 @@ impl App {
                     ui.close_menu();
                 }
             }
+            if ui.add_enabled(!self.db.dna.is_empty(), egui::Button::new(crate::i18n::tr("DNA certificate (PDF)..."))).on_hover_text(crate::i18n::tr("A framed certificate of a Y-DNA, mtDNA or ethnicity result, to print and hang")).clicked() {
+                *act = Some(Action::DnaCertificate);
+                ui.close_menu();
+            }
             ui.separator();
             ui.label(RichText::new(crate::i18n::tr("Blank, to fill in by hand")).small().weak());
             if ui.button(crate::i18n::tr("Family group sheet")).clicked() {

@@ -174,6 +174,8 @@ pub(crate) enum Item {
     Text { x: f32, y: f32, size: f32, face: Face, ink: Rgb, turn: f32, s: String },
     /// A picture: `pic` is its place in the list given to [`write`]. `round` is the corner size; less than 0 for an oval.
     Pic { x: f32, y: f32, w: f32, h: f32, pic: usize, round: f32 },
+    /// From here on only what falls inside this shape shows, until a `Clip` with `None` ends it.
+    Clip { d: Option<Vec<Seg>> },
 }
 
 /// Everything drawn on one sheet.
@@ -379,6 +381,12 @@ pub(crate) fn write(sc: &Scene, pics: &[Jpeg], title: &str, sheets: Sheets) -> R
                 }
                 c.push_str("ET\n");
             }
+            Item::Clip { d: Some(d) } => {
+                c.push_str("q ");
+                segs(&mut c, d);
+                c.push_str("W n\n");
+            }
+            Item::Clip { d: None } => c.push_str("Q\n"),
             Item::Pic { x, y, w, h, pic, round } => {
                 if *pic >= pics.len() || pics[*pic].data.is_empty() {
                     continue;

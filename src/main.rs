@@ -20,6 +20,7 @@ mod charts;
 mod designer;
 mod dna;
 mod dnaline;
+mod haplos;
 mod stats;
 mod journal;
 mod mapview;

@@ -991,6 +991,9 @@ impl App {
                 if ui.button(crate::i18n::tr("Test details...")).clicked() {
                     self.x.dna.details = true;
                 }
+                if ui.button(crate::i18n::tr("Certificate...")).on_hover_text(crate::i18n::tr("A framed certificate of this result, to print and hang")).clicked() {
+                    *act = Some(Action::DnaCertificate);
+                }
             }
             let mut add: Option<u8> = None;
             ui.menu_button(crate::i18n::tr("+ Add a DNA test"), |ui| {

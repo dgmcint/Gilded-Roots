@@ -439,6 +439,12 @@ pub(crate) fn paint_world(painter: &egui::Painter, rect: Rect, c: [f32; 2], k: f
     }
 }
 
+/// The coastlines, as closed rings of (longitude, latitude), for drawing the world on paper.
+pub(crate) fn land_rings() -> Vec<&'static [[f32; 2]]> {
+    let g = geo();
+    g.rings.iter().map(|(s, n)| &g.verts[*s as usize..(*s + *n) as usize]).collect()
+}
+
 /// Which copies of the world (0 = the usual one, -1 to the west, 1 to the east...) show in a
 /// view centred on longitude `cx` and `half` degrees wide each side, so the map wraps around.
 pub(crate) fn world_copies(cx: f32, half: f32) -> Vec<f32> {

@@ -32,6 +32,8 @@ pub(crate) const TIMELINE: u8 = 8;
 mod more;
 #[path = "recordforms.rs"]
 pub(crate) mod record;
+#[path = "dnacert.rs"]
+pub(crate) mod cert;
 
 /// Sheets to choose from: name, short and long side in inches.
 pub(crate) const SIZES: [(&str, f32, f32); 17] = [

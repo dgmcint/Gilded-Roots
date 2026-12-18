@@ -218,6 +218,13 @@ impl App {
                     self.open_photo_book(r);
                 }
             }
+            Action::DnaCertificate => {
+                if self.db.dna.is_empty() {
+                    self.status = crate::i18n::tr("Add a DNA test on the DNA tab first.").to_string();
+                } else {
+                    self.open_dna_certificate(self.x.dna.sel.min(self.db.dna.len() - 1));
+                }
+            }
             Action::RecordForm(kind) => {
                 if let Some(r) = self.sel {
                     self.open_record_form(r, kind);

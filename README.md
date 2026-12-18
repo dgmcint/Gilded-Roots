@@ -91,7 +91,7 @@ and photos came across, and anything that could not be carried over. Your origin
 
 ## Planned
 
-- A certificate of your DNA results, and a Scottish clan chart
+- A Scottish clan chart
 - Updating from inside the app: download the new version, verify it and restart
 - Optional online features, such as working with FamilySearch, that stay off until you turn them on yourself
 

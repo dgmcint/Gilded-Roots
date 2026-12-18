@@ -2,6 +2,16 @@
 
 Major work so far, in the order it was done.
 
+## 1.5.0 (not released yet)
+- **DNA certificate** (Reports > Forms, or **Certificate...** on the DNA tab): a framed certificate of a DNA result,
+  to print and hang. For Y-DNA and mtDNA it names the haplogroup with a plain title ("R-L21, the Atlantic Isles
+  line"), tells the story of that branch, draws the route it is thought to have taken out of Africa on an old-style
+  map, lists the Y-STR markers or mtDNA mutations, and shows the father's or mother's line in your tree. For an
+  ethnicity estimate it shows the regions on a map, as bars and as a ring. Five styles (Parchment and gold,
+  Victorian, Georgian, Insular knotwork, Plain), landscape or portrait, Letter or A4. Very detailed haplogroups are
+  told as the main branch they belong to, which can be chosen by hand.
+- **Polish** and **Danish** in View > Language.
+
 ## 1.4.0 (17 December 2026)
 - **DNA results look as the testing companies show them.** Ethnicity regions sit under the company's headings with a
   bar each, and "<2%" stays "less than"; FamilyTreeDNA's myOrigins file can be imported, and Ancestry's smaller regions
