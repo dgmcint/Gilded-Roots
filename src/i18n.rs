@@ -21,7 +21,7 @@ pub(crate) const LANGUAGES: &[(&str, &str, &str, bool)] = &[
     ("en", "English", "English", true),
     ("cs", "Čeština", "Czech", false),
     ("cy", "Cymraeg", "Welsh", false),
-    ("da", "Dansk", "Danish", false),
+    ("da", "Dansk", "Danish", true),
     ("de", "Deutsch", "German", true),
     ("es", "Español", "Spanish", true),
     ("fr", "Français", "French", true),
