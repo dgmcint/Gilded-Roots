@@ -78,7 +78,7 @@ practice mode. Try anything: nothing is saved, and your own tree is not touched.
 ![The main window](images/guide/screen.png)
 
 1. **Menus:** File, Edit, Add, View, Search, Reports, Tools and Help. Everything the program does is in a menu.
-2. **Main toolbar:** Home, Add person, Edit, Find, Quick jump, Notepad, Undo, Print and Back up now. It is the same
+2. **Main toolbar:** Home person, Add person, Find, Quick jump, Notepad, Undo, Print and Back up now. It is the same
    on every tab.
 3. **Tabs:** Home, Family, Trees, Person, Memories, Person list, Map, Research and DNA. Each shows your
    tree a different way (Ctrl+1 to Ctrl+9; Cmd on a Mac).
@@ -275,7 +275,7 @@ turned the right way up and cut to fit, never stretched; or choose one of the fe
 original.
 
 ## Pictures behind the tabs
-**Settings → Appearance** (or **Charts**) **→ Pictures behind the tabs** puts a photo (a family home, a landscape, an
+**Settings → Appearance → Pictures behind the tabs** puts a photo (a family home, a landscape, an
 old document) softly behind the Trees, Family and Home tabs. **Trees tab → Choose a picture...** sets the one behind
 every chart; it fills the backdrop, cut to fit rather than stretched. For the **Family tab** and the **Home tab**, tick
 **Show a picture** to use the same picture there too (a little softer, so their text stays easy to read), or **Use a
@@ -1083,8 +1083,12 @@ parents, more than one biological set of parents, someone as their own ancestor,
 The **DNA** tab keeps autosomal DNA results. Click **+ Add a DNA test** for each person whose results you have, then
 **Test details...** to choose who took it and the company.
 
-- **Ethnicity:** type the regions and percentages, or click **Paste from the testing site...** and paste the list
-  copied from the company's web page. They are shown as a table, a bar chart and a map with a circle for each region.
+- **Ethnicity:** click **Paste from the testing site...** and paste the list copied from the company's web page, or
+  **Import file...** for a downloaded estimate such as FamilyTreeDNA's myOrigins CSV. You see what was found before
+  it replaces anything. The regions are listed as the company shows them: under its headings ("England", "Celtic &
+  Gaelic", "Western Europe"...), each with a colored mark, a bar and its share, and a map with a circle for each
+  region. A share the company gives as "less than" stays that way ("<2%") and counts as about half that in the total.
+  Press **Edit** to type or change regions, percentages, the **<** and the headings; **Done** locks them again.
 - **Matches:** add matches one at a time, or **Import a match list (CSV)...** with the file 23andMe, MyHeritage,
   FamilyTreeDNA or GEDmatch lets you download (AncestryDNA offers no download). The columns are found
   automatically; check them before adding. Each match keeps shared cM, segments, longest segment, the company's
@@ -1098,7 +1102,16 @@ The **DNA** tab keeps autosomal DNA results. Click **+ Add a DNA test** for each
 line)**. Y-DNA is carried only by men; a woman's father's line is traced by testing her father, brother or a
 paternal relative.
 - **Haplogroup and markers / mutations:** the haplogroup, the test level (Y-37, Big Y-700, full sequence...), and the
-  Y-STR marker values (type them, **Paste markers...**, or **Import markers file...**) or the mtDNA mutations.
+  Y-STR marker values or the mtDNA mutations. Like a person's page, they are locked until you press **Edit**.
+  - **Y-DNA:** **Import markers file...** takes the results file from the testing company (FamilyTreeDNA's CSV has
+    every marker, up to 838 with Big Y), or **Paste markers...** the table from the results page. Markers from
+    FamilyTreeDNA are shown in its panels (Panel 1, markers 1 to 12, and so on); a marker the lab could not read
+    shows as "-".
+  - **mtDNA:** **Import results file...** takes the FASTA file a full-sequence test gives (FamilyTreeDNA's mtFull
+    download) and works out the differences from the reference sequence (the revised Cambridge Reference Sequence,
+    built in). A list of mutations copied from the results page works too. They are shown as the results pages show
+    them: three tables, **HVR1**, **HVR2** and the **coding region**, with each position, the reference base and
+    your result.
 - **Matches:** genetic distance, markers or level compared, haplogroup, earliest known ancestor, notes and a link to
   the tree, closest first, with a plain-words note on what each distance suggests.
 - **Father's line / Mother's line:** the line through your tree from the tester back, with a map that draws the
@@ -1242,8 +1255,9 @@ never wait for a save.
 # Making it yours
 
 ## Toolbars
-The **main toolbar** under the menus is the same on every tab: Home, Add person, Edit, Find, Quick jump, Notepad,
-Undo, Print (opens the Print window) and Back up now. Redo is in the Edit menu (Ctrl/Cmd+Y). To step back through the
+The **main toolbar** under the menus is the same on every tab: **Home person** (goes to the home person; the
+**Home** tab is the start page), Add person, Find, Quick jump, Notepad, Undo, Print (opens the Print window) and Back
+up now. To change someone, open their page and press **Edit** there (or **Edit → Edit person**). Redo is in the Edit menu (Ctrl/Cmd+Y). To step back through the
 people you have visited, use Recent people on the Home tab. Under the tab names, each tab has its own
 **tab toolbar**:
 - **Family:** add father, mother, spouse, child or brother or sister; family group sheet.
@@ -1264,9 +1278,10 @@ out like a desktop program's preferences: the pages down the left, and each page
 scrolling. **Reset all settings...** at the bottom puts every setting back as Gilded Roots comes (it asks first); your
 trees, photos and notes, the trees you opened lately and the report designs you made are not touched.
 - **Appearance:** **Light**, **Dark** or **Automatic** (light or dark as your computer is set, changing when it
-  does), and every color scheme on show at once under three headings, **Light**, **Dark** and **Glass**.
-  **Back to the Gilded Roots look** at the bottom puts the colors back.
-- **Colors:** accent color and dark background, each with a **Custom** color picker.
+  does), with **Back to the Gilded Roots look** beside them; the **Wallpaper**; and the **Pictures behind the tabs**.
+- **Colors:** every color scheme on show at once under three headings, **Light**, **Dark** and **Glass** (with the
+  glass choices beside the glass swatches), then the accent color and, in the dark looks, the dark background, each
+  with a **Custom** color picker.
 - **Text and readability:** text size, the **font** (the computer's own, San Francisco on a Mac, Segoe UI on Windows,
   your desktop's font on Linux, or the one built into Gilded Roots) and **Easier to see**.
 - **Language**, **Names and dates**, **Charts** (generations, what chart boxes show, profile photo size),
@@ -1296,8 +1311,8 @@ else and work the same on every computer.
   leave it at.
 
 ## Easier to see and to use
-**Edit → Settings → Appearance** has what helps if the screen is hard to read or the mouse is hard to use:
-- **Glass** looks (Settings → Appearance): **Light Glass** (frosted white over a pale gray), **Dark Glass** and
+**Edit → Settings → Colors** and **Text and readability** have what helps if the screen is hard to read or the mouse is hard to use:
+- **Glass** looks (Settings → Colors): **Light Glass** (frosted white over a pale gray), **Dark Glass** and
   **Blue Glass**. The panels and windows are see-through over a soft, plain backdrop, with light
   edges and rounder corners. Choosing a glass look shows its choices right beside the glass swatches: **A splash of
   color** adds soft glows of the accent color, **Frosting** sets how see-through the glass is, and **Transparent

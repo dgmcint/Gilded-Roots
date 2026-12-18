@@ -3,7 +3,22 @@
 Major work so far, in the order it was done.
 
 ## 1.4.0 (in progress)
-- **Two new sliders for the picture behind the charts** (Settings > Charts): **Blur** softens a busy photo, and **Cards on
+- **DNA results look as the testing companies show them.** Ethnicity regions sit under the company's headings with a
+  bar each, and "<2%" stays "less than"; FamilyTreeDNA's myOrigins file can be imported, and Ancestry's smaller regions
+  (Devon & Somerset, Scottish Lowlands and the rest) have their own places on the map. Y-DNA markers come in all at once,
+  up to 838 from a Big Y, arranged in FamilyTreeDNA's panels (markers starting FTY and unread ones were left out
+  before). An mtDNA full-sequence (FASTA) file is compared with the reference sequence and shown as HVR1, HVR2 and
+  coding-region tables of position, reference and result.
+- DNA results are locked until you press **Edit**, like a person's page.
+- The toolbar's **Home** button is now **Home person**, so it is not mistaken for the Home tab, and the toolbar's
+  **Edit** button is gone: a person's page has its own.
+- **Settings** pages fit without scrolling: the color schemes and glass moved to **Colors**, and the window uses more
+  of a tall screen. The pictures behind the tabs are on **Appearance** only.
+- The first-page picture of a Pages file, and other pictures in documents, are no longer stretched past their own
+  size on sharp (Retina) screens, so they stay crisp; zoom in to see them bigger. Table columns in documents never
+  break a word in two.
+- Babies read "Under a year old then" and "About 1 year old then" in What to look for next.
+- **Two new sliders for the picture behind the charts** (Settings > Appearance): **Blur** softens a busy photo, and **Cards on
   the charts** lets it show through the cards.
 - **Moving around the charts** (Settings > Charts): make scrolling and pinching slower or faster, or **Hold the chart
   still** so the mouse and trackpad leave it alone. Also on the floating toolbar.

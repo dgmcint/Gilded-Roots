@@ -312,8 +312,12 @@ impl DocView {
                                             Some(ui.ctx().load_texture("in a document", crate::docread::to_color(img, 2048), egui::TextureOptions::LINEAR))
                                         });
                                         if let Some(t) = t {
+                                            // no bigger than the picture's own dots (on a sharp screen two dots make one
+                                            // point), unless zoomed in: stretched further it only gets blurry. A very small one is still
+                                            // shown big enough to see
                                             let s = t.size_vec2();
-                                            ui.add(egui::Image::new((t.id(), s * (w / s.x).min(z).min(900.0 / s.y))));
+                                            let ppp = ui.ctx().pixels_per_point().max(1.0);
+                                            ui.add(egui::Image::new((t.id(), s * (w / s.x).min(900.0 / s.y).min((z / ppp).max(420.0 / s.x)))));
                                         }
                                     }
                                 }
@@ -494,10 +498,14 @@ fn table(ui: &mut egui::Ui, t: &[Vec<Vec<Para>>], z: f32, words: &[String], salt
     // each column as wide as its longest words ask for, and the long ones share what is left
     let room = ui.available_width() - 10.0 * cols as f32;
     let mut ask = vec![0.0f32; cols];
+    // and never narrower than its longest single word, so a word is never broken in two
+    let mut word = vec![0.0f32; cols];
     for r in t.iter().take(300) {
         for (i, c) in r.iter().enumerate() {
             let n = c.iter().map(|p| whole(p).chars().count()).max().unwrap_or(0);
             ask[i] = ask[i].max(n as f32 * 7.6 * z + 8.0);
+            let w = c.iter().flat_map(|p| whole(p).split_whitespace().map(|w| w.chars().count()).collect::<Vec<_>>()).max().unwrap_or(0);
+            word[i] = word[i].max(w as f32 * 7.6 * z + 8.0);
         }
     }
     let even = (room / cols as f32).max(50.0);
@@ -505,6 +513,9 @@ fn table(ui: &mut egui::Ui, t: &[Vec<Vec<Para>>], z: f32, words: &[String], salt
         let small: f32 = ask.iter().filter(|a| **a <= even).sum();
         let big = ask.iter().filter(|a| **a > even).count().max(1) as f32;
         ask.iter_mut().filter(|a| **a > even).for_each(|a| *a = a.min(((room - small) / big).max(50.0)));
+    }
+    for (a, w) in ask.iter_mut().zip(&word) {
+        *a = a.max(*w);
     }
     let line = ui.visuals().widgets.noninteractive.bg_stroke;
     egui::ScrollArea::horizontal().id_salt(("doc table", salt)).show(ui, |ui| {
