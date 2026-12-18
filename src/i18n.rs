@@ -29,7 +29,7 @@ pub(crate) const LANGUAGES: &[(&str, &str, &str, bool)] = &[
     ("hu", "Magyar", "Hungarian", false),
     ("nl", "Nederlands", "Dutch", true),
     ("nb", "Norsk", "Norwegian", true),
-    ("pl", "Polski", "Polish", false),
+    ("pl", "Polski", "Polish", true),
     ("pt", "Português", "Portuguese (Brazil)", true),
     ("fi", "Suomi", "Finnish", false),
     ("sv", "Svenska", "Swedish", true),
