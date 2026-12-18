@@ -182,9 +182,9 @@ impl App {
         }
         let l = life(p);
         let clip = painter.with_clip_rect(rect.shrink(3.0));
-        clip.text(pos2(rect.min.x + 9.0, rect.min.y + rect.height() * 0.32), Align2::LEFT_CENTER, styled_name(p), FontId::proportional(13.5 * z), ink);
+        crate::charts::fit_text(&clip, pos2(rect.min.x + 9.0, rect.min.y + rect.height() * 0.32), rect.max.x - 4.0, styled_name(p), FontId::proportional(13.5 * z), ink);
         let second = [l, p.bp.trim().to_string()].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join("  ");
-        clip.text(pos2(rect.min.x + 9.0, rect.min.y + rect.height() * 0.72), Align2::LEFT_CENTER, second, FontId::proportional(11.5 * z), ink.gamma_multiply(0.75));
+        crate::charts::fit_text(&clip, pos2(rect.min.x + 9.0, rect.min.y + rect.height() * 0.72), rect.max.x - 4.0, second, FontId::proportional(11.5 * z), ink.gamma_multiply(0.75));
         r.context_menu(|ui| self.person_menu(ui, id, act));
         if r.double_clicked() {
             *act = Some(Action::TreeDouble(id));

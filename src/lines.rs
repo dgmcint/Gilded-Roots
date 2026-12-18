@@ -176,11 +176,11 @@ impl App {
         let places: Vec<&str> = [p.bp.trim(), p.dp.trim()].into_iter().filter(|x| !x.is_empty()).collect();
         let clip = painter.with_clip_rect(rect.shrink(3.0));
         if places.is_empty() {
-            clip.text(pos2(rect.min.x + 10.0, rect.center().y), Align2::LEFT_CENTER, first, FontId::proportional(14.0 * z), ink);
+            crate::charts::fit_text(&clip, pos2(rect.min.x + 10.0, rect.center().y), rect.max.x - 4.0, first, FontId::proportional(14.0 * z), ink);
         } else {
             let second = if places.len() == 2 && places[0] != places[1] { format!("{} \u{2013} {}", places[0], places[1]) } else { places[0].to_string() };
-            clip.text(pos2(rect.min.x + 10.0, rect.min.y + rect.height() * 0.32), Align2::LEFT_CENTER, first, FontId::proportional(14.0 * z), ink);
-            clip.text(pos2(rect.min.x + 10.0, rect.min.y + rect.height() * 0.73), Align2::LEFT_CENTER, second, FontId::proportional(11.5 * z), ink.gamma_multiply(0.72));
+            crate::charts::fit_text(&clip, pos2(rect.min.x + 10.0, rect.min.y + rect.height() * 0.32), rect.max.x - 4.0, first, FontId::proportional(14.0 * z), ink);
+            crate::charts::fit_text(&clip, pos2(rect.min.x + 10.0, rect.min.y + rect.height() * 0.73), rect.max.x - 4.0, second, FontId::proportional(11.5 * z), ink.gamma_multiply(0.72));
         }
         r.context_menu(|ui| self.person_menu(ui, id, act));
         if r.double_clicked() {

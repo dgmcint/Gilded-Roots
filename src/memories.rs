@@ -116,8 +116,8 @@ impl Db {
         }
         for f in &fams {
             // (under it, the other parent or spouse in that family)
-            let with = [f.h, f.w].into_iter().flatten().find(|x| *x != id).and_then(|x| self.people.get(&x)).map(|x| x.name.as_str()).filter(|n| !n.is_empty()).unwrap_or("Family");
-            f.media.iter().for_each(|m| add(Kept::Family, m, "", with));
+            let with = [f.h, f.w].into_iter().flatten().find(|x| *x != id).and_then(|x| self.people.get(&x)).filter(|x| !x.name.is_empty()).map(styled_name).unwrap_or_else(|| "Family".into());
+            f.media.iter().for_each(|m| add(Kept::Family, m, "", &with));
         }
         for r in self.research_for(id) {
             let m = Media { file: r.file.clone(), name: r.name.clone(), caption: r.title.clone(), ..Default::default() };
@@ -279,7 +279,7 @@ impl App {
         let _ = pdf_req;
         let mut items = self.person_memory_items(id, kind);
         // then what is kept about them elsewhere, each marked with where it is
-        let name = self.db.people.get(&id).map(|p| p.name.clone()).unwrap_or_default();
+        let name = self.db.people.get(&id).map(styled_name).unwrap_or_default();
         items.extend(also.iter().enumerate().filter(|(_, a)| fits(a, kind)).map(|(i, a)| (id, ALSO + i, a.kind, a.title.clone(), name.clone())));
         self.memory_cards(ui, act, &items, false);
         if editing {

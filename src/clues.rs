@@ -25,7 +25,7 @@ pub(crate) enum Kind {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Land {
+pub(crate) enum Land {
     Us,
     Uk,
     Canada,
@@ -37,7 +37,7 @@ enum Land {
 
 /// The censuses that name people and can be looked up now. (Nearly all of the US census of 1890 was
 /// lost, as were the Irish ones before 1901.)
-const CENSUSES: [(Land, &[i32]); 5] = [
+pub(crate) const CENSUSES: [(Land, &[i32]); 5] = [
     (Land::Us, &[1850, 1860, 1870, 1880, 1900, 1910, 1920, 1930, 1940, 1950]),
     (Land::Uk, &[1841, 1851, 1861, 1871, 1881, 1891, 1901, 1911, 1921]),
     (Land::Canada, &[1851, 1861, 1871, 1881, 1891, 1901, 1906, 1911, 1916, 1921, 1931]),
@@ -90,7 +90,7 @@ fn northern(place: &str) -> bool {
 }
 
 /// Whether some words speak of the census of a year: the two close together.
-fn tells_census(text: &str, y: &str) -> bool {
+pub(crate) fn tells_census(text: &str, y: &str) -> bool {
     const WORDS: [&str; 9] = ["census", "censo", "censimento", "recensement", "volksz", "volkstelling", "folketelling", "folket\u{00E6}lling", "folkr\u{00E4}kning"];
     text.match_indices(y).any(|(i, _)| {
         let alone = !text[..i].ends_with(|c: char| c.is_ascii_digit()) && !text[i + y.len()..].starts_with(|c: char| c.is_ascii_digit());

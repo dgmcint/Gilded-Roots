@@ -10,7 +10,8 @@ Written in Rust with [egui](https://github.com/emilk/egui). No account, no subsc
 Family history is personal. Gilded Roots is built so that it stays yours:
 
 - **No account** and **no subscription**. Install it and start.
-- **No advertising** and **no tracking**. The program never contacts a server.
+- **No advertising** and **no tracking**. The program contacts no server unless you ask it to check for a new
+  version (Help menu), and then it only reads the version number on GitHub.
 - **Nothing is uploaded.** Your tree, photos and documents stay in a folder on your own computer
   (`Documents/Gilded Roots`), which you can move, back up or copy as you like.
 - **You decide what living people's details leave your computer.** Printouts and reports can hide living
@@ -42,8 +43,20 @@ and photos came across, and anything that could not be carried over. Your origin
 - **Complex families.** Several sets of parents, adoption, step, foster and guardian relationships kept
   separate from biological ones, multiple partnerships, derived step/half relatives, and associations such as
   godparent or guardian.
-- **Charts, reports and tools.** Pedigree, family and descendant views, fan chart, hourglass and lifespan
-  charts, a sortable People table (saves as CSV), relationship finder, data checker, duplicate finder, printable
+- **Photo books, wall charts and record forms.** A coffee-table photo book of one family, filled in from the
+  tree, to print at home or at a print shop; wall charts on one huge sheet for a plotter, including a traditional
+  pedigree of 15 generations and more; pedigree charts, family group records and portrait charts as PDFs.
+- **Your files open inside the program.** Word, Pages, RTF, OpenDocument, spreadsheets, emails, saved web pages,
+  PDFs and pictures open in a window of their own, with a preview of the first page; recordings play in a small
+  built-in player and show the picture or words stored in them.
+- **Memories and albums.** Every person's photos, documents, stories and recordings, together with the pictures on
+  their sources and their research files; albums of any number of people, such as "Reunion 1985".
+- **What to look for next.** For each person, the facts still missing, the censuses they should be in (US, UK,
+  Canada, Ireland and Norway), draft cards, passenger lists and obituaries to try, each with a search on
+  FamilySearch and a one-click to-do; and their **censuses side by side**, with ages and birthplaces that don't
+  agree shown in orange.
+- **Charts, reports and tools.** Pedigree (in several styles, up to 15 generations on screen), family and
+  descendant views, fan chart, hourglass, bowtie, father's and mother's lines and lifespan charts, a sortable People table (saves as CSV), relationship finder, data checker, duplicate finder, printable
   charts and group sheets, bibliography, photos, documents and recorded stories.
 - **Research tools.** Research to-do lists (exported as `_TODO`), a Places explorer that finds and fixes places
   spelled more than one way, face tagging in photos with face-crop portraits, a built-in PDF viewer, an offline Map of where your family lived, Memories (stories,
@@ -76,6 +89,7 @@ and photos came across, and anything that could not be carried over. Your origin
 
 ## Planned
 
+- A certificate of your DNA results, and a Scottish clan chart
 - Updating from inside the app: download the new version, verify it and restart
 - Optional online features, such as working with FamilySearch, that stay off until you turn them on yourself
 

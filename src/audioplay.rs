@@ -28,30 +28,34 @@ struct Shared {
 }
 
 /// A recording being read.
-struct Reader {
-    format: Box<dyn FormatReader>,
+pub(crate) struct Reader {
+    pub(crate) format: Box<dyn FormatReader>,
     codec: Box<dyn symphonia::core::codecs::Decoder>,
     track: u32,
     /// How long it is, when the file says.
-    long: Option<f64>,
+    pub(crate) long: Option<f64>,
+    /// What stands in front of the sound: title, picture.
+    pub(crate) about: Vec<symphonia::core::meta::MetadataRevision>,
     /// Between two sounds when the speed of the file is not that of the loudspeaker.
     step: f64,
     last: [f32; 2],
 }
 
 impl Reader {
-    fn open(p: &Path) -> Result<Reader, String> {
+    pub(crate) fn open(p: &Path) -> Result<Reader, String> {
         let bad = |e: SError| crate::i18n::trf("This recording could not be played here ({}).", &["This recording could not be played here (", ")."], &[e.to_string()]);
         let f = std::fs::File::open(p).map_err(|e| io_msg(&e))?;
         let mut hint = Hint::new();
         hint.with_extension(&ext_of(&p.to_string_lossy()));
         let stream = MediaSourceStream::new(Box::new(f), Default::default());
-        let format = symphonia::default::get_probe().format(&hint, stream, &FormatOptions { enable_gapless: true, ..Default::default() }, &MetadataOptions::default()).map_err(bad)?.format;
+        let mut found = symphonia::default::get_probe().format(&hint, stream, &FormatOptions { enable_gapless: true, ..Default::default() }, &MetadataOptions::default()).map_err(bad)?;
+        let about = found.metadata.get().and_then(|m| m.current().cloned()).into_iter().collect();
+        let format = found.format;
         let t = format.default_track().ok_or_else(|| bad(SError::Unsupported("no sound")))?;
         let (track, k) = (t.id, t.codec_params.clone());
         let codec = symphonia::default::get_codecs().make(&k, &DecoderOptions::default()).map_err(bad)?;
         let long = k.time_base.zip(k.n_frames).map(|(b, n)| b.calc_time(n)).map(|t| t.seconds as f64 + t.frac);
-        Ok(Reader { format, codec, track, long, step: 0.0, last: [0.0; 2] })
+        Ok(Reader { format, codec, track, long, about, step: 0.0, last: [0.0; 2] })
     }
 
     /// The next bit of sound, left and right in turn, for a loudspeaker of this speed. None at the end.
@@ -89,6 +93,42 @@ impl Reader {
             }
             return Some(out);
         }
+    }
+
+    /// How loud it is from beginning to end, in so many bars, the loudest 1. A long recording is
+    /// only looked at here and there.
+    pub(crate) fn shape(&mut self, bars: usize) -> Vec<f32> {
+        const RATE: u32 = 8000;
+        let top = |v: &[f32]| v.iter().fold(0f32, |a, b| a.max(b.abs()));
+        let mut out: Vec<f32> = Vec::new();
+        match self.long.filter(|l| *l > 240.0) {
+            Some(l) => {
+                for i in 0..bars {
+                    let mut v = 0f32;
+                    if self.jump(l * (i as f64 + 0.5) / bars as f64).is_some() {
+                        for _ in 0..4 {
+                            v = self.next(RATE).map_or(v, |s| v.max(top(&s)));
+                        }
+                    }
+                    out.push(v);
+                }
+            }
+            None => {
+                let mut all: Vec<f32> = Vec::new();
+                // (with no length given, an hour at most)
+                while let Some(v) = self.next(RATE).filter(|_| all.len() < 3600 * 100) {
+                    all.extend(v.chunks(160).map(top));
+                }
+                if !all.is_empty() {
+                    out = (0..bars).map(|i| top(&all[i * all.len() / bars..((i + 1) * all.len() / bars).max(i * all.len() / bars + 1).min(all.len())])).collect();
+                }
+            }
+        }
+        let most = top(&out);
+        if most > 0.0 {
+            out.iter_mut().for_each(|x| *x /= most);
+        }
+        out
     }
 
     /// Go to a moment. Says where it ended up.
@@ -250,6 +290,9 @@ impl Player {
                     s.playing.store(!playing, Ordering::Relaxed);
                 }
             }
+            if let Some(i) = crate::docview::sound(ctx, &self.path) {
+                i.0.show(ui, 170.0);
+            }
             ui.horizontal(|ui| {
                 if ui.small_button(tr("Open in its own program")).clicked() {
                     s.playing.store(false, Ordering::Relaxed);
@@ -293,7 +336,7 @@ fn keep_reading(r: &mut Reader, s: &Shared, rate: u32) {
     }
 }
 
-fn clock(t: f64) -> String {
+pub(crate) fn clock(t: f64) -> String {
     let t = t as u64;
     if t >= 3600 { format!("{}:{:02}:{:02}", t / 3600, t / 60 % 60, t % 60) } else { format!("{}:{:02}", t / 60, t % 60) }
 }

@@ -373,7 +373,7 @@ impl App {
                                         ui.horizontal(|ui| {
                                             ui.spacing_mut().item_spacing.x = 4.0;
                                             for (k, who) in p.people.iter().take(2).enumerate() {
-                                                let name = self.db.people.get(who).map(|x| x.name.as_str()).unwrap_or("");
+                                                let name = self.db.people.get(who).map(styled_name).unwrap_or_default();
                                                 let room = ui.available_width() - if p.people.len() > k + 1 { 30.0 } else { 0.0 };
                                                 if room > 24.0 && ui.scope(|ui| { ui.set_max_width(room); ui.add(egui::Label::new(RichText::new(name).small().color(v.hyperlink_color)).truncate().sense(Sense::click())) }).inner.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(tr("Open their page")).clicked() {
                                                     *act = Some(Action::Open(*who));

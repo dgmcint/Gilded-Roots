@@ -22,11 +22,23 @@ Major work so far, in the order it was done.
 - **Albums** on the Memories tab: named collections of photos, documents and recordings from any number of people, in
   your own order, with a picture on the front. Add to one with the **+** on any card, by choosing several, or by dropping
   files on it. Click a picture and go through the album with the arrow keys.
+- **Censuses side by side** on a person's Research tab: one column for each census, with where they were, their age,
+  relation to the head, marital status, occupation, birthplace, the reference and who of the family is on the same page.
+  An age that does not fit the birth year, or a birthplace unlike the others, shows in orange. The censuses still to find
+  are there too, with a Search button. It reads the census sources that genealogy websites put in a tree, such as
+  "Census Place: ...; Roll: ...; Page: 4A". **Print** makes a page of it.
 - **What to look for next** on a person's Research tab: the facts still missing, the censuses they should be in (with
   their age then, and who in the household is found already), and other records to try. Search FamilySearch, put it on
   the to-do list, or set it aside. Home and a new list, **Censuses to look for**, show them for all the ancestors.
 - **Fixed:** after **Renumber people**, research files, theories and letters could point to the wrong person. Merging two
   people now keeps the second one's to-do list, research files, theories, letters, journal entries and DNA tests.
+- **Jr, Sr, III** and the like now show wherever the name does: Home, Memories, the charts, lists and printouts.
+- Columns made with tabs stand under each other when a document is shown, as do the tables of RTF files.
+- Names and places too long for their box on a chart end in "..." instead of being cut through a letter.
+- The toolbar buttons have names that screen readers can say and press.
+- **Recordings show what is in them**: the picture the file holds, or else the shape of the sound, with how long it is.
+  Beside their details, and in the player, come the title, who made it, the date and any words written down in the file,
+  such as the transcript of an iPhone Voice Memo, to copy into the transcription.
 - **Previews of the first page** of PDFs and documents wherever files are shown: Memories, a person's photos and
   documents, Research, and the pictures of a source's record.
 - **Research files on a person's page**, under Research, with **+ Add files**. Files dropped on the window can be

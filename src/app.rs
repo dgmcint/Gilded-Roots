@@ -192,6 +192,8 @@ pub(crate) struct Extra {
     /// The albums that hold something of the person shown, as `also`.
     pub(crate) in_albums: Vec<(u32, String)>,
     /// What to look for next about the person shown (clues.rs).
+    /// A person's censuses side by side (censuses.rs).
+    pub(crate) cens: Option<(u64, u32, std::sync::Arc<Vec<crate::censuses::Taken>>)>,
     pub(crate) clues: Option<(u64, u32, std::sync::Arc<Vec<crate::clues::Clue>>)>,
     /// Ancestors with censuses to find, for the Home card.
     pub(crate) census_gaps: Option<(u64, Option<u32>, Vec<(u32, Vec<String>)>)>,

@@ -1022,7 +1022,7 @@ impl App {
                     continue;
                 }
                 let title = if !m.caption.is_empty() { m.caption.clone() } else if !m.name.is_empty() { m.name.clone() } else { m.path.rsplit('/').next().unwrap_or("").to_string() };
-                items.push((*oid, i, kind, title, p.name.clone()));
+                items.push((*oid, i, kind, title, styled_name(p)));
             }
         }
         items.sort_by(|a, b| (a.0 != id).cmp(&(b.0 != id)).then(a.4.cmp(&b.4)).then(a.0.cmp(&b.0)).then(a.1.cmp(&b.1)));
@@ -1045,12 +1045,12 @@ impl App {
                 if !q.is_empty() && !p.name.to_lowercase().contains(q) && !title.to_lowercase().contains(q) {
                     continue;
                 }
-                items.push((*id, i, kind, title, p.name.clone()));
+                items.push((*id, i, kind, title, styled_name(p)));
             }
             if (want == 0 || want == 5) && !p.notes.trim().is_empty() && (!self.gal_only || self.sel == Some(*id)) {
                 let first: String = p.notes.trim().chars().take(140).collect();
                 if q.is_empty() || p.name.to_lowercase().contains(q) || p.notes.to_lowercase().contains(q) {
-                    items.push((*id, NOTE_ITEM, 5, first, p.name.clone()));
+                    items.push((*id, NOTE_ITEM, 5, first, styled_name(p)));
                 }
             }
         }
@@ -1316,7 +1316,7 @@ impl App {
         let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
         let v = ui.visuals().clone();
         ui.painter().rect(rect, 6.0_f32, if resp.hovered() { v.widgets.hovered.bg_fill } else { v.faint_bg_color }, v.widgets.noninteractive.bg_stroke);
-        if a.media.file.is_empty() || a.kind == 3 || mail || !crate::docview::thumb(ui, rect.shrink(6.0), &a.media.file) {
+        if a.media.file.is_empty() || mail || !crate::docview::thumb(ui, rect.shrink(6.0), &a.media.file) {
             let sign = if a.media.file.is_empty() { tr("Open online") } else if a.kind == 3 { "\u{266A}" } else if mail { tr("Email") } else { "" };
             ui.painter().text(rect.center(), Align2::CENTER_CENTER, sign, FontId::proportional(if a.kind == 3 { 28.0 } else { 15.0 }), v.hyperlink_color);
         }
@@ -1527,7 +1527,7 @@ impl App {
         let Some(st) = self.x.story.as_mut() else { return };
         let mut open = true;
         let mut save = false;
-        let who = self.db.people.get(&st.who).map(|p| p.name.clone()).unwrap_or_default();
+        let who = self.db.people.get(&st.who).map(styled_name).unwrap_or_default();
         crate::look::window(crate::look::wtitle(crate::i18n::trf("Story about {}", &["Story about ", ""], &[(who).to_string()]))).id(egui::Id::new("story_win")).open(&mut open).default_size([620.0, 520.0]).show(ctx, |ui| {
             ui.add(egui::TextEdit::singleline(&mut st.title).hint_text(crate::i18n::tr("Title, for example \"How Grandpa met Grandma\"")).font(egui::TextStyle::Heading).desired_width(f32::INFINITY));
             ui.add_space(4.0);

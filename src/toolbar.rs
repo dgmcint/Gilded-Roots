@@ -300,7 +300,45 @@ pub(crate) fn tool_row(ui: &mut egui::Ui, which: &str, tools: &[Tool], settings:
     let isz = if big { 22.0 } else { 16.0 };
     let pad = if big { 6.0 } else { 4.0 };
     let mut changed = false;
-    let resp = ui.horizontal_wrapped(|ui| {
+    // (asked for on any of the buttons)
+    let menu = |ui: &mut egui::Ui, settings: &mut Settings, changed: &mut bool| {
+        ui.label(RichText::new(crate::i18n::trf("{} toolbar", &["", " toolbar"], &[(which).to_string()])).strong());
+        if ui.checkbox(&mut settings.tb_words, crate::i18n::tr("Show words beside the pictures")).changed() {
+            *changed = true;
+        }
+        if ui.checkbox(&mut settings.tb_large, crate::i18n::tr("Large buttons")).changed() {
+            *changed = true;
+        }
+        ui.separator();
+        ui.label(RichText::new(crate::i18n::tr("Buttons to show")).small().weak());
+        for t in tools.iter().filter(|t| t.id != GAP) {
+            let mut on = !settings.tb_hidden.iter().any(|h| h == t.id);
+            if ui.checkbox(&mut on, t.label).changed() {
+                if on {
+                    settings.tb_hidden.retain(|h| h != t.id);
+                } else {
+                    settings.tb_hidden.push(t.id.to_string());
+                }
+                *changed = true;
+            }
+        }
+        ui.separator();
+        if ui.button(crate::i18n::tr("Show every button")).clicked() {
+            let ids: Vec<&str> = tools.iter().map(|t| t.id).collect();
+            settings.tb_hidden.retain(|h| !ids.contains(&h.as_str()));
+            *changed = true;
+        }
+        if ui.button(crate::i18n::trf("Hide the {} toolbar", &["Hide the ", " toolbar"], &[(which.to_lowercase()).to_string()])).clicked() {
+            if which == "Main" {
+                settings.tb_main = false;
+            } else {
+                settings.tb_tab = false;
+            }
+            *changed = true;
+            ui.close_menu();
+        }
+    };
+    ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
         let mut last_gap = true;
         for t in tools {
@@ -321,7 +359,10 @@ pub(crate) fn tool_row(ui: &mut egui::Ui, which: &str, tools: &[Tool], settings:
             let galley = if words { Some(ui.painter().layout_no_wrap(t.label.to_string(), font, ui.visuals().text_color())) } else { None };
             let tw = galley.as_ref().map_or(0.0, |g| g.size().x + 6.0);
             let size = vec2(isz + pad * 2.0 + tw, isz + pad * 2.0);
-            let (rect, resp) = ui.allocate_exact_size(size, if t.enabled { Sense::click() } else { Sense::hover() });
+            let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
+            // what it is, for those who hear the screen read out
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, t.enabled, t.label));
+            resp.context_menu(|ui| menu(ui, settings, &mut changed));
             crate::tour::mark(t.id, rect);
             let vis = ui.visuals();
             let fill = if t.on {
@@ -346,46 +387,9 @@ pub(crate) fn tool_row(ui: &mut egui::Ui, which: &str, tools: &[Tool], settings:
             }
             let tip = if t.tip.is_empty() { t.label.to_string() } else { t.tip.clone() };
             let resp = if t.enabled { resp.on_hover_text(tip) } else { resp.on_hover_text(crate::i18n::trf("{} (not available here)", &["", " (not available here)"], &[(tip).to_string()])) };
-            if resp.clicked() {
+            if resp.clicked() && t.enabled {
                 clicked = Some(t.id);
             }
-        }
-    });
-    resp.response.interact(Sense::click()).context_menu(|ui| {
-        ui.label(RichText::new(crate::i18n::trf("{} toolbar", &["", " toolbar"], &[(which).to_string()])).strong());
-        if ui.checkbox(&mut settings.tb_words, crate::i18n::tr("Show words beside the pictures")).changed() {
-            changed = true;
-        }
-        if ui.checkbox(&mut settings.tb_large, crate::i18n::tr("Large buttons")).changed() {
-            changed = true;
-        }
-        ui.separator();
-        ui.label(RichText::new(crate::i18n::tr("Buttons to show")).small().weak());
-        for t in tools.iter().filter(|t| t.id != GAP) {
-            let mut on = !settings.tb_hidden.iter().any(|h| h == t.id);
-            if ui.checkbox(&mut on, t.label).changed() {
-                if on {
-                    settings.tb_hidden.retain(|h| h != t.id);
-                } else {
-                    settings.tb_hidden.push(t.id.to_string());
-                }
-                changed = true;
-            }
-        }
-        ui.separator();
-        if ui.button(crate::i18n::tr("Show every button")).clicked() {
-            let ids: Vec<&str> = tools.iter().map(|t| t.id).collect();
-            settings.tb_hidden.retain(|h| !ids.contains(&h.as_str()));
-            changed = true;
-        }
-        if ui.button(crate::i18n::trf("Hide the {} toolbar", &["Hide the ", " toolbar"], &[(which.to_lowercase()).to_string()])).clicked() {
-            if which == "Main" {
-                settings.tb_main = false;
-            } else {
-                settings.tb_tab = false;
-            }
-            changed = true;
-            ui.close_menu();
         }
     });
     if changed {

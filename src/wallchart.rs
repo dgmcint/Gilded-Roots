@@ -849,7 +849,7 @@ fn frame(o: &Opts, short: f32, has_sub: bool) -> Frame {
 pub(crate) fn layout(src: &Source, o: &Opts) -> Chart {
     let look = &LOOKS[(o.look as usize).min(LOOKS.len() - 1)];
     let db = &src.db;
-    let name = db.people.get(&src.root).map(|p| p.name.clone()).unwrap_or_default();
+    let name = db.people.get(&src.root).map(|p| styled_name_as(p, 0)).unwrap_or_default();
     let title = if !o.title.trim().is_empty() {
         o.title.trim().to_string()
     } else {
@@ -860,7 +860,7 @@ pub(crate) fn layout(src: &Source, o: &Opts) -> Chart {
             HOURGLASS => trf("The family of {}", &["The family of ", ""], &[name.clone()]),
             COUPLE if src.couple().is_some() => {
                 let (a, b) = src.couple().unwrap();
-                let n = |i: u32| db.people.get(&i).map(|p| p.name.clone()).unwrap_or_default();
+                let n = |i: u32| db.people.get(&i).map(|p| styled_name_as(p, 0)).unwrap_or_default();
                 trf("Ancestors of {} and {}", &["Ancestors of ", " and ", ""], &[n(a), n(b)])
             }
             _ => trf("Ancestors of {}", &["Ancestors of ", ""], &[name.clone()]),

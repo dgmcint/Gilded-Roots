@@ -491,14 +491,28 @@ fn paragraph(ui: &mut egui::Ui, p: &Para, z: f32, words: &[String]) {
 
 fn table(ui: &mut egui::Ui, t: &[Vec<Vec<Para>>], z: f32, words: &[String], salt: usize) {
     let cols = t.iter().map(Vec::len).max().unwrap_or(1).max(1);
-    let w = (ui.available_width() / cols as f32 - 10.0).max(60.0);
+    // each column as wide as its longest words ask for, and the long ones share what is left
+    let room = ui.available_width() - 10.0 * cols as f32;
+    let mut ask = vec![0.0f32; cols];
+    for r in t.iter().take(300) {
+        for (i, c) in r.iter().enumerate() {
+            let n = c.iter().map(|p| whole(p).chars().count()).max().unwrap_or(0);
+            ask[i] = ask[i].max(n as f32 * 7.6 * z + 8.0);
+        }
+    }
+    let even = (room / cols as f32).max(50.0);
+    if ask.iter().sum::<f32>() > room {
+        let small: f32 = ask.iter().filter(|a| **a <= even).sum();
+        let big = ask.iter().filter(|a| **a > even).count().max(1) as f32;
+        ask.iter_mut().filter(|a| **a > even).for_each(|a| *a = a.min(((room - small) / big).max(50.0)));
+    }
     let line = ui.visuals().widgets.noninteractive.bg_stroke;
     egui::ScrollArea::horizontal().id_salt(("doc table", salt)).show(ui, |ui| {
         egui::Grid::new(("doc table", salt)).num_columns(cols).spacing([10.0, 6.0]).striped(true).show(ui, |ui| {
             for row in t.iter().take(3000) {
-                for c in row {
+                for (i, c) in row.iter().enumerate() {
                     ui.vertical(|ui| {
-                        ui.set_width(w);
+                        ui.set_width(ask[i].max(24.0));
                         c.iter().for_each(|p| paragraph(ui, p, z * 0.93, words));
                     });
                 }
@@ -546,6 +560,8 @@ enum Thumb {
     Page(egui::TextureHandle),
     /// A document begins with these words.
     Words(String),
+    /// A recording, with the picture it holds.
+    Sound(Arc<(crate::soundlook::Inside, Option<egui::TextureHandle>)>),
     Nothing,
 }
 
@@ -582,6 +598,11 @@ fn make_thumb(p: &Path, ctx: &egui::Context) -> Thumb {
     if is_pdf(&name) {
         return std::fs::read(p).map_or(Thumb::Nothing, pdf);
     }
+    if is_audio(&name) {
+        let i = crate::soundlook::Inside::read(p);
+        let t = i.picture.as_ref().and_then(|b| image::load_from_memory(b).ok()).map(|i| ctx.load_texture("in a recording", crate::docread::to_color(i, 420), egui::TextureOptions::LINEAR));
+        return if i.shape.is_empty() && i.says.is_empty() && i.words.is_empty() && t.is_none() { Thumb::Nothing } else { Thumb::Sound(Arc::new((i, t))) };
+    }
     match crate::docread::read(p) {
         Ok(Doc::Pdf(b)) => pdf(b),
         Ok(Doc::Picture(c)) => image::RgbaImage::from_raw(c.size[0] as u32, c.size[1] as u32, c.pixels.iter().flat_map(|c| c.to_srgba_unmultiplied()).collect()).map_or(Thumb::Nothing, |i| small(i.into())),
@@ -616,9 +637,26 @@ fn make_thumb(p: &Path, ctx: &egui::Context) -> Thumb {
     }
 }
 
+/// What is in a recording, once it was looked at.
+pub(crate) fn sound(ctx: &egui::Context, path: &Path) -> Option<Arc<(crate::soundlook::Inside, Option<egui::TextureHandle>)>> {
+    let mut m = THUMBS.lock().ok()?;
+    let m = m.get_or_insert_with(HashMap::new);
+    match m.get(path) {
+        Some(Thumb::Sound(s)) => Some(s.clone()),
+        Some(_) => None,
+        None => {
+            if path.is_file() {
+                m.insert(path.to_path_buf(), Thumb::Waiting);
+                order(path.to_path_buf(), ctx.clone());
+            }
+            None
+        }
+    }
+}
+
 /// Draw the first page of a kept file in this room. False when there is nothing to draw (yet).
 pub(crate) fn thumb(ui: &egui::Ui, room: Rect, file: &str) -> bool {
-    if !(is_pdf(file) || crate::docread::can_show(file)) || !ui.is_rect_visible(room) {
+    if !(is_pdf(file) || is_audio(file) || crate::docread::can_show(file)) || !ui.is_rect_visible(room) {
         return false;
     }
     let path = mfile(file);
@@ -651,6 +689,29 @@ pub(crate) fn thumb(ui: &egui::Ui, room: Rect, file: &str) -> bool {
             let edge = at.width() * 0.08;
             let g = p.layout(t.clone(), FontId::proportional((at.width() / 24.0).max(2.5)), Color32::from_gray(50), at.width() - 2.0 * edge);
             p.galley(at.min + vec2(edge, edge), g, Color32::from_gray(50));
+            true
+        }
+        Some(Thumb::Sound(s)) => {
+            let v = ui.visuals();
+            let p = ui.painter().with_clip_rect(room.intersect(ui.clip_rect()));
+            let tall = room.height() > 50.0 && room.width() > 60.0;
+            if let Some(t) = &s.1 {
+                let z = t.size_vec2();
+                let at = Rect::from_center_size(room.center(), z * (room.width() / z.x).min(room.height() / z.y));
+                p.image(t.id(), at, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+            } else if !s.0.shape.is_empty() {
+                let at = if tall { room.shrink2(vec2(4.0, room.height() * 0.24)) } else { room };
+                s.0.draw(&p, at, v.hyperlink_color);
+            } else {
+                return false;
+            }
+            // how long it is, in the corner
+            if tall && s.0.long.is_some() {
+                let g = p.layout_no_wrap(s.0.clock(), FontId::proportional(10.5), v.strong_text_color());
+                let r = Rect::from_min_size(room.right_bottom() - g.size() - vec2(10.0, 4.0), g.size() + vec2(8.0, 4.0));
+                p.rect_filled(r, 4.0, v.window_fill);
+                p.galley(r.min + vec2(4.0, 2.0), g, v.strong_text_color());
+            }
             true
         }
         Some(_) => false,
@@ -754,7 +815,18 @@ impl App {
             }
             What::Pdf(v) => v.small(ui),
             What::Nothing(_) if is_audio(file) => {
-                if ui.button(RichText::new(tr("Play")).size(16.0)).on_hover_text(tr("It keeps playing while you type out what is said")).clicked() {
+                let s = sound(ui.ctx(), &mfile(file));
+                if s.is_some() {
+                    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width().min(460.0), 190.0), Sense::hover());
+                    ui.painter().rect_filled(r, 6.0, ui.visuals().faint_bg_color);
+                    thumb(ui, r.shrink(8.0), file);
+                }
+                let play = ui.button(RichText::new(tr("Play")).size(16.0)).on_hover_text(tr("It keeps playing while you type out what is said")).clicked();
+                if let Some(s) = s {
+                    ui.add_space(4.0);
+                    s.0.show(ui, (ui.available_height() - 60.0).max(120.0));
+                }
+                if play {
                     open(file, title, "");
                 }
             }

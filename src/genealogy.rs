@@ -256,14 +256,24 @@ pub(crate) fn styled_name(p: &Person) -> String {
 }
 
 pub(crate) fn styled_name_as(p: &Person, style: u8) -> String {
+    // (some trees have "Jr" in the name as well)
+    let plain = |s: &str| s.trim().trim_end_matches('.').to_lowercase();
+    let sfx = Some(p.suffix.trim()).filter(|s| !s.is_empty() && !p.name.split_whitespace().last().is_some_and(|w| plain(w) == plain(s)));
     if style == 0 || p.surname.trim().is_empty() {
-        return if p.name.is_empty() { "Unnamed".to_string() } else { p.name.clone() };
+        return match sfx {
+            _ if p.name.is_empty() => "Unnamed".to_string(),
+            Some(s) => format!("{} {s}", p.name.trim_end()),
+            None => p.name.clone(),
+        };
     }
     let sur = if style == 1 { p.surname.trim().to_uppercase() } else { p.surname.trim().to_string() };
     if p.given.trim().is_empty() {
         sur
     } else {
-        format!("{}, {}", sur, p.given.trim())
+        match sfx {
+            Some(s) => format!("{}, {}, {s}", sur, p.given.trim()),
+            None => format!("{}, {}", sur, p.given.trim()),
+        }
     }
 }
 

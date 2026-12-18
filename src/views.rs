@@ -195,6 +195,7 @@ impl App {
             };
             let b = Rect::from_min_size(pos2(r.min.x + 6.0, y), vec2(size, size));
             let resp = ui.interact(b, egui::Id::new(("float_bar", k)), Sense::click()).on_hover_text(tip.as_str());
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, tip.as_str()));
             if *on {
                 p.rect_filled(b.shrink(1.0), 7.0, v.selection.bg_fill);
             } else if resp.hovered() {
@@ -836,11 +837,11 @@ impl App {
                 let clip = painter.with_clip_rect(rect.shrink(2.0));
                 match &l2 {
                     Some(l2) => {
-                        clip.text(pos2(rect.min.x + 6.0, rect.min.y + bh * 0.30), Align2::LEFT_CENTER, l1, FontId::proportional(13.0 * z), ink);
-                        clip.text(pos2(rect.min.x + 6.0, rect.min.y + bh * 0.74), Align2::LEFT_CENTER, l2, FontId::proportional(11.5 * z), ink.gamma_multiply(0.72));
+                        crate::charts::fit_text(&clip, pos2(rect.min.x + 6.0, rect.min.y + bh * 0.30), rect.max.x - 4.0, l1, FontId::proportional(13.0 * z), ink);
+                        crate::charts::fit_text(&clip, pos2(rect.min.x + 6.0, rect.min.y + bh * 0.74), rect.max.x - 4.0, l2, FontId::proportional(11.5 * z), ink.gamma_multiply(0.72));
                     }
                     None => {
-                        clip.text(pos2(rect.min.x + 6.0, rect.center().y), Align2::LEFT_CENTER, l1, FontId::proportional(13.0 * z), ink);
+                        crate::charts::fit_text(&clip, pos2(rect.min.x + 6.0, rect.center().y), rect.max.x - 4.0, l1, FontId::proportional(13.0 * z), ink);
                     }
                 }
                 let r2 = r2.on_hover_ui(|ui| {
@@ -1291,16 +1292,16 @@ impl App {
                             if photo_cards && !last_small {
                                 // name, years and birthplace on three lines
                                 let pc = painter.with_clip_rect(clip);
-                                pc.text(pos2(text_x + 2.0, rect.min.y + 13.0 * z), Align2::LEFT_CENTER, styled_name(p), FontId::proportional(15.0 * z), ink);
-                                pc.text(pos2(text_x + 2.0, rect.min.y + 31.0 * z), Align2::LEFT_CENTER, &l, FontId::proportional(12.5 * z), ink.gamma_multiply(0.85));
+                                crate::charts::fit_text(&pc, pos2(text_x + 2.0, rect.min.y + 13.0 * z), clip.max.x, styled_name(p), FontId::proportional(15.0 * z), ink);
+                                crate::charts::fit_text(&pc, pos2(text_x + 2.0, rect.min.y + 31.0 * z), clip.max.x, l.as_str(), FontId::proportional(12.5 * z), ink.gamma_multiply(0.85));
                                 let pl = if !p.bp.trim().is_empty() { p.bp.trim() } else { p.dp.trim() };
                                 let mut third = pl.to_string();
                                 if self.settings.box_ids {
                                     third = if third.is_empty() { format!("#{id}") } else { format!("{third}  #{id}") };
                                 }
-                                pc.text(pos2(text_x + 2.0, rect.min.y + 48.0 * z), Align2::LEFT_CENTER, third, FontId::proportional(11.5 * z), if is_sel { ink } else { head_c });
+                                crate::charts::fit_text(&pc, pos2(text_x + 2.0, rect.min.y + 48.0 * z), clip.max.x, third, FontId::proportional(11.5 * z), if is_sel { ink } else { head_c });
                             } else {
-                                painter.with_clip_rect(clip).text(pos2(text_x, rect.center().y), Align2::LEFT_CENTER, txt, FontId::proportional(if last_small { 13.0 } else { font } * z), ink);
+                                crate::charts::fit_text(&painter.with_clip_rect(clip), pos2(text_x, rect.center().y), clip.max.x, txt, FontId::proportional(if last_small { 13.0 } else { font } * z), ink);
                             }
                             let mz = if compact { Rect::from_min_size(pos2(rect.max.x - 26.0, rect.min.y + 1.0), vec2(24.0, bh - 2.0)) } else { Rect::from_min_size(pos2(rect.max.x - 32.0, rect.min.y + 3.0), vec2(30.0, bh - 6.0)) };
                             ui.allocate_new_ui(egui::UiBuilder::new().max_rect(mz), |ui| {

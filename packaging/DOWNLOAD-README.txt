@@ -2,7 +2,8 @@ GILDED ROOTS - free family history software
 ============================================
 
 Free and open source (MIT licence). No account, no subscription, no adverts. Your family tree
-stays on your computer and the program never connects to a server.
+stays on your computer. The program contacts no server unless you ask it to check for a
+new version.
 
 There is one download for each kind of computer. Each one can either install Gilded Roots on
 the computer or set up a portable copy that runs from a USB drive.

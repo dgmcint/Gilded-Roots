@@ -732,7 +732,7 @@ impl App {
                 let Some(who) = who else { continue };
                 let p = &db.people[&who];
                 if !p.notes.trim().is_empty() {
-                    body.push_str(&format!("<h3>Notes: {} ({})</h3><div class=\"note\">{}</div>", esc(&p.name), role.to_lowercase(), crate::richnote::to_html(p.notes.trim())));
+                    body.push_str(&format!("<h3>Notes: {} ({})</h3><div class=\"note\">{}</div>", esc(&styled_name(p)), role.to_lowercase(), crate::richnote::to_html(p.notes.trim())));
                 }
                 // sources, numbered, without repeats
                 let mut seen: Vec<String> = Vec::new();
@@ -747,7 +747,7 @@ impl App {
                     items.push(format!("<li>{}{}</li>", about, esc(&text)));
                 }
                 if !items.is_empty() {
-                    body.push_str(&format!("<h3>Sources: {} ({})</h3><ol class=\"src\">{}</ol>", esc(&p.name), role.to_lowercase(), items.join("")));
+                    body.push_str(&format!("<h3>Sources: {} ({})</h3><ol class=\"src\">{}</ol>", esc(&styled_name(p)), role.to_lowercase(), items.join("")));
                 }
             }
         }
@@ -1129,7 +1129,7 @@ impl App {
             b.push_str("<h2>Descendant chart</h2>");
             b.push_str(&self.descendant_svg(&db, root));
         }
-        page(&format!("Family book: {}", p.name), &b, false)
+        page(&format!("Family book: {}", styled_name(p)), &b, false)
     }
 
     /// The Individual summary: everything about one person on a page or two: their life events in
@@ -1221,6 +1221,6 @@ impl App {
             }
             b.push_str("</ol>");
         }
-        page(&format!("Individual summary: {}", p.name), &b, false)
+        page(&format!("Individual summary: {}", styled_name(p)), &b, false)
     }
 }

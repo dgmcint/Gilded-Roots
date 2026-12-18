@@ -1165,6 +1165,12 @@ mod edit_tests {
         assert_eq!(styled_name_as(&p, 1), "SMITH, John Henry");
         assert_eq!(styled_name_as(&p, 2), "Smith, John Henry");
         assert_eq!(styled_name_as(&p, 0), "John Henry Smith");
+        // a son named for his father, whether or not the name says it already
+        let mut jr = Person { suffix: "Jr.".into(), ..p.clone() };
+        assert_eq!((styled_name_as(&jr, 0), styled_name_as(&jr, 1)), ("John Henry Smith Jr.".to_string(), "SMITH, John Henry, Jr.".to_string()));
+        jr.name = "John Henry Smith Jr".into();
+        assert_eq!(styled_name_as(&jr, 0), "John Henry Smith Jr");
+        assert_eq!(crate::charts::short_name("Doyle Gene McIntosh Jr", 18), "D. G. McIntosh Jr");
         assert_eq!(show_date_as("12 Mar 1921", 2), "March 12, 1921");
         assert_eq!(show_date_as("about 1850", 2), "about 1850");
         assert_eq!(show_date_as("12 MAR 1921", 3), "1921-03-12");

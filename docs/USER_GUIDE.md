@@ -521,6 +521,23 @@ So is anyone who may still be alive: nothing says they died, and they would be 9
 For the whole family, **Home** lists the ancestors with censuses still to find, and **Reports → Lists → Censuses to look
 for** prints them all, to take along.
 
+
+## Censuses side by side
+Under **What to look for next** on a person's **Research** tab, **Censuses side by side** puts each census they are in
+in a column of its own, oldest first: where they were, the age given, their relation to the head of the household,
+marital status, occupation, birthplace, the roll and page, and who else of the family is in the same census (click a
+name to go to them). Rows with nothing in them are left out.
+
+- An **age in orange** does not fit the birth year (one year either way is allowed, since a census was taken partway
+  through the year). Point at it to see the age it should be.
+- A **birthplace in orange** is unlike what most of the other censuses say.
+- The censuses still to find come in their place among the others, marked **Not found yet**, with **Search**.
+- **Print...** makes a page of it to take to a library or archive.
+
+It is filled in from census facts and residences in census years, and from census sources anywhere on the person,
+including those that Ancestry and other websites put on the birth with "Census Place", "Roll" and "Page" in the
+citation. Details written in a citation's page, text or note as "Age: 41" or "Relation to Head: Wife" go in their rows.
+
 ## Research to-do list
 Every person has a **Research to-do** panel on their Person page. Type what you still want to find ("1880
 census", "marriage record") and press **Add task**. Tick a task when it is done. Tasks can be added and ticked even
@@ -969,6 +986,11 @@ picture. The words, headings, lists, tables and pictures are shown; the exact pa
 change it choose **Open in its own program**. Nothing you do in the window changes the file. Recordings play in
 a small player that stays open, so you can type out what is said; the space bar stops and starts it. Films open in your
 own player.
+
+**What is in a recording.** A recording shows the picture stored in it, or else the shape of the sound, quiet parts low
+and loud parts tall, with its length. Select it, or play it, to see its title, who made it, the date and any words
+written down in the file. The transcript that **Voice Memos** on a newer iPhone or Mac keeps with a recording is read
+too: press **Copy**, then paste it in the transcription. Most old recordings hold only the sound.
 
 **Emails.** Saved emails (.eml), whole mailboxes (.mbox, made by Gmail's Google Takeout and by Apple Mail's
 **Mailbox → Export Mailbox**) and Outlook messages (.msg) are read right in the tab: who it is from and to, the date,

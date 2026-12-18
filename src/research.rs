@@ -639,7 +639,7 @@ impl Db {
 /// A family's name for a list: "John Smith & Mary Jones".
 pub(crate) fn fam_label(db: &Db, f: u32) -> String {
     let Some(fam) = db.fams.get(&f) else { return format!("#{f}") };
-    let n = |p: Option<u32>| p.and_then(|p| db.people.get(&p)).map(|p| p.name.clone());
+    let n = |p: Option<u32>| p.and_then(|p| db.people.get(&p)).map(styled_name);
     match (n(fam.h), n(fam.w)) {
         (Some(a), Some(b)) => format!("{a} & {b}"),
         (Some(a), None) | (None, Some(a)) => a,
@@ -900,7 +900,7 @@ impl App {
                     for id in &shown[range] {
                         let Some(r) = self.db.research.iter().find(|r| r.id == *id) else { continue };
                         let on = self.x.research_sel == Some(*id);
-                        let people: Vec<String> = r.people.iter().filter_map(|p| self.db.people.get(p)).map(|p| p.name.clone()).collect();
+                        let people: Vec<String> = r.people.iter().filter_map(|p| self.db.people.get(p)).map(styled_name).collect();
                         let resp = ui.add_sized([ui.available_width(), h - 4.0], egui::SelectableLabel::new(on, ""));
                         let mut rect = resp.rect.shrink2(vec2(8.0, 4.0));
                         if !r.file.is_empty() && r.email.is_none() {
@@ -1077,7 +1077,7 @@ impl App {
         let mut unlink: Option<u32> = None;
         ui.horizontal_wrapped(|ui| {
             for p in &r.people {
-                let name = self.db.people.get(p).map(|x| x.name.clone()).unwrap_or_else(|| format!("#{p}"));
+                let name = self.db.people.get(p).map(styled_name).unwrap_or_else(|| format!("#{p}"));
                 if ui.link(&name).on_hover_text(tr("Open their page")).clicked() {
                     *act = Some(Action::Open(*p));
                 }
@@ -1126,7 +1126,7 @@ impl App {
                                 facts.push(e.kind.clone());
                             }
                         }
-                        ui.label(RichText::new(&pp.name).strong());
+                        ui.label(RichText::new(styled_name(pp)).strong());
                         for f in facts {
                             if ui.button(crate::i18n::tr_dyn(&f)).clicked() {
                                 let it = &mut self.db.research[ix];

@@ -150,7 +150,7 @@ pub(crate) fn book_data(db: &Db, root: u32) -> (serde_json::Value, Vec<(PathBuf,
         let events: Vec<Value> = p.events.iter().map(|e| json!({"kind": if e.typ.is_empty() { &e.kind } else { &e.typ }, "date": e.date, "place": e.place, "val": ordinance(e).unwrap_or_else(|| e.val.clone())})).collect();
         let pics = media(&p.media);
         let mut one = json!({
-            "name": if p.name.trim().is_empty() { display_name(p) } else { p.name.clone() }, "given": p.given, "surname": p.surname, "sex": p.sex, "nick": p.nick,
+            "name": if p.name.trim().is_empty() { display_name(p) } else { styled_name_as(p, 0) }, "given": p.given, "surname": p.surname, "sex": p.sex, "nick": p.nick,
             "bd": p.bd, "bp": p.bp, "dd": p.dd, "dp": p.dp, "bud": p.bud, "bup": p.bup,
             "living": p.living, "dead": !p.living, "notes": notes, "events": events, "media": pics, "portrait": "",
         });

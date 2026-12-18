@@ -97,7 +97,7 @@ fn people_row(ui: &mut egui::Ui, db: &Db, people: &mut Vec<u32>, sel: Option<u32
     ui.horizontal_wrapped(|ui| {
         let mut drop = None;
         for p in people.iter() {
-            let name = db.people.get(p).map(|x| x.name.clone()).unwrap_or_else(|| format!("#{p}"));
+            let name = db.people.get(p).map(styled_name).unwrap_or_else(|| format!("#{p}"));
             if ui.link(name).on_hover_text(tr("Open their page")).clicked() {
                 *act = Some(Action::Open(*p));
             }

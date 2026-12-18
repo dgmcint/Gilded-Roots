@@ -121,7 +121,68 @@ pub(crate) fn read(path: &Path) -> Result<Doc, String> {
     if blocks.iter().all(|b| matches!(b, Block::Rule) || matches!(b, Block::Para(p) if p.runs.iter().all(|r| r.text.trim().is_empty()))) {
         return Err(nothing());
     }
-    Ok(Doc::Text(blocks))
+    Ok(Doc::Text(columns(blocks)))
+}
+
+/// Lines set out in columns with tabs (and the tables of some RTF files, which come out so) become
+/// tables, so that the columns stand under each other whatever the letters measure.
+fn columns(v: Vec<Block>) -> Vec<Block> {
+    /// The cells of one line, keeping bold and the rest. None when it is not set out with tabs.
+    fn cells(b: &Block) -> Option<Vec<Para>> {
+        let Block::Para(p) = b else { return None };
+        let long: usize = p.runs.iter().map(|r| r.text.len()).sum();
+        if p.level > 0 || !p.mark.is_empty() || long > 600 {
+            return None;
+        }
+        let mut out = vec![Para::default()];
+        for r in &p.runs {
+            for (i, t) in r.text.split('\t').enumerate() {
+                if i > 0 {
+                    out.push(Para::default());
+                }
+                if !t.is_empty() {
+                    out.last_mut()?.runs.push(Run { text: t.to_string(), ..r.clone() });
+                }
+            }
+        }
+        // a tab at the end makes no column
+        while out.len() > 1 && out.last().is_some_and(|c| c.runs.iter().all(|r| r.text.trim().is_empty())) {
+            out.pop();
+        }
+        // (a first line set in with a tab is no column, nor is a whole sentence after one)
+        let wordy = out.iter().any(|c| c.runs.iter().map(|r| r.text.chars().count()).sum::<usize>() > 90);
+        (out.len() > 1 && !wordy && (out.len() > 2 || out[0].runs.iter().any(|r| !r.text.trim().is_empty()))).then_some(out)
+    }
+    fn close(rows: &mut Vec<Vec<Para>>, lines: &mut Vec<Block>, out: &mut Vec<Block>) {
+        let most = rows.iter().map(Vec::len).max().unwrap_or(0);
+        let alike = rows.iter().filter(|r| r.len() == most).count();
+        // most lines have every column, or else the tabs were there for something else
+        if rows.len() > 1 && alike * 10 >= rows.len() * 6 {
+            out.push(Block::Table(std::mem::take(rows).into_iter().map(|mut r| {
+                r.resize(most, Para::default());
+                r.into_iter().map(|p| vec![p]).collect()
+            }).collect()));
+            lines.clear();
+        } else {
+            rows.clear();
+            out.append(lines);
+        }
+    }
+    let (mut out, mut rows, mut lines) = (Vec::new(), Vec::new(), Vec::new());
+    for b in v {
+        match cells(&b) {
+            Some(c) => {
+                rows.push(c);
+                lines.push(b);
+            }
+            None => {
+                close(&mut rows, &mut lines, &mut out);
+                out.push(b);
+            }
+        }
+    }
+    close(&mut rows, &mut lines, &mut out);
+    out
 }
 
 /// All the words of a document, for searches.
@@ -1302,6 +1363,23 @@ mod tests {
         ]);
         let mut z = zip::ZipArchive::new(std::io::Cursor::new(&b[..])).unwrap();
         texts(&docx(&mut z))
+    }
+
+    #[test]
+    fn tabs_become_columns() {
+        let t = |s: &str| texts(&columns(lines(s)));
+        // the census: an empty column where there is nothing to say, and a tab at the end
+        assert_eq!(t("Name\tStatus\tSex\tAge\nElizabeth McIntosh\tW\tF\t41\t\nMary\t\tF\t12\n\nSource\n"), ["table 3x4", "", "Source", ""]);
+        let Block::Table(r) = &columns(lines("a\tb\tc\nd\t\tf"))[0] else { panic!() };
+        assert!(r[1][1][0].runs.is_empty() && r[1][2][0].runs[0].text == "f");
+        // these are not columns
+        assert_eq!(t("\tOnce upon a time\n\tthere was"), ["\tOnce upon a time", "\tthere was"]);
+        assert_eq!(t("one\ttwo"), ["one\ttwo"]);
+        assert_eq!(t("a\tb\nc\t\t\td\ne\t\tf").len(), 3);
+        // and the rest of the line keeps its looks
+        let v = vec![Block::Para(Para { runs: vec![Run { text: "Na".into(), bold: true, ..Default::default() }, Run { text: "me\tAge".into(), ..Default::default() }], ..Default::default() }); 2];
+        let Block::Table(r) = &columns(v)[0] else { panic!() };
+        assert_eq!((r[0][0][0].runs.len(), r[0][0][0].runs[0].bold, r[0][1][0].runs[0].text.as_str()), (2, true, "Age"));
     }
 
     #[test]

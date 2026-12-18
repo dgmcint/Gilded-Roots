@@ -469,8 +469,8 @@ impl App {
                 let p = &self.db.people[id];
                 let ink = if *is_root { on_accent(accent) } else { ink_c };
                 let clip = r.shrink(3.0);
-                painter.with_clip_rect(clip).text(pos2(r.min.x + 6.0, r.min.y + bh * 0.32), Align2::LEFT_CENTER, styled_name(p), FontId::proportional(13.0 * z), ink);
-                painter.with_clip_rect(clip).text(pos2(r.min.x + 6.0, r.min.y + bh * 0.72), Align2::LEFT_CENTER, life(p), FontId::proportional(11.0 * z), if *is_root { ink } else { head_c });
+                crate::charts::fit_text(&painter.with_clip_rect(clip), pos2(r.min.x + 6.0, r.min.y + bh * 0.32), clip.max.x, styled_name(p), FontId::proportional(13.0 * z), ink);
+                crate::charts::fit_text(&painter.with_clip_rect(clip), pos2(r.min.x + 6.0, r.min.y + bh * 0.72), clip.max.x, life(p), FontId::proportional(11.0 * z), if *is_root { ink } else { head_c });
                 rr.context_menu(|ui| self.person_menu(ui, *id, act));
                 if rr.double_clicked() {
                     *act = Some(Action::TreeDouble(*id));
@@ -557,8 +557,8 @@ impl App {
                     painter.rect_filled(rr.rect, 3.0_f32, hover_c);
                 }
                 let p = &self.db.people[id];
-                painter.with_clip_rect(lr).text(pos2(lr.min.x + 4.0, lr.center().y - 6.0), Align2::LEFT_CENTER, styled_name(p), FontId::proportional(14.0), ink_c);
-                painter.with_clip_rect(lr).text(pos2(lr.min.x + 4.0, lr.center().y + 8.0), Align2::LEFT_CENTER, *rel, FontId::proportional(11.0), head_c);
+                crate::charts::fit_text(&painter.with_clip_rect(lr), pos2(lr.min.x + 4.0, lr.center().y - 6.0), lr.max.x, styled_name(p), FontId::proportional(14.0), ink_c);
+                crate::charts::fit_text(&painter.with_clip_rect(lr), pos2(lr.min.x + 4.0, lr.center().y + 8.0), lr.max.x, *rel, FontId::proportional(11.0), head_c);
                 let col = if *id == root { accent } else if p.sex == "F" { fan_fill(dark, false, 2) } else { fan_fill(dark, true, 2) };
                 let bar_y = top + (row_h - 6.0) / 2.0;
                 match (b, d) {
@@ -719,6 +719,22 @@ pub(crate) fn ancestor_word(k: usize) -> String {
     }
 }
 
+/// One line of words from `at` to no further than `right`, ending in "..." when there are more.
+pub(crate) fn fit_text(painter: &egui::Painter, at: egui::Pos2, right: f32, text: impl Into<String>, font: FontId, color: Color32) {
+    let text = text.into();
+    let room = (right - at.x).max(0.0);
+    // a little smaller first, when that is enough to say it all
+    let mut font = font;
+    let full = painter.layout_no_wrap(text.clone(), font.clone(), color).size().x;
+    if full > room {
+        font.size *= (room / full * 0.99).max(0.84);
+    }
+    let mut job = egui::text::LayoutJob::simple_singleline(text, font, color);
+    job.wrap = egui::text::TextWrapping { max_width: room, max_rows: 1, break_anywhere: true, ..Default::default() };
+    let g = painter.layout_job(job);
+    painter.galley(pos2(at.x, at.y - g.size().y / 2.0), g, color);
+}
+
 /// A name cut to fit `max` characters, keeping the surname.
 pub fn short_name(n: &str, max: usize) -> String {
     let n = n.trim();
@@ -728,8 +744,11 @@ pub fn short_name(n: &str, max: usize) -> String {
     let parts: Vec<&str> = n.split_whitespace().collect();
     if parts.len() >= 2 {
         // initials for the given names
-        let sur = parts[parts.len() - 1];
-        let ini: String = parts[..parts.len() - 1].iter().filter_map(|p| p.chars().next()).map(|c| format!("{}.", c)).collect::<Vec<_>>().join(" ");
+        // ("McIntosh Jr" stays together)
+        let last = parts[parts.len() - 1].trim_end_matches('.').to_lowercase();
+        let keep = if parts.len() > 2 && matches!(last.as_str(), "jr" | "sr" | "ii" | "iii" | "iv" | "v") { 2 } else { 1 };
+        let sur = parts[parts.len() - keep..].join(" ");
+        let ini: String = parts[..parts.len() - keep].iter().filter_map(|p| p.chars().next()).map(|c| format!("{}.", c)).collect::<Vec<_>>().join(" ");
         let s = format!("{} {}", ini, sur);
         if s.chars().count() <= max {
             return s;
