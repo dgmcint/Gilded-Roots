@@ -456,9 +456,9 @@ pub(crate) fn cert_scene(c: &Cert, o: &CertOpts, a4: bool) -> Scene {
     let inner = 62.0;
     let cx = w / 2.0;
     let (title, carry) = match kind {
-        1 => (tr("Certificate of Paternal Ancestry"), tr("carries the Y-DNA of haplogroup")),
-        2 => (tr("Certificate of Maternal Ancestry"), tr("carries the mitochondrial DNA of haplogroup")),
-        _ => (tr("Certificate of Ancestral Origins"), tr("has the DNA ethnicity estimate shown here")),
+        1 => (tr("Father's Line"), tr("Y-DNA haplogroup, as reported by the testing company")),
+        2 => (tr("Mother's Line"), tr("Mitochondrial DNA haplogroup, as reported by the testing company")),
+        _ => (tr("Ancestral Origins"), tr("DNA ethnicity estimate, as reported by the testing company")),
     };
     let mut y = inner + 16.0;
     let mut tz = if o.wide { 26.0 } else { 24.0 };
@@ -472,7 +472,7 @@ pub(crate) fn cert_scene(c: &Cert, o: &CertOpts, a4: bool) -> Scene {
     sc.line((cx + 8.0, y), (cx + 70.0, y), lk.gold, 0.8);
     sc.path(vec![Seg::M(cx, y - 4.0), Seg::L(cx + 4.0, y), Seg::L(cx, y + 4.0), Seg::L(cx - 4.0, y), Seg::Z], Some(lk.gold), None);
     y += 20.0;
-    sc.centred(cx, y, 11.0, Face::SerifItalic, lk.ink, tr("This is to certify that"));
+    sc.centred(cx, y, 11.0, Face::SerifItalic, lk.ink, tr("The DNA results of"));
     y += 30.0;
     let who = if c.who.trim().is_empty() { "________________________".to_string() } else { c.who.clone() };
     let mut nz = 30.0;

@@ -477,6 +477,7 @@ impl App {
                 }
                 if made || force {
                     self.spawn_media_job(false);
+                    crate::settings::write_found_file(&self.settings);
                     let extra = self.settings.backup_extra.trim().to_string();
                     if !extra.is_empty() && self.x.arch_job.is_none() {
                         let dir = PathBuf::from(&extra);

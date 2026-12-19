@@ -859,6 +859,39 @@ impl App {
                         self.show_loc = true;
                     }
                 });
+                section(ui, tr("If this drive is lost"), &mut |ui| {
+                    ui.label(RichText::new(tr("Your contact details, for whoever finds a lost USB drive. They go in a plain text file, \"IF FOUND - please contact the owner.txt\", beside Gilded Roots on a portable copy and in your second backup folder, so anyone can read it without opening the program. Your tree stays private.")).small());
+                    let o = &mut self.settings.owner;
+                    let before = o.clone();
+                    egui::Grid::new("owner_grid").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
+                        ui.label(tr("Name:"));
+                        ui.add(egui::TextEdit::singleline(&mut o.name).desired_width(280.0));
+                        ui.end_row();
+                        ui.label(tr("Phone:"));
+                        ui.add(egui::TextEdit::singleline(&mut o.phone).desired_width(280.0));
+                        ui.end_row();
+                        ui.label(tr("Email:"));
+                        ui.add(egui::TextEdit::singleline(&mut o.email).desired_width(280.0));
+                        ui.end_row();
+                        ui.label(tr("Note:"));
+                        ui.add(egui::TextEdit::singleline(&mut o.note).hint_text(tr("e.g. Reward offered. Please don't erase it.")).desired_width(280.0));
+                        ui.end_row();
+                    });
+                    if *o != before {
+                        changed = true;
+                        // a few lines of text, so it is simply written again as you type
+                        crate::settings::write_found_file(&self.settings);
+                    }
+                    let places = crate::settings::found_places(&self.settings);
+                    let words = if self.settings.owner.is_empty() {
+                        tr("Nothing entered, so no file is written.").to_string()
+                    } else if places.is_empty() {
+                        tr("This copy is not portable and no second backup folder is set, so the file has nowhere to go yet. It is written when you make a portable copy or choose a second backup folder.").to_string()
+                    } else {
+                        crate::i18n::trf("Written to: {}", &["Written to: ", ""], &[places.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(", ")])
+                    };
+                    ui.label(RichText::new(words).small().weak());
+                });
                 section(ui, tr("Research journal"), &mut |ui| {
                     changed |= ui.checkbox(&mut self.settings.auto_log, tr("Note what I do in the research journal")).changed();
                     ui.label(RichText::new(tr("Adding research files is written in the journal by itself, with the day and the person.")).small().weak());

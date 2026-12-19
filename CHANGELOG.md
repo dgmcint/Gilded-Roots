@@ -10,6 +10,11 @@ Major work so far, in the order it was done.
   ethnicity estimate it shows the regions on a map, as bars and as a ring. Five styles (Parchment and gold,
   Victorian, Georgian, Insular knotwork, Plain), landscape or portrait, Letter or A4. Very detailed haplogroups are
   told as the main branch they belong to, which can be chosen by hand.
+- **If this drive is lost** (Settings > Tree, backups and microphone): your name, phone, email and a note,
+  written as a plain text file, "IF FOUND - please contact the owner.txt", beside Gilded Roots on a portable copy
+  and in the second backup folder, so whoever finds a lost USB drive can reach you without opening the program.
+- The DNA certificate is headed **Father's Line**, **Mother's Line** or **Ancestral Origins**, and says the results
+  are as reported by the testing company, rather than "certifying" them.
 - **Polish** and **Danish** in View > Language.
 
 ## 1.4.0 (17 December 2026)

@@ -180,6 +180,9 @@ pub(crate) struct Settings {
     /// The choices made for the pedigree chart and family group record.
     #[serde(default)]
     pub(crate) forms: crate::wallchart::record::FormOpts,
+    /// Who to contact if this copy (a USB drive, most likely) is lost and found.
+    #[serde(default)]
+    pub(crate) owner: DriveOwner,
     /// The choices made for the DNA certificate.
     #[serde(default)]
     pub(crate) dnacert: crate::wallchart::cert::CertOpts,
@@ -395,7 +398,7 @@ pub(crate) fn default_bg() -> [u8; 3] {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { dark: true, accent: DEFAULT_ACCENT, bg: default_bg(), gens: default_gens(), hide_living: true, mic: String::new(), zoom: 1.0, home: None, dock: default_dock(), dock_w: default_dock_w(), ui_scale: 1.0, name_style: 0, date_style: 0, paper_a4: false, box_photos: true, box_places: false, box_ids: false, photo_size: 1, show_history: true, current_tree: String::new(), recent_trees: Vec::new(), tree_info: Default::default(), backup_every: 0, backup_keep: 14, backup_extra: String::new(), win: None, win_max: false, layouts: Vec::new(), reports: Vec::new(), map_style: 0, light_bg: default_light_bg(), ink: None, mem_kind: 0, mem_by_person: false, pmem_kind: 0, import: ImportChoices::default(), tb_main: true, tb_tab: true, tb_words: true, tb_large: false, tb_hidden: Vec::new(), language: String::new(), tour_done: Vec::new(), system_font: true, auto_log: true, ped_style: 1, ped_colours: 0, ped_band: false, high_contrast: false, cb_colours: false, focus_ring: true, glass: String::new(), start_home: true, home_cards: default_home_cards(), accent_gold: true, auto_dark: false, glass_splash: false, see_through: false, glass_frost: default_frost(), float_tb: true, ped_family: true, ped_siblings: true, ped_marks: true, first_line_mother: false, mem_group: true, mem_tile: 1, facts_family: true, tree_dbl: 0, fam_dbl: 0, bg_family: false, bg_home: false, bg_family_pic: String::new(), bg_home_pic: String::new(), person_tab: default_person_tab(), show_lds: false, book_browser: false, report_browser: false, wall: Default::default(), forms: Default::default(), dnacert: Default::default(), wallpaper: String::new(), wallpaper_show: crate::wallpaper::default_show(), ped_mode: 0, tl_mode: 0, gfx_wgpu: false, tree_bg: String::new(), tree_bg_strength: 0.2, tree_blur: 0.0, tree_mix: false, chart_speed: 1.0, chart_hold: false, card_clear: 0.0, update_check: false, update_day: 0, update_skip: String::new() }
+        Settings { dark: true, accent: DEFAULT_ACCENT, bg: default_bg(), gens: default_gens(), hide_living: true, mic: String::new(), zoom: 1.0, home: None, dock: default_dock(), dock_w: default_dock_w(), ui_scale: 1.0, name_style: 0, date_style: 0, paper_a4: false, box_photos: true, box_places: false, box_ids: false, photo_size: 1, show_history: true, current_tree: String::new(), recent_trees: Vec::new(), tree_info: Default::default(), backup_every: 0, backup_keep: 14, backup_extra: String::new(), win: None, win_max: false, layouts: Vec::new(), reports: Vec::new(), map_style: 0, light_bg: default_light_bg(), ink: None, mem_kind: 0, mem_by_person: false, pmem_kind: 0, import: ImportChoices::default(), tb_main: true, tb_tab: true, tb_words: true, tb_large: false, tb_hidden: Vec::new(), language: String::new(), tour_done: Vec::new(), system_font: true, auto_log: true, ped_style: 1, ped_colours: 0, ped_band: false, high_contrast: false, cb_colours: false, focus_ring: true, glass: String::new(), start_home: true, home_cards: default_home_cards(), accent_gold: true, auto_dark: false, glass_splash: false, see_through: false, glass_frost: default_frost(), float_tb: true, ped_family: true, ped_siblings: true, ped_marks: true, first_line_mother: false, mem_group: true, mem_tile: 1, facts_family: true, tree_dbl: 0, fam_dbl: 0, bg_family: false, bg_home: false, bg_family_pic: String::new(), bg_home_pic: String::new(), person_tab: default_person_tab(), show_lds: false, book_browser: false, report_browser: false, wall: Default::default(), forms: Default::default(), dnacert: Default::default(), owner: Default::default(), wallpaper: String::new(), wallpaper_show: crate::wallpaper::default_show(), ped_mode: 0, tl_mode: 0, gfx_wgpu: false, tree_bg: String::new(), tree_bg_strength: 0.2, tree_blur: 0.0, tree_mix: false, chart_speed: 1.0, chart_hold: false, card_clear: 0.0, update_check: false, update_day: 0, update_skip: String::new() }
     }
 }
 
@@ -680,6 +683,83 @@ pub(crate) fn load_settings() -> Settings {
             st
         })
         .unwrap_or_default()
+}
+
+/// The owner's contact details, for whoever finds a lost drive. They are kept with the settings
+/// (in the FamilyTreeData folder on a portable copy) and written out as a plain text file beside
+/// the program and in the second backup folder, so they can be read without opening anything.
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize, Debug)]
+#[serde(default)]
+pub(crate) struct DriveOwner {
+    pub(crate) name: String,
+    pub(crate) phone: String,
+    pub(crate) email: String,
+    pub(crate) note: String,
+}
+
+impl DriveOwner {
+    pub(crate) fn is_empty(&self) -> bool {
+        [&self.name, &self.phone, &self.email, &self.note].iter().all(|s| s.trim().is_empty())
+    }
+}
+
+pub(crate) const FOUND_FILE: &str = "IF FOUND - please contact the owner.txt";
+
+/// The text of the "if found" file.
+pub(crate) fn found_text(o: &DriveOwner) -> String {
+    let tr = crate::i18n::tr;
+    let mut t = String::new();
+    t.push_str(tr("IF YOU HAVE FOUND THIS DRIVE"));
+    t.push_str("\n\n");
+    t.push_str(tr("It holds a family history that is precious to its owner: photos, stories and years of research. Please get in touch so it can go home."));
+    t.push_str("\n\n");
+    for (label, v) in [(tr("Name:"), &o.name), (tr("Phone:"), &o.phone), (tr("Email:"), &o.email)] {
+        if !v.trim().is_empty() {
+            t.push_str(&format!("{label} {}\n", v.trim()));
+        }
+    }
+    if !o.note.trim().is_empty() {
+        t.push('\n');
+        t.push_str(o.note.trim());
+        t.push('\n');
+    }
+    t.push('\n');
+    t.push_str(tr("Thank you!"));
+    t.push('\n');
+    // Windows Notepad reads plain line ends today, but older copies want CR LF
+    if cfg!(target_os = "windows") { t.replace('\n', "\r\n") } else { t }
+}
+
+/// Where the "if found" file goes: beside the program on a portable copy, and in the second backup
+/// folder (often a USB drive) if one is set.
+pub(crate) fn found_places(s: &Settings) -> Vec<PathBuf> {
+    let mut v = Vec::new();
+    if crate::storage::is_portable() {
+        if let Some(beside) = crate::storage::portable_dir().and_then(|p| p.parent().map(|q| q.to_path_buf())) {
+            v.push(beside);
+        }
+    }
+    if !s.backup_extra.trim().is_empty() {
+        let d = PathBuf::from(s.backup_extra.trim());
+        if d.is_dir() {
+            v.push(d);
+        }
+    }
+    v
+}
+
+/// Writes (or, when the details are cleared, takes away) the "if found" file. Gives where it went.
+pub(crate) fn write_found_file(s: &Settings) -> Vec<PathBuf> {
+    let mut done = Vec::new();
+    for dir in found_places(s) {
+        let f = dir.join(FOUND_FILE);
+        if s.owner.is_empty() {
+            let _ = std::fs::remove_file(&f);
+        } else if atomic_write(&f, found_text(&s.owner).as_bytes()).is_ok() {
+            done.push(f);
+        }
+    }
+    done
 }
 
 pub(crate) fn save_settings(s: &Settings) {
@@ -1081,4 +1161,27 @@ pub(crate) fn paint_glass_backdrop(ctx: &egui::Context, settings: &Settings) {
 
 fn default_bg_strength() -> f32 {
     0.2
+}
+
+#[cfg(test)]
+mod found_tests {
+    use super::*;
+
+    #[test]
+    fn the_found_file_says_who_to_call() {
+        let o = DriveOwner { name: "Doyle McIntosh".into(), phone: "541-555-0100".into(), email: "".into(), note: "Reward offered.".into() };
+        let t = found_text(&o);
+        assert!(t.contains("IF YOU HAVE FOUND THIS DRIVE") && t.contains("Phone: 541-555-0100") && t.contains("Reward offered.") && !t.contains("Email:"));
+        assert!(DriveOwner::default().is_empty() && !o.is_empty());
+        // written into the second backup folder, and taken away again when cleared
+        let dir = std::env::temp_dir().join(format!("gr-found-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let mut s = Settings { backup_extra: dir.display().to_string(), owner: o, ..Default::default() };
+        let done = write_found_file(&s);
+        assert!(done.iter().any(|p| p.starts_with(&dir)) && dir.join(FOUND_FILE).is_file());
+        s.owner = DriveOwner::default();
+        write_found_file(&s);
+        assert!(!dir.join(FOUND_FILE).exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

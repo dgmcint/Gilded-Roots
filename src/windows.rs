@@ -678,6 +678,7 @@ impl App {
                         if let Some(d) = rfd::FileDialog::new().set_title(crate::i18n::tr("Choose where to keep a second copy")).pick_folder() {
                             self.settings.backup_extra = d.display().to_string();
                             changed = true;
+                            crate::settings::write_found_file(&self.settings);
                         }
                     }
                     if !self.settings.backup_extra.is_empty() && ui.button(crate::i18n::tr("Stop")).clicked() {
