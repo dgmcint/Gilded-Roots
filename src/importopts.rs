@@ -470,6 +470,9 @@ impl App {
             _ => {
                 let n = db.people.len();
                 self.sel = db.home.filter(|h| db.people.contains_key(h)).or_else(|| db.people.keys().next().copied());
+                // a tree brought in whole starts with its files sorted by person
+                db.media_folders = true;
+                db.media_asked = true;
                 self.db = db;
                 self.back.clear();
                 self.fwd.clear();

@@ -290,7 +290,7 @@ pub(crate) fn safe_media_path(file: &str) -> Option<PathBuf> {
     let dir = media_dir();
     Some(match media_folder_of(&dir, file) {
         Some(folder) => {
-            let p = dir.join(folder).join(file);
+            let p = crate::mediafolders::sub_dir(&dir, &folder).join(file);
             // moved since (outside the program, or put back at the top): look there instead
             if !p.exists() && dir.join(file).exists() {
                 forget_media_file(&dir, file);

@@ -1,6 +1,8 @@
 //! Media folders sorted by person. Each file in the tree's media folder can sit in a folder
 //! named after the person it belongs to ("Harwood, Thomas James (9)"), in "Shared" when it
-//! belongs to several people, or in "Sources" when only a source uses it.
+//! belongs to several people, or in "Sources" when only a source uses it. Inside each of those,
+//! files are kept by kind: "Photos", "Documents", "Audio", "Video" and "Research" (files kept on
+//! the Research tab). A folder is written "Harwood, Thomas James (9)/Photos" in the index.
 //!
 //! The tree itself only stores each file's name (always unique: the program adds a number when
 //! a file comes in), never its folder. The program finds a file wherever it is in the media
@@ -27,8 +29,22 @@ fn scan(dir: &Path) -> HashMap<String, String> {
         if let Ok(inner) = std::fs::read_dir(e.path()) {
             for f in inner.flatten() {
                 let name = f.file_name().to_string_lossy().to_string();
-                if !name.starts_with('.') && f.path().is_file() {
+                if name.starts_with('.') {
+                    continue;
+                }
+                let path = f.path();
+                if path.is_file() {
                     map.insert(name, folder.clone());
+                } else if path.is_dir() {
+                    // a kind folder inside a person folder
+                    if let Ok(deeper) = std::fs::read_dir(&path) {
+                        for g in deeper.flatten() {
+                            let n = g.file_name().to_string_lossy().to_string();
+                            if !n.starts_with('.') && g.path().is_file() {
+                                map.insert(n, format!("{folder}/{name}"));
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -45,6 +61,26 @@ fn with_index<R>(dir: &Path, f: impl FnOnce(&mut HashMap<String, String>) -> R) 
         *g = Some((dir.to_path_buf(), scan(dir)));
     }
     f(&mut g.as_mut().unwrap().1)
+}
+
+/// A folder from the index ("Person (9)/Photos") inside a base folder, on any computer.
+pub(crate) fn sub_dir(base: &Path, folder: &str) -> PathBuf {
+    folder.split('/').filter(|p| !p.is_empty()).fold(base.to_path_buf(), |b, p| b.join(p))
+}
+
+/// The kind folder a file goes in, inside its person (or Shared or Sources) folder.
+pub(crate) fn kind_folder(file: &str, research: bool) -> &'static str {
+    if research {
+        "Research"
+    } else if is_image(file) {
+        "Photos"
+    } else if is_audio(file) {
+        "Audio"
+    } else if matches!(ext_of(file).as_str(), "mp4" | "mov" | "m4v" | "avi" | "mkv" | "wmv" | "mpg" | "mpeg" | "3gp" | "webm") {
+        "Video"
+    } else {
+        "Documents"
+    }
 }
 
 /// The subfolder a media file is in, if any.
@@ -81,7 +117,7 @@ pub(crate) fn all_media_files(dir: &Path) -> Vec<(String, u64, std::time::System
     add(dir);
     let folders: HashSet<String> = with_index(dir, |m| m.values().cloned().collect());
     for f in folders {
-        add(&dir.join(f));
+        add(&sub_dir(dir, &f));
     }
     out
 }
@@ -139,8 +175,31 @@ pub(crate) fn media_homes(db: &Db) -> HashMap<String, String> {
             }
         }
     }
+    // files kept on the Research tab, and attachments of emails there: with the people they are
+    // about, in their Research folder ("Research" at the top when they are about no one yet)
+    let mut research: HashMap<String, BTreeSet<u32>> = HashMap::new();
+    for r in &db.research {
+        let files = std::iter::once(r.file.clone()).chain(r.email.iter().flat_map(|e| e.attachments.iter().map(|a| a.0.clone())));
+        for f in files.filter(|f| !f.is_empty()) {
+            research.entry(f).or_default().extend(r.people.iter().copied());
+        }
+    }
     let mut homes = HashMap::new();
     for f in media_in_use(db) {
+        if !owners.contains_key(&f) {
+            if let Some(people) = research.get(&f) {
+                let top = match people.len() {
+                    0 => None,
+                    1 => db.people.get(people.iter().next().unwrap()).map(|p| person_folder_name(*people.iter().next().unwrap(), p)),
+                    _ => Some("Shared".to_string()),
+                };
+                homes.insert(f, match top {
+                    Some(t) => format!("{t}/Research"),
+                    None => "Research".to_string(),
+                });
+                continue;
+            }
+        }
         let home = match owners.get(&f) {
             Some(o) if o.len() == 1 => {
                 let id = *o.iter().next().unwrap();
@@ -152,7 +211,8 @@ pub(crate) fn media_homes(db: &Db) -> HashMap<String, String> {
             Some(_) => "Shared".to_string(),
             None => "Sources".to_string(),
         };
-        homes.insert(f, home);
+        let kind = kind_folder(&f, false);
+        homes.insert(f, format!("{home}/{kind}"));
     }
     homes
 }
@@ -170,7 +230,7 @@ pub(crate) fn media_plan(db: &Db) -> Vec<MediaMove> {
             continue;
         }
         let src = match &from {
-            Some(f) => dir.join(f).join(&file),
+            Some(f) => sub_dir(&dir, f).join(&file),
             None => dir.join(&file),
         };
         if src.is_file() {
@@ -211,10 +271,10 @@ pub(crate) fn apply_media_plan(plan: &[MediaMove]) -> (usize, Vec<String>) {
     let mut emptied: HashSet<String> = HashSet::new();
     for mv in plan {
         let at = |base: &Path, folder: &Option<String>| match folder {
-            Some(f) => base.join(f).join(&mv.file),
+            Some(f) => sub_dir(base, f).join(&mv.file),
             None => base.join(&mv.file),
         };
-        let (src, dst) = (at(&dir, &mv.from), dir.join(&mv.to).join(&mv.file));
+        let (src, dst) = (at(&dir, &mv.from), sub_dir(&dir, &mv.to).join(&mv.file));
         if !src.is_file() {
             continue;
         }
@@ -236,7 +296,7 @@ pub(crate) fn apply_media_plan(plan: &[MediaMove]) -> (usize, Vec<String>) {
                     emptied.insert(f.clone());
                 }
                 // the backup copy follows, so it does not end up with two copies of every file
-                let (bsrc, bdst) = (at(&backup, &mv.from), backup.join(&mv.to).join(&mv.file));
+                let (bsrc, bdst) = (at(&backup, &mv.from), sub_dir(&backup, &mv.to).join(&mv.file));
                 if bsrc.is_file() && !bdst.exists() {
                     let _ = move_file(&bsrc, &bdst);
                 }
@@ -246,9 +306,18 @@ pub(crate) fn apply_media_plan(plan: &[MediaMove]) -> (usize, Vec<String>) {
     }
     for f in emptied {
         for base in [&dir, &backup] {
-            let p = base.join(&f);
-            if std::fs::read_dir(&p).map(|mut r| r.next().is_none()).unwrap_or(false) {
-                let _ = std::fs::remove_dir(&p);
+            // the kind folder, then the person folder above it, if either is left empty
+            let mut p = sub_dir(base, &f);
+            while p.starts_with(base) && p != **base {
+                if std::fs::read_dir(&p).map(|mut r| r.next().is_none()).unwrap_or(false) {
+                    let _ = std::fs::remove_dir(&p);
+                } else {
+                    break;
+                }
+                match p.parent() {
+                    Some(q) => p = q.to_path_buf(),
+                    None => break,
+                }
             }
         }
     }
@@ -283,6 +352,69 @@ impl App {
         }
     }
 
+    /// New trees keep their media sorted by person from the start. An older tree that has files
+    /// and was never sorted is asked once (Tools > Sort media into person folders stays for later).
+    pub(crate) fn media_folders_check(&mut self) {
+        if self.db.media_folders || self.db.media_asked || self.db.sample || self.x.practice.is_some() || self.x.media_check == Some(self.x.data_ver) {
+            return;
+        }
+        self.x.media_check = Some(self.x.data_ver);
+        forget_media_index();
+        let plan = media_plan(&self.db);
+        if plan.is_empty() {
+            // nothing to move: sort from now on, without asking
+            self.db.media_folders = true;
+            self.db.media_asked = true;
+            if !self.db.people.is_empty() {
+                self.dirty = true;
+            }
+        } else {
+            self.x.media_ask = Some(plan.len());
+        }
+    }
+
+    /// The one-time question for an older tree with files.
+    pub(crate) fn media_folders_question(&mut self, ctx: &egui::Context) {
+        let Some(n) = self.x.media_ask else { return };
+        let mut answer: Option<u8> = None;
+        crate::look::window(crate::look::wtitle(crate::i18n::tr("Keep photos sorted by person?"))).id(egui::Id::new("media_ask")).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center()).default_width(460.0).show(ctx, |ui| {
+            ui.label(crate::i18n::tr("Gilded Roots can put each person's photos, documents and recordings in a folder named after them, inside the media folder, and keep them sorted from now on. Then you can find anyone's files on your computer, or on the drive, without the program."));
+            ui.add_space(4.0);
+            ui.label(RichText::new(crate::i18n::trf("{} file(s) would move. Nothing is deleted and your tree is not changed.", &["", " file(s) would move. Nothing is deleted and your tree is not changed."], &[n.to_string()])).small().weak());
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                if ui.button(RichText::new(crate::i18n::tr("Sort them")).strong()).clicked() {
+                    answer = Some(0);
+                }
+                if ui.button(crate::i18n::tr("Show me first...")).clicked() {
+                    answer = Some(1);
+                }
+                if ui.button(crate::i18n::tr("Not now")).on_hover_text(crate::i18n::tr("You can do it later with Tools > Sort media into person folders")).clicked() {
+                    answer = Some(2);
+                }
+            });
+        });
+        let Some(a) = answer else { return };
+        self.x.media_ask = None;
+        self.db.media_asked = true;
+        self.dirty = true;
+        match a {
+            0 if self.media_job.is_none() => {
+                let plan = media_plan(&self.db);
+                self.db.media_folders = true;
+                let (moved, problems) = apply_media_plan(&plan);
+                self.x.unlinked = None;
+                self.status = if problems.is_empty() {
+                    format!("Moved {} file(s) into person folders. New files will be sorted too.", moved)
+                } else {
+                    format!("Moved {} file(s); {} could not be moved: {}", moved, problems.len(), problems[0])
+                };
+            }
+            0 | 1 => self.x.folders_open = true,
+            _ => {}
+        }
+    }
+
     /// Tools > Sort media into person folders.
     pub(crate) fn media_folders_window(&mut self, ctx: &egui::Context) {
         if !self.x.folders_open {
@@ -300,7 +432,7 @@ impl App {
         crate::look::window(crate::look::wtitle(crate::i18n::tr("Sort media into person folders"))).id(egui::Id::new("media_folders")).open(&mut open).collapsible(false).default_width(560.0).show(ctx, |ui| {
             ui.label(crate::i18n::tr("Puts each photo, document and recording in a folder named after the person it belongs to, inside the media folder, so you can find a person's files on your computer."));
             ui.add_space(4.0);
-            ui.label(RichText::new(crate::i18n::tr("- One person's files go in a folder like \"Harwood, Thomas James (9)\" (the ID number keeps two people with the same name apart).\n- A file on several people, or on a couple, goes in \"Shared\".\n- A file only a source uses goes in \"Sources\".\n- After this, it stays sorted: new files go to their folder, a person's folder follows their name, and a file added to a second person moves to Shared.")).small());
+            ui.label(RichText::new(crate::i18n::tr("- One person's files go in a folder like \"Harwood, Thomas James (9)\" (the ID number keeps two people with the same name apart).\n- A file on several people, or on a couple, goes in \"Shared\".\n- A file only a source uses goes in \"Sources\".\n- Inside each, files are kept in Photos, Documents, Audio, Video and Research.\n- After this, it stays sorted: new files go to their folder, a person's folder follows their name, and a file added to a second person moves to Shared.")).small());
             ui.label(RichText::new(crate::i18n::tr("Nothing is deleted and your tree is not changed: files are only moved, and the backup copy of the media folder is sorted the same way. Undo does not need to move anything back.")).small().weak());
             ui.separator();
             if plan.is_empty() {
@@ -381,8 +513,30 @@ mod tests {
         db.people.insert(2, Person { given: "Bob".into(), surname: "Lee".into(), media: vec![m("both.jpg")], ..Default::default() });
         db.fams.insert(5, Family { h: Some(2), w: Some(1), media: vec![m("wedding.jpg")], ..Default::default() });
         let h = media_homes(&db);
-        assert_eq!(h["a.jpg"], "Lee, Ann (1)");
-        assert_eq!(h["both.jpg"], "Shared");
-        assert_eq!(h["wedding.jpg"], "Shared");
+        assert_eq!(h["a.jpg"], "Lee, Ann (1)/Photos");
+        assert_eq!(h["both.jpg"], "Shared/Photos");
+        assert_eq!(h["wedding.jpg"], "Shared/Photos");
+        assert_eq!((kind_folder("will.pdf", false), kind_folder("talk.m4a", false), kind_folder("home.mov", false), kind_folder("x.eml", true)), ("Documents", "Audio", "Video", "Research"));
+        db.research.push(crate::research::ResearchItem { id: 1, file: "letter.eml".into(), people: vec![1], ..Default::default() });
+        db.research.push(crate::research::ResearchItem { id: 2, file: "loose.pdf".into(), ..Default::default() });
+        let h = media_homes(&db);
+        assert_eq!(h["letter.eml"], "Lee, Ann (1)/Research");
+        assert_eq!(h["loose.pdf"], "Research");
+    }
+}
+
+#[cfg(test)]
+mod ask_tests {
+    use super::*;
+
+    #[test]
+    fn a_new_tree_is_sorted_from_the_start_and_an_old_one_is_asked_once() {
+        let mut app = App::for_test(Db::default());
+        app.media_folders_check();
+        assert!(app.db.media_folders && app.db.media_asked && app.x.media_ask.is_none());
+        // an older tree that was asked before is left alone
+        let mut app = App::for_test(Db { media_asked: true, ..Default::default() });
+        app.media_folders_check();
+        assert!(!app.db.media_folders);
     }
 }

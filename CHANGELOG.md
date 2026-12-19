@@ -15,6 +15,11 @@ Major work so far, in the order it was done.
   and in the second backup folder, so whoever finds a lost USB drive can reach you without opening the program.
 - The DNA certificate is headed **Father's Line**, **Mother's Line** or **Ancestral Origins**, and says the results
   are as reported by the testing company, rather than "certifying" them.
+- **Media sorted by person from the start.** New trees, and trees brought in whole, keep each person's files in
+  their own folder in the media folder, and inside it in **Photos**, **Documents**, **Audio**, **Video** and
+  **Research** (files from the Research tab go with the people they are about). An older tree with files is asked
+  once whether to sort them; Tools > Sort media into person folders is still there. Trees already sorted move their
+  files into the new kind folders by themselves.
 - **Polish** and **Danish** in View > Language.
 
 ## 1.4.0 (17 December 2026)

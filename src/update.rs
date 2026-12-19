@@ -456,7 +456,9 @@ impl App {
         self.record_form_window(ctx);
         self.dna_certificate_window(ctx);
         self.story_window(ctx);
+        self.media_folders_check();
         self.media_folders_window(ctx);
+        self.media_folders_question(ctx);
         self.import_window(ctx);
         self.settings_window(ctx, &mut act);
         if self.x.tidy_pending && self.media_job.is_none() {

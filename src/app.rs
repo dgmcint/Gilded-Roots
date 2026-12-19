@@ -163,6 +163,9 @@ pub(crate) struct Extra {
     pub(crate) import_choices: ImportChoices,
     /// Tools > Sort media into person folders: the window, and the moves it will make.
     pub(crate) folders_open: bool,
+    /// The tree version last checked for "keep media sorted by person", and the question, if asked now.
+    pub(crate) media_check: Option<u64>,
+    pub(crate) media_ask: Option<usize>,
     pub(crate) folders_plan: Option<Vec<MediaMove>>,
     /// The media folder needs sorting once the backup copying it has finished.
     pub(crate) tidy_pending: bool,

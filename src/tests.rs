@@ -53,8 +53,8 @@ mod tests {
         assert_eq!(plan.len(), 3, "{plan:?}");
         let (moved, problems) = apply_media_plan(&plan);
         assert_eq!((moved, problems.len()), (3, 0), "{problems:?}");
-        assert!(dir.join("Lee, Ann (1)").join("1-ann.jpg").is_file());
-        assert!(bdir.join("Lee, Ann (1)").join("1-ann.jpg").is_file() && !bdir.join("1-ann.jpg").exists(), "the backup copy follows");
+        assert!(dir.join("Lee, Ann (1)").join("Photos").join("1-ann.jpg").is_file());
+        assert!(bdir.join("Lee, Ann (1)").join("Photos").join("1-ann.jpg").is_file() && !bdir.join("1-ann.jpg").exists(), "the backup copy follows");
         assert!(dir.join("4-loose.jpg").is_file(), "files nobody uses stay put");
         assert_eq!(std::fs::read(mfile("2-letter.pdf")).unwrap(), b"2-letter.pdf", "still found in its new folder");
         assert_eq!(serde_json::to_string(&db).unwrap(), before, "the tree itself is not changed");
@@ -67,8 +67,8 @@ mod tests {
         db.people.get_mut(&2).unwrap().media.push(m("3-both.jpg"));
         let (moved, _) = apply_media_plan(&media_plan(&db));
         assert_eq!(moved, 3);
-        assert!(dir.join("Smith, Ann (1)").join("1-ann.jpg").is_file());
-        assert!(dir.join("Shared").join("3-both.jpg").is_file());
+        assert!(dir.join("Smith, Ann (1)").join("Photos").join("1-ann.jpg").is_file());
+        assert!(dir.join("Shared").join("Photos").join("3-both.jpg").is_file());
         assert!(!dir.join("Lee, Ann (1)").exists(), "the empty old folder is removed");
         // files in person folders are listed as not linked once nobody uses them
         db.people.get_mut(&1).unwrap().media.retain(|x| x.file != "1-ann.jpg");
