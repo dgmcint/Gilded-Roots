@@ -40,6 +40,10 @@ impl App {
                         self.save_archive_pick();
                         ui.close_menu();
                     }
+                    if ui.button(crate::i18n::tr("Save a family record (plain text)...")).on_hover_text(crate::i18n::tr("Everyone in the tree as plain text, to read or print without any program. A copy is also written with every backup.")).clicked() {
+                        self.save_family_record_pick();
+                        ui.close_menu();
+                    }
                     ui.separator();
                     if ui.button(crate::i18n::tr("Back up now (data and photos)")).clicked() {
                         self.backup_now(true);

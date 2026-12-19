@@ -27,6 +27,7 @@ pub(crate) fn run_command(app: &mut App, ctx: &egui::Context, id: &str, act: &mu
         }
         "website" => app.web_open(),
         "arch_save" => app.save_archive_pick(),
+        "record_save" => app.save_family_record_pick(),
         "arch_open" => app.open_archive_pick(),
         "print" => {
             *act = Some(app.print_action())
@@ -137,6 +138,7 @@ mod mac {
                 &sep(),
                 &item("arch_save", &tr("Save Family Tree Archive..."), None),
                 &item("arch_open", &tr("Open Family Tree Archive..."), None),
+                &item("record_save", &tr("Save a family record (plain text)..."), None),
                 &sep(),
                 &item("print", &tr("Print..."), Some((cmd, Code::KeyP))),
                 &sep(),

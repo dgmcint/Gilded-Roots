@@ -21,6 +21,7 @@ mod designer;
 mod dna;
 mod dnaline;
 mod haplos;
+mod familyrecord;
 mod stats;
 mod journal;
 mod mapview;

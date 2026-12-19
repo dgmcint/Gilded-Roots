@@ -20,6 +20,12 @@ Major work so far, in the order it was done.
   **Research** (files from the Research tab go with the people they are about). An older tree with files is asked
   once whether to sort them; Tools > Sort media into person folders is still there. Trees already sorted move their
   files into the new kind folders by themselves.
+- **A family record in plain text with every backup.** Beside each backup (and in the second backup folder),
+  "Family record <date>.txt" lists everyone in the tree, by surname, with their dates and places, events, parents,
+  marriages, children, notes, sources and file names, each with an ID number to follow; it starts with the home
+  person's ancestors as an Ahnentafel. A GEDCOM copy is written beside it. Readable in any text editor, so the
+  family's history survives even if the program, the tree and its backups were all damaged. Also
+  **File > Save a family record (plain text)...** at any time.
 - **Polish** and **Danish** in View > Language.
 
 ## 1.4.0 (17 December 2026)

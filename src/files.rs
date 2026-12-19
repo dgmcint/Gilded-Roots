@@ -478,6 +478,22 @@ impl App {
                 if made || force {
                     self.spawn_media_job(false);
                     crate::settings::write_found_file(&self.settings);
+                    // the plain-text family record and a GEDCOM copy, beside the backups and in
+                    // the second folder, in case the backups themselves are ever damaged
+                    {
+                        let db = self.db.clone();
+                        let mut dirs = vec![data_dir().join("backups")];
+                        let extra = PathBuf::from(self.settings.backup_extra.trim());
+                        if !self.settings.backup_extra.trim().is_empty() && extra.is_dir() {
+                            dirs.push(extra);
+                        }
+                        let keep = self.settings.backup_keep.clamp(3, 14);
+                        std::thread::spawn(move || {
+                            for d in dirs {
+                                let _ = crate::familyrecord::write_record_in(&d, &db, keep);
+                            }
+                        });
+                    }
                     let extra = self.settings.backup_extra.trim().to_string();
                     if !extra.is_empty() && self.x.arch_job.is_none() {
                         let dir = PathBuf::from(&extra);
