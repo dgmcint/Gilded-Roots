@@ -260,7 +260,39 @@ impl App {
                     ui.label(known.map(|l| crate::i18n::trv(l).to_string()).unwrap_or_else(|| t.level.clone()));
                 }
                 ui.end_row();
+                ui.label(crate::i18n::tr("Path to my branch"));
+                if editing {
+                    let hint = if y { crate::i18n::tr("e.g. R-M269 > R-L21 > R-DF13 > R-FGC11134") } else { crate::i18n::tr("e.g. L3 > N > R > HV > H > H1 > H1a") };
+                    changed |= ui.add(egui::TextEdit::multiline(&mut t.path).hint_text(hint).desired_rows(2).desired_width(420.0)).changed();
+                } else {
+                    let steps = crate::haplos::path_steps(&t.path);
+                    if steps.is_empty() {
+                        ui.label(RichText::new(crate::i18n::tr("Not entered yet")).weak());
+                    } else {
+                        ui.add(egui::Label::new(steps.join("  ›  ")).wrap());
+                    }
+                }
+                ui.end_row();
             });
+            {
+                let steps = crate::haplos::path_steps(&t.path);
+                let main = crate::haplos::branch_for(&t.haplogroup, &t.path, y);
+                let deeper = !t.haplogroup.trim().is_empty() && crate::haplos::exact(&t.haplogroup, y).is_none();
+                let note = if !steps.is_empty() {
+                    main.map(|h| crate::i18n::trf("The certificate tells the story of {}, the deepest main branch on this path, and draws every step down to yours.", &["The certificate tells the story of ", ", the deepest main branch on this path, and draws every step down to yours."], &[h.key.to_string()]))
+                } else if deeper {
+                    Some(if y {
+                        crate::i18n::tr("Copy the path from your testing company's haplotree page (at FamilyTreeDNA: Y-DNA Haplotree, the line of branches above yours) and paste it here, so the certificate can show every step down to your branch.").to_string()
+                    } else {
+                        crate::i18n::tr("Copy the path from your testing company's haplotree page (at FamilyTreeDNA: mtDNA Haplotree, the line of branches above yours) and paste it here, so the certificate can show every step down to your branch.").to_string()
+                    })
+                } else {
+                    None
+                };
+                if let Some(n) = note {
+                    ui.label(RichText::new(n).small().weak());
+                }
+            }
             ui.add_space(4.0);
             ui.label(RichText::new(if y {
                 crate::i18n::tr("A haplogroup is the branch of humanity's paternal family tree your line belongs to. The letter is the old, broad branch; the longer the name after it, the newer and more specific the branch.")
@@ -888,7 +920,7 @@ mod tests {
             app.db.dna.push(DnaTest {
                 person: Some(me),
                 kind,
-                line: LineTest { haplogroup: "R-M269".into(), level: "Y-37".into(), markers: parse_markers("DYS393 13 DYS390 24"), mutations: "16519C 263G".into(), matches: vec![LineMatch { name: "Al".into(), distance: Some(1), compared: "37".into(), ..Default::default() }] },
+                line: LineTest { haplogroup: "R-M269".into(), level: "Y-37".into(), markers: parse_markers("DYS393 13 DYS390 24"), mutations: "16519C 263G".into(), path: String::new(), matches: vec![LineMatch { name: "Al".into(), distance: Some(1), compared: "37".into(), ..Default::default() }] },
                 ..Default::default()
             });
         }

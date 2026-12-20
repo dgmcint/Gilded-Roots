@@ -892,6 +892,9 @@ impl App {
                     };
                     ui.label(RichText::new(words).small().weak());
                 });
+                section(ui, tr("Photos and documents"), &mut |ui| {
+                    changed |= ui.checkbox(&mut self.settings.describe_new_media, tr("Ask about files as they are added")).on_hover_text(tr("A window to say what each file is, who is in it, what it is about, when and where")).changed();
+                });
                 section(ui, tr("Research journal"), &mut |ui| {
                     changed |= ui.checkbox(&mut self.settings.auto_log, tr("Note what I do in the research journal")).changed();
                     ui.label(RichText::new(tr("Adding research files is written in the journal by itself, with the day and the person.")).small().weak());

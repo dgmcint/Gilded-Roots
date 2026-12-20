@@ -942,6 +942,7 @@ fn media_of(cx: &mut Cx, n: &Node, path: &str) -> Vec<Media> {
     let mut out: Vec<Media> = Vec::new();
     let mut loose: Vec<Raw> = Vec::new();
     let (mut o_titl, mut o_form) = (String::new(), String::new());
+    let (mut o_kind, mut o_date, mut o_place, mut o_about) = (String::new(), String::new(), String::new(), String::new());
     let mut o_form_extra: Vec<Raw> = Vec::new();
     for c in &n.kids {
         match c.tag.as_str() {
@@ -966,6 +967,18 @@ fn media_of(cx: &mut Cx, n: &Node, path: &str) -> Vec<Media> {
                 out.push(m);
             }
             "TITL" if o_titl.is_empty() && c.kids.is_empty() => o_titl = txt(&c.val),
+            "_TYPE" if o_kind.is_empty() && c.kids.is_empty() => o_kind = txt(&c.val),
+            "_DATE" if o_date.is_empty() && c.kids.is_empty() => o_date = txt(&c.val),
+            "_PLAC" if o_place.is_empty() && c.kids.is_empty() => o_place = txt(&c.val),
+            "NOTE" if o_about.is_empty() && !is_ptr(&c.val) && c.kids.iter().all(|k| k.tag == "CONT" || k.tag == "CONC") => {
+                o_about = txt(&c.val);
+                for k in &c.kids {
+                    if k.tag == "CONT" {
+                        o_about.push('\n');
+                    }
+                    o_about.push_str(&txt(&k.val));
+                }
+            }
             "FORM" if o_form.is_empty() => {
                 // GEDCOM 5.5 puts FORM beside FILE; Ancestry also hangs TYPE, _SIZE... under it.
                 o_form = txt(&c.val);
@@ -981,6 +994,10 @@ fn media_of(cx: &mut Cx, n: &Node, path: &str) -> Vec<Media> {
         if m.caption.is_empty() {
             m.caption = o_titl.clone();
         }
+        m.kind = o_kind.clone();
+        m.date = o_date.clone();
+        m.place = o_place.clone();
+        m.about = o_about.clone();
         if m.form.is_empty() {
             m.form = o_form.clone();
             m.extra.extend(o_form_extra.iter().cloned());
@@ -2047,6 +2064,19 @@ fn emit_media(o: &mut String, lvl: u32, m: &Media, names: &HashMap<String, Strin
             puttxt(o, lvl + 2, "TITL", &title);
         }
         emit_raw(o, &m.extra, "FILE", lvl + 2);
+    }
+    // what was said about it when it was added
+    if !m.kind.is_empty() {
+        puttxt(o, lvl + 1, "_TYPE", &m.kind);
+    }
+    if !m.date.trim().is_empty() {
+        puttxt(o, lvl + 1, "_DATE", m.date.trim());
+    }
+    if !m.place.trim().is_empty() {
+        puttxt(o, lvl + 1, "_PLAC", m.place.trim());
+    }
+    if !m.about.trim().is_empty() {
+        puttxt(o, lvl + 1, "NOTE", m.about.trim());
     }
     emit_raw(o, &m.extra, "", lvl + 1);
 }
@@ -3825,6 +3855,15 @@ mod tests {
 0 @I2@ INDI\n1 NAME C /D/\n1 OBJE @M2@\n1 OBJE @M1@\n0 TRLR\n";
         let (_db, rep, out) = rt(t);
         assert!(rep.lost.is_empty(), "lost: {:#?}\n---\n{}", rep.lost, out);
+    }
+
+    #[test]
+    fn what_was_said_about_a_photo_is_kept() {
+        let t = "0 HEAD\n0 @I1@ INDI\n1 NAME A /B/\n1 OBJE\n2 FILE picnic.jpg\n3 FORM jpg\n3 TITL The picnic\n2 _TYPE Photo\n2 _DATE Summer 1952\n2 _PLAC Twin Falls, Idaho\n2 NOTE Taken by Aunt Ruth\n3 CONT at the lake\n0 TRLR\n";
+        let (db, out) = assert_nothing_lost(t);
+        let m = &db.people.values().next().unwrap().media[0];
+        assert_eq!((m.kind.as_str(), m.date.as_str(), m.place.as_str(), m.about.as_str()), ("Photo", "Summer 1952", "Twin Falls, Idaho", "Taken by Aunt Ruth\nat the lake"));
+        assert!(out.contains("_DATE Summer 1952") && out.contains("_PLAC Twin Falls, Idaho"));
     }
 
     #[test]

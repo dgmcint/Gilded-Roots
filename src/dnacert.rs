@@ -21,12 +21,14 @@ pub(crate) struct CertOpts {
     pub(crate) markers: bool,
     pub(crate) line: bool,
     pub(crate) seal: bool,
+    /// A second page with the branch tree and the path down to the person's branch.
+    pub(crate) tree: bool,
     pub(crate) by: String,
 }
 
 impl Default for CertOpts {
     fn default() -> Self {
-        CertOpts { style: 0, wide: true, map: true, markers: true, line: true, seal: true, by: String::new() }
+        CertOpts { style: 0, wide: true, map: true, markers: true, line: true, seal: true, tree: true, by: String::new() }
     }
 }
 
@@ -433,6 +435,7 @@ fn today_words() -> String {
 }
 
 /// Everything the certificate needs to know, gathered on the program's side.
+#[derive(Clone)]
 pub(crate) struct Cert {
     pub(crate) test: DnaTest,
     /// The name of the person tested (always shown: it is their certificate).
@@ -750,12 +753,349 @@ pub(crate) fn cert_scene(c: &Cert, o: &CertOpts, a4: bool) -> Scene {
 
 /// The finished PDF.
 pub(crate) fn cert_pdf(c: &Cert, o: &CertOpts, a4: bool) -> Result<Vec<u8>, String> {
-    let sc = cert_scene(c, o, a4);
-    pdfout::write(&sc, &[], tr("DNA certificate"), Sheets::One)
+    let mut sc = cert_scene(c, o, a4);
+    if !has_tree_page(c, o) {
+        return pdfout::write(&sc, &[], tr("DNA certificate"), Sheets::One);
+    }
+    let first = sc.items.len();
+    let mut two = tree_scene(c, o, a4);
+    sc.items.append(&mut two.items);
+    let all = sc.items.len();
+    pdfout::write(&sc, &[], tr("DNA certificate"), Sheets::Each(vec![first, all]))
+}
+
+/// Whether the certificate has the branch tree as a second page.
+pub(crate) fn has_tree_page(c: &Cert, o: &CertOpts) -> bool {
+    o.tree && c.test.kind != 0
+}
+
+/// Where each kind of branch is most at home today, for the colours of the tree.
+const REGION_HUE: [Rgb; 8] = [[176, 140, 52], [76, 112, 168], [190, 100, 60], [170, 70, 80], [76, 140, 88], [62, 146, 146], [128, 96, 168], [150, 100, 70]];
+
+fn star(sc: &mut Scene, cx: f32, cy: f32, r: f32, fill: Rgb, edge: Rgb) {
+    let mut d = Vec::new();
+    for i in 0..10 {
+        let a = -std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::PI / 5.0;
+        let rr = if i % 2 == 0 { r } else { r * 0.45 };
+        let p = (cx + a.cos() * rr, cy + a.sin() * rr);
+        d.push(if i == 0 { Seg::M(p.0, p.1) } else { Seg::L(p.0, p.1) });
+    }
+    d.push(Seg::Z);
+    sc.path(d, Some(fill), Some((edge, 0.7)));
+}
+
+fn fit_text(face: Face, size: f32, s: &str, w: f32) -> String {
+    if text_w(face, size, s) <= w {
+        return s.to_string();
+    }
+    let mut t: String = s.to_string();
+    while !t.is_empty() && text_w(face, size, &(t.clone() + "…")) > w {
+        t.pop();
+    }
+    let t = t.trim_end().to_string();
+    if t.is_empty() { String::new() } else { t + "…" }
+}
+
+/// The second page: the main branches of the tree from the first father or mother, the way down
+/// to the person's branch drawn in the accent colour, and every step of that way listed beside it.
+pub(crate) fn tree_scene(c: &Cert, o: &CertOpts, a4: bool) -> Scene {
+    let (w, h) = small_sheet(a4, o.wide);
+    let lk = look(o.style);
+    let mut sc = Scene { w, h, items: Vec::new() };
+    sc.path(rect(0.0, 0.0, w, h), Some(lk.paper), None);
+    border(&mut sc, w, h, &lk, o.style);
+    let y_dna = c.test.kind == 1;
+    let inner = 62.0;
+    let (left, right, cx) = (inner, w - inner, w / 2.0);
+    let foot = h - inner - 6.0;
+    let mut y = inner + 16.0;
+    let title = tr("The Branch Tree");
+    sc.centred(cx, y, 22.0, Face::SerifBold, lk.accent, title);
+    y += 9.0;
+    sc.line((cx - 70.0, y), (cx - 8.0, y), lk.gold, 0.8);
+    sc.line((cx + 8.0, y), (cx + 70.0, y), lk.gold, 0.8);
+    sc.path(vec![Seg::M(cx, y - 4.0), Seg::L(cx + 4.0, y), Seg::L(cx, y + 4.0), Seg::L(cx - 4.0, y), Seg::Z], Some(lk.gold), None);
+    y += 18.0;
+    let root = if y_dna { tr("Y-chromosome Adam") } else { tr("Mitochondrial Eve") };
+    let who = if c.who.trim().is_empty() { tr("the person tested").to_string() } else { c.who.trim().to_string() };
+    let sub = if y_dna {
+        trf("From Y-chromosome Adam, the forefather of every father's line living today, down to the branch of {}", &["From Y-chromosome Adam, the forefather of every father's line living today, down to the branch of ", ""], &[who])
+    } else {
+        trf("From Mitochondrial Eve, the foremother of every mother's line living today, down to the branch of {}", &["From Mitochondrial Eve, the foremother of every mother's line living today, down to the branch of ", ""], &[who])
+    };
+    for l in wrap(Face::SerifItalic, 10.5, &sub, right - left).iter().take(2) {
+        sc.centred(cx, y, 10.5, Face::SerifItalic, lk.ink, l);
+        y += 13.0;
+    }
+    y += 8.0;
+    let bottom = foot - 26.0;
+    let hap = c.test.line.haplogroup.trim();
+    let ladder = haplos::ladder(c.branch, hap, &c.test.line.path, y_dna);
+    // the main branch the way passes through last: the tree highlights the route down to it
+    let deepest = ladder.iter().rev().find_map(|s| s.main.or_else(|| if s.between { None } else { haplos::exact(&s.name, y_dna) })).or(c.branch);
+    let on_route: Vec<&str> = deepest.map(|d| haplos::route_down(d.key, y_dna)).unwrap_or_default();
+    let (tree_r, lad_r) = if o.wide {
+        let tw = (right - left) * 0.6;
+        ((left, y, tw, bottom - y), (left + tw + 24.0, y, right - left - tw - 24.0, bottom - y))
+    } else {
+        let th = (bottom - y) * 0.58;
+        ((left, y, right - left, th), (left, y + th + 16.0, right - left, bottom - y - th - 16.0))
+    };
+    draw_tree(&mut sc, &lk, tree_r, y_dna, root, &on_route, deepest.map(|d| d.key));
+    draw_ladder(&mut sc, &lk, lad_r, root, &ladder);
+    // the footer
+    sc.line((left, foot - 12.0), (right, foot - 12.0), lk.gold, 0.6);
+    let note = tr("Drawn from widely published research (the ISOGG Y-DNA tree and PhyloTree for mtDNA), simplified to the main branches; the branches further down are as entered from the testing company. Colors show where each branch is most common today, not where your own ancestors lived.");
+    for (i, l) in wrap(Face::SerifItalic, 6.6, note, right - left).iter().take(3).enumerate() {
+        sc.centred(cx, foot + 2.0 + i as f32 * 8.5, 6.6, Face::SerifItalic, lk.soft, l);
+    }
+    sc
+}
+
+/// The tree of main branches, the first father or mother on the left and the youngest branches
+/// on the right, with the way down to the person's branch drawn strong.
+fn draw_tree(sc: &mut Scene, lk: &Look, r: (f32, f32, f32, f32), y_dna: bool, root: &str, on_route: &[&str], mine: Option<&str>) {
+    let (x0, y0, w, h) = r;
+    let tree = haplos::tree(y_dna);
+    let kids = |p: &str| -> Vec<&'static str> { tree.iter().filter(|(_, q)| *q == p).map(|(k, _)| *k).collect() };
+    // leaves in order, and each branch's depth
+    fn walk(k: &'static str, d: usize, kids: &dyn Fn(&str) -> Vec<&'static str>, order: &mut Vec<(&'static str, usize, bool)>) {
+        let ch = kids(k);
+        order.push((k, d, ch.is_empty()));
+        for c in ch {
+            walk(c, d + 1, kids, order);
+        }
+    }
+    let mut order = Vec::new();
+    for c in kids("") {
+        walk(c, 1, &kids, &mut order);
+    }
+    let leaves = order.iter().filter(|o| o.2).count().max(1);
+    let max_d = order.iter().map(|o| o.1).max().unwrap_or(1);
+    let legend_h = 26.0;
+    let row = ((h - legend_h - 16.0) / leaves as f32).min(16.0);
+    let leaf_label = |k: &str| -> f32 {
+        let title = haplos::get(k, y_dna).map(|hh| tr_dyn(hh.title)).unwrap_or_default();
+        text_w(Face::SansBold, 7.2, k) + 4.0 + text_w(Face::SerifItalic, 6.4, &title)
+    };
+    let label_w = order.iter().filter(|o| o.2).map(|o| leaf_label(o.0)).fold(0.0_f32, f32::max).min(w * 0.42);
+    let root_w = text_w(Face::SerifItalic, 7.0, root).min(90.0) + 8.0;
+    let x0 = x0 + root_w;
+    let w = w - root_w;
+    let dx = ((w - label_w - 18.0) / max_d as f32).min(46.0);
+    let mut pos: std::collections::HashMap<&str, (f32, f32)> = std::collections::HashMap::new();
+    let mut li = 0;
+    let top = y0 + 12.0;
+    // leaves first, then each branch in the middle of its children (deepest first)
+    for o in &order {
+        if o.2 {
+            pos.insert(o.0, (x0 + 6.0 + o.1 as f32 * dx, top + li as f32 * row + row / 2.0));
+            li += 1;
+        }
+    }
+    let mut by_depth: Vec<&(&str, usize, bool)> = order.iter().filter(|o| !o.2).collect();
+    by_depth.sort_by(|a, b| b.1.cmp(&a.1));
+    for o in by_depth {
+        let ys: Vec<f32> = kids(o.0).iter().filter_map(|k| pos.get(k).map(|p| p.1)).collect();
+        let yy = (ys.iter().cloned().fold(f32::MAX, f32::min) + ys.iter().cloned().fold(f32::MIN, f32::max)) / 2.0;
+        pos.insert(o.0, (x0 + 6.0 + o.1 as f32 * dx, yy));
+    }
+    let root_ys: Vec<f32> = kids("").iter().filter_map(|k| pos.get(k).map(|p| p.1)).collect();
+    let root_p = (x0 + 6.0, (root_ys.iter().cloned().fold(f32::MAX, f32::min) + root_ys.iter().cloned().fold(f32::MIN, f32::max)) / 2.0);
+    let soft_line = mix(lk.soft, lk.paper, 0.35);
+    // the lines: the way down drawn last, on top
+    for strong in [false, true] {
+        for (k, p) in tree {
+            let on = on_route.contains(k);
+            if on != strong {
+                continue;
+            }
+            let (Some(&a), Some(&b)) = (if p.is_empty() { Some(&root_p) } else { pos.get(p) }, pos.get(k)) else { continue };
+            let d = vec![Seg::M(a.0, a.1), Seg::L(a.0, b.1), Seg::L(b.0, b.1)];
+            if on {
+                sc.path(d, None, Some((lk.accent, 2.2)));
+            } else {
+                sc.path(d, None, Some((soft_line, 0.7)));
+            }
+        }
+    }
+    // the first father or mother
+    sc.path(circle(root_p.0, root_p.1, 3.4), Some(lk.accent), Some((lk.paper, 0.8)));
+    let rl = fit_text(Face::SerifItalic, 7.0, root, root_w - 8.0);
+    sc.text(root_p.0 - 6.0 - text_w(Face::SerifItalic, 7.0, &rl), root_p.1 + 2.4, 7.0, Face::SerifItalic, lk.ink, rl);
+    // the forks' names first, so no dot is hidden under one
+    for (k, _, leaf) in &order {
+        if *leaf {
+            continue;
+        }
+        let p = pos[k];
+        let on = on_route.contains(k);
+        let (face, size, ink) = match (haplos::get(k, y_dna).is_some(), on) {
+            (_, true) => (Face::SansBold, 6.4, lk.accent),
+            (true, false) => (Face::SansBold, 6.0, lk.ink),
+            (false, false) => (Face::Sans, 5.2, lk.soft),
+        };
+        // above the line coming in from the left, ending just before the fork
+        let tw = text_w(face, size, k);
+        let (lx, ly) = (p.0 - 4.0 - tw, p.1 - 2.4);
+        sc.path(rect(lx - 1.0, ly - size * 0.78, tw + 2.0, size * 0.78 + 1.0), Some(lk.paper), None);
+        sc.text(lx, ly, size, face, ink, k.to_string());
+    }
+    let mut used = [false; 8];
+    for (k, _, leaf) in &order {
+        let p = pos[k];
+        let on = on_route.contains(k);
+        let main = haplos::get(k, y_dna);
+        match main {
+            Some(hh) => {
+                let reg = haplos::region(hh);
+                used[reg] = true;
+                let c = REGION_HUE[reg];
+                sc.path(circle(p.0, p.1, if on { 3.4 } else { 2.6 }), Some(mix(c, lk.paper, 0.1)), Some((if on { lk.accent } else { lk.paper }, if on { 1.2 } else { 0.6 })));
+            }
+            None => sc.path(circle(p.0, p.1, 1.5), Some(if on { lk.accent } else { soft_line }), None),
+        }
+        if Some(*k) == mine {
+            star(sc, p.0, p.1, 7.5, lk.gold, lk.accent);
+        }
+        if *leaf {
+            let ink = if on { lk.accent } else { lk.ink };
+            let kx = p.0 + 6.0 + if Some(*k) == mine { 4.0 } else { 0.0 };
+            sc.text(kx, p.1 + 2.5, 7.2, Face::SansBold, ink, k.to_string());
+            if let Some(hh) = main {
+                let tx = kx + text_w(Face::SansBold, 7.2, k) + 4.0;
+                let t = fit_text(Face::SerifItalic, 6.4, &tr_dyn(hh.title), x0 + w - tx);
+                sc.text(tx, p.1 + 2.5, 6.4, Face::SerifItalic, lk.soft, t);
+            }
+        }
+    }
+    // which colour is which
+    let mut lx = x0;
+    let mut ly = y0 + h - legend_h + 12.0;
+    for (i, name) in haplos::REGIONS.iter().enumerate() {
+        if !used[i] {
+            continue;
+        }
+        let t = tr_dyn(name);
+        let tw = 9.0 + text_w(Face::Serif, 6.6, &t) + 12.0;
+        if lx + tw > x0 + w {
+            lx = x0;
+            ly += 10.0;
+        }
+        sc.path(circle(lx + 3.0, ly - 2.3, 2.8), Some(REGION_HUE[i]), None);
+        sc.text(lx + 9.0, ly, 6.6, Face::Serif, lk.ink, t);
+        lx += tw;
+    }
+}
+
+/// Every step from the first father or mother down to the person's branch, one under the other,
+/// in more than one column if it is long.
+fn draw_ladder(sc: &mut Scene, lk: &Look, r: (f32, f32, f32, f32), root: &str, ladder: &[haplos::Step]) {
+    let (x0, y0, w, h) = r;
+    let mut yy = heading(sc, x0, y0 + 10.0, w, lk, tr("The way down to your branch"));
+    if ladder.is_empty() {
+        for l in wrap(Face::SerifItalic, 9.0, tr("Type the haplogroup on the DNA tab, and its place on the tree will appear here."), w) {
+            sc.text(x0, yy, 9.0, Face::SerifItalic, lk.soft, l);
+            yy += 12.0;
+        }
+        return;
+    }
+    // the rows: the first father or mother, each step, and a row of dots where steps are not known
+    #[derive(Clone, Copy, PartialEq)]
+    enum Row {
+        Root,
+        Step(usize),
+        Gap,
+    }
+    let mut rows = vec![Row::Root];
+    for (i, st) in ladder.iter().enumerate() {
+        rows.push(Row::Step(i));
+        if st.gap && i + 1 < ladder.len() {
+            rows.push(Row::Gap);
+        }
+    }
+    let n = rows.len();
+    let row = 12.0;
+    let room = (((y0 + h - yy) / row).floor() as usize).max(1);
+    let cols = n.div_ceil(room).clamp(1, 4);
+    let per = n.div_ceil(cols);
+    let col_w = w / cols as f32;
+    let last = ladder.len() - 1;
+    for i in 0..n.min(per * cols) {
+        let (c, r) = (i / per, i % per);
+        let x = x0 + c as f32 * col_w;
+        let y = yy + r as f32 * row;
+        let dot = (x + 4.0, y - 3.0);
+        // the line joining the steps
+        if r + 1 < per && i + 1 < n {
+            if rows[i] == Row::Gap || rows[i + 1] == Row::Gap {
+                for k in 1..4 {
+                    sc.path(circle(dot.0, dot.1 + row * k as f32 / 4.0, 0.7), Some(lk.soft), None);
+                }
+            } else {
+                sc.line((dot.0, dot.1 + 2.5), (dot.0, dot.1 + row - 2.5), lk.accent, 1.2);
+            }
+        }
+        let si = match rows[i] {
+            Row::Root => {
+                sc.path(circle(dot.0, dot.1, 2.6), Some(lk.accent), None);
+                sc.text(x + 11.0, y, 8.0, Face::SerifItalic, lk.ink, fit_text(Face::SerifItalic, 8.0, root, col_w - 14.0));
+                continue;
+            }
+            Row::Gap => {
+                sc.path(circle(dot.0, dot.1, 0.7), Some(lk.soft), None);
+                let t = fit_text(Face::SerifItalic, 6.6, tr("branches not entered"), col_w - 14.0);
+                sc.text(x + 11.0, y, 6.6, Face::SerifItalic, lk.soft, t);
+                continue;
+            }
+            Row::Step(si) => si,
+        };
+        let s = &ladder[si];
+        let mine = si == last;
+        if mine {
+            star(sc, dot.0, dot.1, 5.5, lk.gold, lk.accent);
+        } else if s.between {
+            sc.path(circle(dot.0, dot.1, 1.4), Some(lk.soft), None);
+        } else {
+            let fill = s.main.map(|m| REGION_HUE[haplos::region(m)]).unwrap_or(lk.paper);
+            sc.path(circle(dot.0, dot.1, 2.4), Some(fill), Some((lk.accent, 0.8)));
+        }
+        let (face, size, ink) = if mine {
+            (Face::SansBold, 8.4, lk.accent)
+        } else if s.between {
+            (Face::Sans, 6.8, lk.soft)
+        } else {
+            (Face::SansBold, 7.6, lk.ink)
+        };
+        let name = fit_text(face, size, &s.name, col_w - 16.0);
+        sc.text(x + 11.0, y, size, face, ink, name.clone());
+        let mut after = String::new();
+        if let Some(m) = s.main {
+            after = if m.key.eq_ignore_ascii_case(&s.name) { tr_dyn(m.title) } else if cols <= 2 { format!("{}, {}", m.key, tr_dyn(m.title)) } else { m.key.to_string() };
+        } else if mine && cols <= 2 {
+            after = tr("your branch").to_string();
+        }
+        if !after.is_empty() {
+            let ax = x + 11.0 + text_w(face, size, &name) + 4.0;
+            let t = fit_text(Face::SerifItalic, 6.4, &after, x + col_w - 4.0 - ax);
+            if !t.is_empty() {
+                sc.text(ax, y, 6.4, Face::SerifItalic, lk.soft, t);
+            }
+        }
+    }
+    // a note under the steps when the branches between are not known
+    if ladder.iter().any(|s| s.gap) {
+        let ny = yy + per.min(n) as f32 * row + 6.0;
+        if ny < y0 + h {
+            for (k, l) in wrap(Face::SerifItalic, 6.6, tr("The dotted line stands for branches between that are not entered. Paste the path from the testing company's haplotree page on the DNA tab to show them."), w).iter().take(2).enumerate() {
+                sc.text(x0, ny + k as f32 * 8.0, 6.6, Face::SerifItalic, lk.soft, l.clone());
+            }
+        }
+    }
 }
 
 type Pic = Result<egui::ColorImage, String>;
-type Key = (CertOpts, usize, Option<&'static str>, bool, u64, u32);
+type Key = (CertOpts, usize, Option<&'static str>, bool, u64, u32, usize);
 
 #[derive(Default)]
 pub(crate) struct CertState {
@@ -767,6 +1107,8 @@ pub(crate) struct CertState {
     drawn: Option<Key>,
     tex: Option<egui::TextureHandle>,
     scale: u32,
+    /// The page shown: 0 the certificate, 1 the branch tree.
+    page: usize,
     error: String,
 }
 
@@ -789,7 +1131,7 @@ impl App {
         let found = match branch {
             Some(k) => all.iter().find(|h| h.key == k),
             None if t.kind == 0 => None,
-            None => haplos::find(&t.line.haplogroup, t.kind == 1),
+            None => haplos::branch_for(&t.line.haplogroup, &t.line.path, t.kind == 1),
         };
         Some(Cert { test: t, who, line, branch: found })
     }
@@ -827,6 +1169,7 @@ impl App {
             .collect();
         let kind = self.db.dna[self.x.cert.test].kind;
         let hap = self.db.dna[self.x.cert.test].line.haplogroup.clone();
+        let hpath = self.db.dna[self.x.cert.test].line.path.clone();
         let room = ctx.screen_rect().size() - vec2(60.0, 90.0);
         crate::look::window(crate::look::wtitle(tr("DNA certificate"))).open(&mut open).default_size([room.x.min(980.0), room.y.min(760.0)]).min_width(620.0).show(ctx, |ui| {
             let full = ui.available_rect_before_wrap();
@@ -849,7 +1192,7 @@ impl App {
                         ui.add_space(6.0);
                         ui.label(RichText::new(tr("Branch")).strong());
                         let all = if kind == 1 { haplos::Y } else { haplos::MT };
-                        let auto = haplos::find(&hap, kind == 1).map(|h| h.key);
+                        let auto = haplos::branch_for(&hap, &hpath, kind == 1).map(|h| h.key);
                         let shown = match (s.branch, auto) {
                             (Some(k), _) => k.to_string(),
                             (None, Some(k)) => trf("{} (from {})", &["", " (from ", ")"], &[k.to_string(), hap.clone()]),
@@ -882,6 +1225,7 @@ impl App {
                     if kind != 0 {
                         ui.checkbox(&mut o.markers, if kind == 1 { tr("Y-STR markers") } else { tr("Mutations") });
                         ui.checkbox(&mut o.line, tr("The line in your tree"));
+                        ui.checkbox(&mut o.tree, tr("Second page: the branch tree")).on_hover_text(tr("The main branches from the first father or mother, with every step down to this branch"));
                     }
                     ui.checkbox(&mut o.seal, tr("Seal"));
                     ui.add_space(6.0);
@@ -901,9 +1245,16 @@ impl App {
                 });
             }
             let ui = &mut ui.new_child(egui::UiBuilder::new().max_rect(rr.shrink2(vec2(6.0, 0.0))));
-            if self.x.cert.job.is_some() {
-                ui.spinner();
-            }
+            ui.horizontal(|ui| {
+                if o.tree && kind != 0 {
+                    let s = &mut self.x.cert;
+                    ui.selectable_value(&mut s.page, 0, tr("Certificate"));
+                    ui.selectable_value(&mut s.page, 1, tr("Branch tree"));
+                }
+                if self.x.cert.job.is_some() {
+                    ui.spinner();
+                }
+            });
             egui::ScrollArea::both().id_salt("cert-page").auto_shrink([false, false]).show(ui, |ui| {
                 let (w, h) = small_sheet(a4, o.wide);
                 let k = (ui.available_width() / w).min((ui.available_height() - 4.0).max(200.0) / h).clamp(0.3, 1.6);
@@ -918,7 +1269,8 @@ impl App {
             self.settings.dnacert = o.clone();
         }
         let (test, branch) = (self.x.cert.test, self.x.cert.branch);
-        let key: Key = (o.clone(), test, branch, a4, self.x.last_hash ^ self.settings.hide_living as u64, self.x.cert.scale.max(300));
+        let page = if o.tree && kind != 0 { self.x.cert.page.min(1) } else { 0 };
+        let key: Key = (o.clone(), test, branch, a4, self.x.last_hash ^ self.settings.hide_living as u64, self.x.cert.scale.max(300), page);
         let s = &mut self.x.cert;
         if let Some((job, k)) = s.job.take() {
             match job.try_recv() {
@@ -937,7 +1289,7 @@ impl App {
                 let (tx, rx) = channel();
                 let (ctx2, o2, scale) = (ctx.clone(), o.clone(), key.5 as f32 / 1000.0);
                 std::thread::spawn(move || {
-                    let r = cert_pdf(&c, &o2, a4).and_then(|b| pdfview::render_page(&Arc::new(b), 0, scale).map(|(_, i)| i));
+                    let r = cert_pdf(&c, &o2, a4).and_then(|b| pdfview::render_page(&Arc::new(b), page, scale).map(|(_, i)| i));
                     let _ = tx.send(r);
                     ctx2.request_repaint();
                 });
@@ -1032,6 +1384,23 @@ pub(crate) mod tests {
                             }
                         }
                         assert!(cert_pdf(&c, &o, a4).is_ok());
+                        if kind != 0 {
+                            let mut c2 = c.clone();
+                            if kind == 1 {
+                                c2.test.line.haplogroup = "R-BY63399".into();
+                                c2.test.line.path = "R-L23 > R-L51 > R-P310 > R-L151 > R-P312 > R-Z290 > R-L21 > R-S552 > R-DF13 > R-L513 > R-S5668 > R-A7 > R-FGC64750 > R-Z17623 > R-S5979 > R-S5982 > R-BY207 > R-Z17816 > R-Z17813 > R-FGC32127 > R-BY63399".into();
+                                c2.branch = haplos::branch_for(&c2.test.line.haplogroup, &c2.test.line.path, true);
+                            }
+                            for c3 in [&c, &c2] {
+                                let sc = tree_scene(c3, &o, a4);
+                                for it in &sc.items {
+                                    if let Item::Text { x, y, size, face, s, .. } = it {
+                                        let r = x + text_w(*face, *size, s);
+                                        assert!(*x >= 20.0 && r <= sc.w - 20.0 && *y > 20.0 && *y < sc.h - 20.0, "tree: kind {kind} style {style} wide {wide}: {s:?} at {x},{y}..{r}");
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1056,6 +1425,18 @@ mod look_at {
                     let b = cert_pdf(&sample(kind), &o, false).unwrap();
                     std::fs::write(format!("/tmp/certs/k{kind}-s{style}-{}.pdf", if wide { "w" } else { "p" }), b).unwrap();
                 }
+            }
+        }
+        for kind in 1..3u8 {
+            for wide in [true, false] {
+                let mut c = sample(kind);
+                if kind == 1 {
+                    c.test.line.haplogroup = "R-BY63399".into();
+                    c.test.line.path = "R-L23 > R-L51 > R-P310 > R-L151 > R-P312 > R-Z290 > R-L21 > R-S552 > R-DF13 > R-L513 > R-S5668 > R-A7 > R-FGC64750 > R-Z17623 > R-S5979 > R-S5982 > R-BY207 > R-Z17816 > R-Z17813 > R-FGC32127 > R-BY63399".into();
+                    c.branch = haplos::branch_for(&c.test.line.haplogroup, &c.test.line.path, true);
+                }
+                let o = CertOpts { wide, ..Default::default() };
+                std::fs::write(format!("/tmp/certs/tree-k{kind}-{}.pdf", if wide { "w" } else { "p" }), cert_pdf(&c, &o, false).unwrap()).unwrap();
             }
         }
         let mut c = sample(1);

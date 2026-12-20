@@ -55,6 +55,7 @@ mod at {
 use at::*;
 
 /// One branch of the tree.
+#[derive(Debug, PartialEq)]
 pub(crate) struct Haplo {
     /// The usual short name: "R1b", "I1", "H", "U5".
     pub key: &'static str,
@@ -306,6 +307,188 @@ pub(crate) fn find(name: &str, y: bool) -> Option<&'static Haplo> {
     all.iter().filter(|h| !h.key.contains('-') && n.starts_with(&h.key.to_uppercase())).max_by_key(|h| h.key.len())
 }
 
+/// How the branches hang together: (branch, the branch it grew from), "" being the first father or
+/// mother. Names that are not in the lists above (BT, CT, K2...) are in-between branches, drawn
+/// small on the tree. Simplified from the published trees (ISOGG for Y-DNA, PhyloTree for mtDNA).
+pub(crate) const Y_TREE: &[(&str, &str)] = &[
+    ("A", ""), ("BT", ""), ("B", "BT"), ("CT", "BT"), ("DE", "CT"), ("D", "DE"), ("E", "DE"),
+    ("E1b1a", "E"), ("E1b1b", "E"), ("E-M81", "E1b1b"), ("E-V13", "E1b1b"),
+    ("CF", "CT"), ("C", "CF"), ("F", "CF"), ("GHIJK", "F"), ("G", "GHIJK"), ("HIJK", "GHIJK"), ("H", "HIJK"),
+    ("IJK", "HIJK"), ("IJ", "IJK"), ("I", "IJ"), ("I1", "I"), ("I2", "I"), ("J", "IJ"), ("J1", "J"), ("J2", "J"),
+    ("K", "IJK"), ("LT", "K"), ("L", "LT"), ("T", "LT"), ("K2", "K"), ("NO", "K2"), ("N", "NO"), ("N1c", "N"),
+    ("O", "NO"), ("K2b", "K2"), ("M", "K2b"), ("P", "K2b"), ("Q", "P"), ("R", "P"), ("R1a", "R"), ("R2", "R"),
+    ("R1b", "R"), ("R-U106", "R1b"), ("R-P312", "R1b"), ("R-L21", "R-P312"), ("R-M222", "R-L21"),
+    ("R-DF27", "R-P312"), ("R-U152", "R-P312"),
+];
+
+pub(crate) const MT_TREE: &[(&str, &str)] = &[
+    ("L", ""), ("L0", "L"), ("L1", "L"), ("L2", "L"), ("L3", "L"), ("M", "L3"), ("C", "M"), ("Z", "M"), ("D", "M"),
+    ("G", "M"), ("N", "L3"), ("A", "N"), ("I", "N"), ("W", "N"), ("X", "N"), ("Y", "N"), ("R", "N"), ("B", "R"),
+    ("F", "R"), ("HV", "R"), ("H", "HV"), ("V", "HV"), ("JT", "R"), ("J", "JT"), ("T", "JT"), ("U", "R"),
+    ("U5", "U"), ("U6", "U"), ("K", "U"),
+];
+
+pub(crate) fn tree(y: bool) -> &'static [(&'static str, &'static str)] {
+    if y { Y_TREE } else { MT_TREE }
+}
+
+/// A branch by its exact short name.
+pub(crate) fn get(key: &str, y: bool) -> Option<&'static Haplo> {
+    (if y { Y } else { MT }).iter().find(|h| h.key == key)
+}
+
+fn parent(key: &str, y: bool) -> Option<&'static str> {
+    tree(y).iter().find(|(k, _)| *k == key).map(|(_, p)| *p)
+}
+
+/// The branches from the first father or mother down to this one, this one last.
+pub(crate) fn route_down(key: &str, y: bool) -> Vec<&'static str> {
+    let mut v = Vec::new();
+    let mut k = tree(y).iter().find(|(c, _)| *c == key).map(|(c, _)| *c);
+    while let Some(c) = k {
+        if c.is_empty() || v.len() > 40 {
+            break;
+        }
+        v.push(c);
+        k = parent(c, y);
+    }
+    v.reverse();
+    v
+}
+
+/// The main branch a step of a path names exactly ("R-L23", "L23", "M269", "HV"), without
+/// guessing from the letter the way `find` does.
+pub(crate) fn exact(step: &str, y: bool) -> Option<&'static Haplo> {
+    let n = clean(step);
+    if n.is_empty() {
+        return None;
+    }
+    let all = if y { Y } else { MT };
+    if let Some(h) = all.iter().find(|h| h.key.eq_ignore_ascii_case(&n)) {
+        return Some(h);
+    }
+    if !y {
+        return None;
+    }
+    let (letter, snp) = match n.split_once('-') {
+        Some((l, s)) => (Some(l), s.trim_start_matches('(').trim_end_matches(')')),
+        None => (None, n.as_str()),
+    };
+    all.iter().find(|h| h.snps.iter().any(|s| s.eq_ignore_ascii_case(snp)) && letter.is_none_or(|l| h.key.starts_with(&l[..1])))
+}
+
+/// The steps of a path pasted from a testing company's haplotree page: "R-L23 > R-L51 > R-P310",
+/// one per line, or with commas or arrows between.
+pub(crate) fn path_steps(s: &str) -> Vec<String> {
+    s.split(|c: char| matches!(c, '>' | ',' | '\n' | '\r' | '→' | '›' | '»' | '/' | ';' | '\t'))
+        .map(|x| x.trim().trim_matches(|c: char| c == '-' || c == '.' || c == ':').trim().to_string())
+        .filter(|x| !x.is_empty() && x.chars().any(|c| c.is_ascii_alphanumeric()))
+        .collect()
+}
+
+fn depth(h: &Haplo, y: bool) -> usize {
+    route_down(h.key, y).len()
+}
+
+/// The deepest main branch for a haplogroup, using the pasted path when there is one: for
+/// R-BY63399 with a path through R-L21, that is R-L21 rather than plain R.
+pub(crate) fn branch_for(hap: &str, path: &str, y: bool) -> Option<&'static Haplo> {
+    let from_path = path_steps(path).iter().filter_map(|s| exact(s, y)).max_by_key(|h| depth(h, y));
+    let from_name = exact(hap, y).or_else(|| find(hap, y));
+    match (from_path, from_name) {
+        (Some(a), Some(b)) => Some(if depth(a, y) >= depth(b, y) { a } else { b }),
+        (a, b) => a.or(b),
+    }
+}
+
+/// One step on the way down to a person's branch.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Step {
+    pub name: String,
+    /// The main branch this step is, or belongs to.
+    pub main: Option<&'static Haplo>,
+    /// An in-between branch of the built-in tree (BT, CT...).
+    pub between: bool,
+    /// Taken from the pasted path.
+    pub pasted: bool,
+    /// The steps between here and the next are not known.
+    pub gap: bool,
+}
+
+/// Every step from the first father or mother down to the person's own branch: the built-in tree
+/// as far as it goes, then the pasted path, then the haplogroup itself if it lies further down.
+pub(crate) fn ladder(branch: Option<&'static Haplo>, hap: &str, path: &str, y: bool) -> Vec<Step> {
+    let steps = path_steps(path);
+    let built = |key: &str| -> Vec<Step> {
+        route_down(key, y).into_iter().map(|k| Step { name: k.to_string(), main: get(k, y), between: get(k, y).is_none(), pasted: false, gap: false }).collect()
+    };
+    let mut out: Vec<Step>;
+    let anchor = steps.iter().position(|s| exact(s, y).is_some());
+    match (anchor, branch) {
+        (Some(a), _) => {
+            let first = exact(&steps[a], y).unwrap();
+            out = built(first.key);
+            out.pop();
+            let mut last: Option<&str> = None;
+            for s in &steps[a..] {
+                let m = exact(s, y);
+                // a run of steps inside one main branch names it once
+                let main = match (m, last) {
+                    (Some(h), Some(l)) if h.key == l => None,
+                    (m, _) => m,
+                };
+                if let Some(h) = m {
+                    last = Some(h.key);
+                }
+                out.push(Step { name: s.clone(), main, between: false, pasted: true, gap: false });
+            }
+        }
+        (None, Some(b)) => {
+            out = built(b.key);
+            for s in &steps {
+                out.push(Step { name: s.clone(), main: None, between: false, pasted: true, gap: false });
+            }
+        }
+        (None, None) => {
+            out = steps.iter().map(|s| Step { name: s.clone(), main: None, between: false, pasted: true, gap: false }).collect();
+        }
+    }
+    let h = hap.trim();
+    let named = |s: &Step| clean(&s.name) == clean(h) || s.main.is_some_and(|m| m.key.eq_ignore_ascii_case(h));
+    if !h.is_empty() && !out.iter().any(named) && exact(h, y).is_none() {
+        // the steps between are not known
+        if let Some(l) = out.last_mut() {
+            l.gap = true;
+        }
+        out.push(Step { name: h.to_string(), main: None, between: false, pasted: false, gap: false });
+    }
+    out
+}
+
+/// Roughly where a branch is most at home today, for colouring the tree.
+pub(crate) const REGIONS: [&str; 8] = ["Africa", "Europe", "Near East", "South Asia", "East Asia", "Southeast Asia and Oceania", "Siberia and the far north", "The Americas"];
+
+pub(crate) fn region(h: &Haplo) -> usize {
+    let (lon, lat) = *h.route.last().unwrap_or(&at::EA);
+    if lon < -30.0 {
+        7
+    } else if (lon > -20.0 && lon < 35.0 && lat < 37.0) || (lat < 15.0 && lon < 52.0) {
+        0
+    } else if lon < 40.0 && lat >= 37.0 {
+        1
+    } else if lon < 62.0 {
+        2
+    } else if lat < 10.0 && lon > 95.0 {
+        5
+    } else if lat >= 45.0 || lon > 140.0 {
+        6
+    } else if lon < 90.0 && lat < 35.0 {
+        3
+    } else {
+        4
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -336,5 +519,55 @@ mod tests {
             assert_eq!(h.route[0], EA, "{}", h.key);
             assert!(h.title.len() > 5 && h.about.len() > 60, "{}", h.key);
         }
+    }
+
+    #[test]
+    fn every_branch_is_on_the_tree() {
+        for y in [true, false] {
+            for h in if y { Y } else { MT } {
+                let r = route_down(h.key, y);
+                assert_eq!(r.last(), Some(&h.key), "{} {y}", h.key);
+            }
+            for (k, p) in tree(y) {
+                assert!(p.is_empty() || tree(y).iter().any(|(c, _)| c == p), "{k}: {p}");
+            }
+        }
+        assert_eq!(route_down("R-M222", true).join(">"), "BT>CT>CF>F>GHIJK>HIJK>IJK>K>K2>K2b>P>R>R1b>R-P312>R-L21>R-M222");
+        assert_eq!(route_down("H", false).join(">"), "L>L3>N>R>HV>H");
+    }
+
+    #[test]
+    fn a_pasted_path() {
+        let p = "R-L23 > R-L51 > R-P310 > R-L151 > R-P312 > R-Z290 > R-L21 > R-S552 > R-DF13 > R-BY63399";
+        assert_eq!(path_steps(p).len(), 10);
+        assert_eq!(path_steps("R-M269\nR-L21, R-DF13").len(), 3);
+        assert_eq!(branch_for("R-BY63399", p, true).map(|h| h.key), Some("R-L21"));
+        assert_eq!(branch_for("R-BY63399", "", true).map(|h| h.key), Some("R"));
+        assert_eq!(branch_for("HV0d", "L3 > N > R > R0 > HV > HV0 > HV0d", false).map(|h| h.key), Some("HV"));
+        assert_eq!(exact("R-BY63399", true), None);
+        assert_eq!(exact("M269", true).map(|h| h.key), Some("R1b"));
+        let l = ladder(branch_for("R-BY63399", p, true), "R-BY63399", p, true);
+        let names: Vec<&str> = l.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names[..2], ["BT", "CT"]);
+        assert_eq!(names[names.len() - 10..], path_steps(p).iter().map(|s| s.as_str()).collect::<Vec<_>>()[..]);
+        assert_eq!(l.iter().find(|s| s.name == "R-L23").and_then(|s| s.main).map(|h| h.key), Some("R1b"));
+        assert_eq!(l.iter().find(|s| s.name == "R-L51").and_then(|s| s.main), None);
+        // no path: the main branch, a gap, then the haplogroup
+        let l = ladder(find("R-BY63399", true), "R-BY63399", "", true);
+        assert!(l[l.len() - 2].gap && l[l.len() - 2].name == "R");
+        assert_eq!(l.last().unwrap().name, "R-BY63399");
+        let l = ladder(find("H1a1", false), "H1a1", "", false);
+        assert_eq!(l.last().unwrap().name, "H1a1");
+    }
+
+    #[test]
+    fn regions_look_right() {
+        let r = |k: &str, y: bool| REGIONS[region(get(k, y).unwrap())];
+        assert_eq!(r("R-L21", true), "Europe");
+        assert_eq!(r("A", true), "Africa");
+        assert_eq!(r("O", true), "East Asia");
+        assert_eq!(r("M", true), "Southeast Asia and Oceania");
+        assert_eq!(r("J1", true), "Near East");
+        assert_eq!(r("B", false), "The Americas");
     }
 }

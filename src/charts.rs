@@ -72,6 +72,39 @@ pub fn ahnen(db: &Db, root: u32, gens: usize) -> Vec<Option<u32>> {
     v
 }
 
+/// The share of a person's X-DNA expected to come from the ancestor in Ahnentafel slot `k`, or 0
+/// when none can: a man has his one X from his mother, a woman one from each parent, so a father's
+/// father never passes X down.
+pub fn x_share(k: usize, root_male: bool) -> f32 {
+    if k <= 1 {
+        return 1.0;
+    }
+    let child = k / 2;
+    let up = x_share(child, root_male);
+    let child_male = if child == 1 { root_male } else { child % 2 == 0 };
+    match (child_male, k % 2 == 0) {
+        (true, true) => 0.0,
+        (true, false) => up,
+        (false, _) => up / 2.0,
+    }
+}
+
+fn pct_text(f: f32) -> String {
+    let p = f * 100.0;
+    let t = if p >= 10.0 { format!("{p:.0}") } else if p >= 1.0 { format!("{p:.1}") } else { format!("{p:.2}") };
+    let t = if t.contains('.') { t.trim_end_matches('0').trim_end_matches('.').to_string() } else { t };
+    format!("{t}%")
+}
+
+/// Whether the person is a man (Some(true)), a woman (Some(false)), or not entered.
+fn male(p: &Person) -> Option<bool> {
+    match p.sex.trim().to_ascii_uppercase().chars().next() {
+        Some('M') => Some(true),
+        Some('F') => Some(false),
+        _ => None,
+    }
+}
+
 fn years(p: &Person) -> (Option<i32>, Option<i32>) {
     (parse_date(&p.bd).0, parse_date(&p.dd).0)
 }
@@ -101,6 +134,10 @@ impl App {
                         self.x.fan_deg = deg;
                     }
                 }
+                ui.separator();
+                if ui.selectable_label(self.x.fan_x, crate::i18n::tr("X-DNA")).on_hover_text(crate::i18n::tr("Color only the ancestors who can have passed X-DNA down to this person")).clicked() {
+                    self.x.fan_x = !self.x.fan_x;
+                }
             }
             // the zoom and Print here only when no toolbar has them, as on the other charts
             let z = self.settings.zoom;
@@ -111,6 +148,16 @@ impl App {
         }
         if self.x.fan_deg == 0.0 {
             self.x.fan_deg = 240.0;
+        }
+        if self.x.chart == ChartKind::Fan && self.x.fan_x {
+            if let Some(p) = self.sel.and_then(|id| self.db.people.get(&id)) {
+                let note = match male(p) {
+                    Some(true) => crate::i18n::trf("X-DNA: {} is a man, so his one X came from his mother. The colored ancestors are the only ones who can have passed X-DNA down to him; point at one to see the share expected from them.", &["X-DNA: ", " is a man, so his one X came from his mother. The colored ancestors are the only ones who can have passed X-DNA down to him; point at one to see the share expected from them."], &[styled_name(p)]),
+                    Some(false) => crate::i18n::trf("X-DNA: {} is a woman, so she has one X from her father (his mother's) and one from her mother. The colored ancestors are the only ones who can have passed X-DNA down to her; point at one to see the share expected from them.", &["X-DNA: ", " is a woman, so she has one X from her father (his mother's) and one from her mother. The colored ancestors are the only ones who can have passed X-DNA down to her; point at one to see the share expected from them."], &[styled_name(p)]),
+                    None => crate::i18n::trf("To see the X-DNA chart, enter whether {} is male or female on the Person page.", &["To see the X-DNA chart, enter whether ", " is male or female on the Person page."], &[styled_name(p)]),
+                };
+                ui.label(RichText::new(note).small().weak());
+            }
         }
         ui.separator();
         match self.x.chart {
@@ -181,6 +228,7 @@ impl App {
         }
         // centre
         let root_p = &self.db.people[&root];
+        let x_mode = if self.x.fan_x { male(root_p) } else { None };
         painter.circle(centre, r0, if hovered == Some((0, 0)) { accent.gamma_multiply(0.85) } else { accent }, Stroke::new(1.5_f32, ink_c));
         let rl = life(root_p);
         painter.text(centre - vec2(0.0, 7.0), Align2::CENTER_CENTER, short_name(&styled_name(root_p), 18), FontId::proportional((r0 / 5.0).clamp(10.0, 15.0)), on_accent(accent));
@@ -193,9 +241,13 @@ impl App {
                 let k = n + i;
                 let who = anc.get(k).copied().flatten();
                 let (a0, a1) = self.fan_span(g, i);
-                let paternal = i < n / 2;
+                // in the X-DNA view: men blue and women rose where X-DNA can come from, grey elsewhere
+                let x_none = x_mode.is_some_and(|m| x_share(k, m) == 0.0);
+                let paternal = if x_mode.is_some() { k % 2 == 0 } else { i < n / 2 };
                 let is_h = hovered == Some((g, i));
+                let grey = if dark { Color32::from_gray(58) } else { Color32::from_gray(234) };
                 let fill = match who {
+                    Some(_) if x_none => if is_h { grey.gamma_multiply(1.2) } else { grey },
                     Some(_) if is_h => fan_fill(dark, paternal, g).gamma_multiply(1.25),
                     Some(_) => fan_fill(dark, paternal, g),
                     None => {
@@ -238,6 +290,7 @@ impl App {
                 // label
                 let Some(id) = who else { continue };
                 let p = &self.db.people[&id];
+                let ink = if x_none { ink.gamma_multiply(0.45) } else { ink };
                 let mid_a = (a0 + a1) / 2.0;
                 let mid_r = (ri + ro) / 2.0;
                 let arc_len = (a1 - a0).abs() * mid_r;
@@ -301,7 +354,17 @@ impl App {
         if let Some((k, w)) = who_at(hovered) {
             match w {
                 Some(id) => {
-                    resp.clone().on_hover_text(crate::i18n::trf("{}\nDouble-click to open, right-click for more", &["", "\nDouble-click to open, right-click for more"], &[(self.db.label(id)).to_string()]));
+                    let mut t = crate::i18n::trf("{}\nDouble-click to open, right-click for more", &["", "\nDouble-click to open, right-click for more"], &[(self.db.label(id)).to_string()]);
+                    if let (Some(m), true) = (x_mode, k > 1) {
+                        let f = x_share(k, m);
+                        t.push('\n');
+                        t.push_str(&if f > 0.0 {
+                            crate::i18n::trf("X-DNA: about {} expected from here", &["X-DNA: about ", " expected from here"], &[pct_text(f)])
+                        } else {
+                            crate::i18n::tr("X-DNA: none can come from here").to_string()
+                        });
+                    }
+                    resp.clone().on_hover_text(t);
                 }
                 None if k > 1 => {
                     let child = anc.get(k / 2).copied().flatten();
@@ -626,7 +689,13 @@ impl App {
                         let (x4, y4) = pt(ri, a0);
                         let large = if (a1 - a0) > PI { 1 } else { 0 };
                         let who = anc.get(n + i).copied().flatten();
-                        let fill = if who.is_none() { "#fff" } else if i < n / 2 { "#dde6f3" } else { "#f3dde3" };
+                        let x_mode = if self.x.fan_x { male(rp) } else { None };
+                        let fill = match (who, x_mode) {
+                            (None, _) => "#fff",
+                            (Some(_), Some(m)) if x_share(n + i, m) == 0.0 => "#f0f0f0",
+                            (Some(_), Some(_)) => if (n + i) % 2 == 0 { "#cfdff4" } else { "#f5d2de" },
+                            (Some(_), None) => if i < n / 2 { "#dde6f3" } else { "#f3dde3" },
+                        };
                         s.push_str(&format!("<path d=\"M{x1:.1},{y1:.1} A{ro:.1},{ro:.1} 0 {large} 1 {x2:.1},{y2:.1} L{x3:.1},{y3:.1} A{ri:.1},{ri:.1} 0 {large} 0 {x4:.1},{y4:.1} Z\" fill=\"{fill}\" stroke=\"#666\" stroke-width=\"0.8\"/>"));
                         let Some(id) = who else { continue };
                         let p = &self.db.people[&id];
@@ -654,6 +723,9 @@ impl App {
                     }
                 }
                 s.push_str("</svg>");
+                if self.x.fan_x && male(rp).is_some() {
+                    return Some((format!("X-DNA fan chart of {}", rp.name), s));
+                }
                 Some((format!("Fan chart of {}", rp.name), s))
             }
             ChartKind::Hourglass | ChartKind::Lifespans => {
@@ -774,5 +846,34 @@ mod ancestor_words {
         assert_eq!(ancestor_word(16), "2nd great-grandfather (father's side)");
         assert_eq!(ancestor_word(63), "3rd great-grandmother (mother's side)");
         assert_eq!(ancestor_word(128), "5th great-grandfather (father's side)");
+    }
+}
+
+#[cfg(test)]
+mod x_tests {
+    use super::x_share;
+
+    #[test]
+    fn x_dna_shares() {
+        // a man: all from his mother, nothing from his father
+        assert_eq!(x_share(2, true), 0.0);
+        assert_eq!(x_share(3, true), 1.0);
+        // his mother's father passes his whole X to her: half of hers
+        assert_eq!(x_share(6, true), 0.5);
+        assert_eq!(x_share(7, true), 0.5);
+        // his mother's father's father: none
+        assert_eq!(x_share(12, true), 0.0);
+        assert_eq!(x_share(13, true), 0.5);
+        // a woman: half from each parent; her father's father none
+        assert_eq!(x_share(2, false), 0.5);
+        assert_eq!(x_share(4, false), 0.0);
+        assert_eq!(x_share(5, false), 0.5);
+        // the shares in each generation add up to the whole X
+        for m in [true, false] {
+            for g in 1..8usize {
+                let sum: f32 = ((1 << g)..(2 << g)).map(|k| x_share(k, m)).sum();
+                assert!((sum - 1.0).abs() < 1e-5, "{m} {g} {sum}");
+            }
+        }
     }
 }

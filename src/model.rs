@@ -32,9 +32,21 @@ pub(crate) struct Media {
     pub(crate) path: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub(crate) form: String,
-    /// People tagged in this picture.
+    /// People tagged in this picture. A face with no box (all zeros) is someone who is in it but
+    /// has not been marked on it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) faces: Vec<Face>,
+    /// What it is: "Photo", "Document", "Certificate"... (see `mediainfo::KINDS`).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub(crate) kind: String,
+    /// What it is about, in a few words or more.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub(crate) about: String,
+    /// When it was taken or written, as typed ("Summer 1952", "4 Jul 1952").
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub(crate) date: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub(crate) place: String,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) extra: Vec<Raw>,
 }

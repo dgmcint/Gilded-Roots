@@ -409,6 +409,10 @@ pub(crate) struct Extra {
     pub(crate) chart: ChartKind,
     pub(crate) fan_gens: usize,
     pub(crate) fan_deg: f32,
+    /// The window for describing photos and documents just added (or one opened again).
+    pub(crate) media_info: Option<crate::mediainfo::MediaInfo>,
+    /// The fan chart shows the X-DNA inheritance paths.
+    pub(crate) fan_x: bool,
     pub(crate) fan_menu: Option<u32>,
     /// Data-checker results for the person on screen, and what they were worked out from.
     pub(crate) flags: Vec<String>,

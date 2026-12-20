@@ -27,6 +27,25 @@ Major work so far, in the order it was done.
   family's history survives even if the program, the tree and its backups were all damaged. Also
   **File > Save a family record (plain text)...** at any time.
 - **Polish** and **Danish** in View > Language.
+- **The branch tree** (DNA certificate, second page): the main branches of the Y-DNA or mtDNA tree from Y-chromosome
+  Adam or Mitochondrial Eve, colored by where each branch is most common today, with the way down to your branch drawn
+  strong and starred, and every step of that way listed beside it. **Path to my branch** on the DNA tab takes the
+  path copied from the testing company's haplotree page ("R-L23 > R-L51 > ... > R-BY63399"), so even a very new
+  branch shows every step, and the certificate tells the story of the deepest main branch on the path (R-L21 rather
+  than plain R). Without a path, a dotted line stands for the branches not entered.
+- **X-DNA on the fan chart:** the X-DNA switch beside Half / 240° / Full circle colors only the ancestors who can
+  have passed X-DNA down to the person (a man has his one X from his mother; a woman one from each parent, so a
+  father's father never passes it), greys out the rest, and shows the share expected from each one when you point
+  at them. Prints the same way.
+- **Describe files as they are added:** adding photos, documents or recordings to someone opens a window for each
+  file: what it is (photo, document, certificate, letter, newspaper clipping, record page, map, recording, video),
+  a title, what it is about, the date and place, and who is in it (chosen from the tree; they then see it on their
+  page too). Next and Previous go through several files, and "Use these details for the rest" fills in the others
+  at once. The same window opens from **Details...** on a photo. Kept in GEDCOM files as _TYPE, _DATE, _PLAC and
+  NOTE. It can be turned off in Settings > Tree, backups and microphone.
+- **The Person page shows when and where** the person was born and died, under the years and sex beside the photo.
+- **Pedigree:** scrolling over the Spouse & children and Siblings panel under the main card no longer moves the
+  chart, even when its list has come to the end.
 
 ## 1.4.0 (17 December 2026)
 - **DNA results look as the testing companies show them.** Ethnicity regions sit under the company's headings with a

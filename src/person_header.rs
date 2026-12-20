@@ -71,14 +71,34 @@ impl App {
                             "F" => "Female",
                             _ => "Sex not recorded",
                         };
-                        let mut sub = sex.to_string();
+                        let mut sub = crate::i18n::trv(sex).to_string();
                         if !l.is_empty() {
                             sub = format!("{}   |   {}", l, sub);
                         }
                         if p.living {
-                            sub.push_str("   |   Living");
+                            sub = format!("{}   |   {}", sub, crate::i18n::tr("Living"));
                         }
                         ui.label(RichText::new(sub).size(16.0));
+                        // when and where they were born and died, under the years
+                        let born = (show_date(&p.bd), p.bp.trim().to_string());
+                        let died = (show_date(&p.dd), p.dp.trim().to_string());
+                        if [&born, &died].iter().any(|(d, pl)| !d.trim().is_empty() || !pl.is_empty()) {
+                            egui::Grid::new(("hdr-vitals", id)).num_columns(2).spacing([10.0, 2.0]).show(ui, |ui| {
+                                for (word, (d, pl)) in [(crate::i18n::tr("Born"), &born), (crate::i18n::tr("Died"), &died)] {
+                                    if d.trim().is_empty() && pl.is_empty() {
+                                        continue;
+                                    }
+                                    ui.label(RichText::new(word).size(15.0).weak());
+                                    let both = match (d.trim().is_empty(), pl.is_empty()) {
+                                        (false, false) => format!("{}  ·  {}", d.trim(), pl),
+                                        (false, true) => d.trim().to_string(),
+                                        _ => pl.clone(),
+                                    };
+                                    ui.label(RichText::new(both).size(15.0));
+                                    ui.end_row();
+                                }
+                            });
+                        }
                         if !p.nick.trim().is_empty() {
                             ui.label(RichText::new(crate::i18n::trf("Known as \"{}\"", &["Known as \"", "\""], &[(p.nick.trim()).to_string()])).size(15.0).italics());
                         }

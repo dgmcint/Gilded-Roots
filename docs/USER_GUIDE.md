@@ -631,6 +631,16 @@ as the profile photo**. **Use as profile photo** uses the whole picture again. T
 trimmed to fit each frame. **Settings → Charts → Profile photo size** makes the photo at the top of the Person page Small,
 Normal, Large or Extra large.
 
+## Describing what you add
+When you add photos, documents or recordings to someone, a window comes up for each file: **What it is** (photo,
+document, certificate, letter, newspaper clipping, record page, map, recording, video), a **Title**, **What it is
+about**, the **Date** and **Place**, and **Who is in it**: type a name, or click one of the family offered. Everyone
+chosen sees the file on their own page too. With several files, **Next >** and **< Previous** go through them, and
+**Use these details for the rest** gives the others the same date, place, description and people at once.
+Everything is optional; **Done** or **Skip the rest** leaves the rest as they came. To change the details later, open
+the photo and press **Details...**. Turn the window off with **Ask when files are added**, or in **Settings → Tree,
+backups and microphone**.
+
 ## Reading PDFs
 Add PDF files (certificates, letters, census pages) with **Add files**. They are listed in the person's **Memories**
 section under **Documents**, with a **Read** button that opens them in the built-in viewer: **< Previous / Next >**
@@ -1116,6 +1126,20 @@ paternal relative.
   the tree, closest first, with a plain-words note on what each distance suggests.
 - **Father's line / Mother's line:** the line through your tree from the tester back, with a map that draws the
   path from the oldest ancestor's birthplace down to the tester's.
+- **Path to my branch:** a very new branch (R-BY63399, say) is not among the main branches Gilded Roots knows.
+  Copy the line of branches above yours from the testing company's haplotree page (at FamilyTreeDNA, the Y-DNA or
+  mtDNA Haplotree) and paste it here, as "R-L23 > R-L51 > ... > R-BY63399" or one branch per line. The certificate
+  then tells the story of the deepest main branch on the path and draws every step down to yours.
+- **Certificate...** makes a framed **DNA certificate** to print (also in Reports > Forms): the haplogroup with a
+  plain title, the story of the branch and its route out of Africa on a map, the markers or mutations, the line in
+  your tree, and a second page, **the branch tree**: the main branches from Y-chromosome Adam or Mitochondrial Eve,
+  colored by where each is most common today, with the way down to your branch drawn strong and every step listed.
+  For an ethnicity estimate it shows the regions. Five styles, landscape or portrait, Letter or A4.
+
+**X-DNA.** On the Trees tab's **Fan chart**, the **X-DNA** switch colors only the ancestors who can have passed X-DNA
+down to the person in the middle and greys out the rest: a man has his one X from his mother, a woman one from each
+parent, so a father's father never passes it on. Point at an ancestor to see the share expected from them. Useful
+with X-DNA matches, which can only come through the colored lines.
 
 **Importing.** Match lists can be CSV or tab-separated text (as downloaded), UTF-16 text, or an Excel workbook
 (.xlsx; the first sheet is read). Old .xls files need saving as .xlsx or CSV first. Files with one row per shared

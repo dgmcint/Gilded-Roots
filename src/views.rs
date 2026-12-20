@@ -76,10 +76,16 @@ pub(crate) fn chart_canvas(ui: &mut egui::Ui, key: impl std::hash::Hash, size: e
     clamp(&mut pan);
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(base + pan, size)));
     child.set_clip_rect(view.intersect(ui.clip_rect()));
+    let panel_id = egui::Id::new("ped_family_panel_rect");
+    ui.ctx().data_mut(|d| d.remove::<Rect>(panel_id));
     add(&mut child);
     // the scroll wheel or trackpad moves the chart (after the chart, so a list inside it that
-    // scrolls, such as Siblings, keeps the scrolling for itself)
-    if ui.rect_contains_pointer(view) {
+    // scrolls, such as Siblings, keeps the scrolling for itself). Over the family panel under the
+    // main card the chart stays still, even when its list has come to the end
+    let over_panel = ui.ctx().data(|d| d.get_temp::<Rect>(panel_id)).is_some_and(|r| ui.rect_contains_pointer(r.intersect(view)));
+    if over_panel {
+        ui.input_mut(|i| i.smooth_scroll_delta = egui::Vec2::ZERO);
+    } else if ui.rect_contains_pointer(view) {
         let sd = ui.input(|i| i.smooth_scroll_delta);
         if sd != egui::Vec2::ZERO {
             pan += sd * speed;
@@ -109,7 +115,7 @@ impl App {
             return;
         }
         let r = Rect::from_min_size(pos2(card.min.x, card.max.y + 2.0), vec2(w, 4000.0));
-        ui.allocate_new_ui(egui::UiBuilder::new().max_rect(r), |ui| {
+        let shown = ui.allocate_new_ui(egui::UiBuilder::new().max_rect(r), |ui| {
             egui::Frame::popup(ui.style()).rounding(egui::Rounding { nw: 2.0, ne: 2.0, sw: 8.0, se: 8.0 }).inner_margin(8.0).show(ui, |ui| {
                 // exactly the card's width, so it never reaches the lines to the parents; long
                 // names are cut short, and a long list scrolls inside its own part
@@ -144,8 +150,12 @@ impl App {
                         ui.ctx().data_mut(|d| d.insert_temp(all_id, all));
                     }
                 }
-            });
+            })
+            .response
+            .rect
         });
+        // so the chart under it does not move while the pointer is over the panel
+        ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("ped_family_panel_rect"), shown.inner));
     }
 }
 

@@ -316,13 +316,15 @@ impl App {
     pub(crate) fn attach_paths(&mut self, id: u32, paths: Vec<PathBuf>) {
         let mut n = 0;
         let mut left = Vec::new();
+        let first = self.db.people.get(&id).map(|p| p.media.len()).unwrap_or(0);
         let (paths, _) = crate::research::files_in(paths, is_media_name);
         for p in paths {
             let name = p.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
             match Some(&p).filter(|p| p.is_file()).and_then(|p| import_one(p, &name)) {
                 Some((file, shown)) => {
                     if let Some(person) = self.db.people.get_mut(&id) {
-                        person.media.push(Media { file, name: shown, ..Default::default() });
+                        let kind = crate::mediainfo::guess_kind(&file).to_string();
+                        person.media.push(Media { file, name: shown, kind, ..Default::default() });
                         n += 1;
                     }
                 }
@@ -334,6 +336,10 @@ impl App {
             self.status = format!("{} {}", self.status, crate::i18n::trf("These could not be kept: {}", &["These could not be kept: ", ""], &[left.join(", ")]));
         }
         self.dirty |= n > 0;
+        // then a window to say what each one is, who is in it, when and where
+        if n > 0 && self.settings.describe_new_media {
+            self.x.media_info = Some(crate::mediainfo::MediaInfo::new(id, (first..first + n).collect()));
+        }
     }
 
     pub(crate) fn ensure_previews(&mut self, id: u32) {
@@ -401,6 +407,7 @@ impl App {
         let mut open = true;
         let mut nav: Option<usize> = None;
         let mut remove = false;
+        let mut details = false;
         let mut portrait: Option<String> = None;
         let (mut tag_cancel, mut tag_pick, mut face_remove, mut face_portrait, mut face_go): (bool, Option<u32>, Option<usize>, Option<usize>, Option<usize>) = (false, None, None, None, None);
         let mut crop_pick: Option<[f32; 4]> = None;
@@ -487,6 +494,9 @@ impl App {
             let names: Vec<(usize, Rect, String)> = m.faces.iter().enumerate().map(|(k, f)| (k, to_scr(f.r), lc.get(&f.who).cloned().unwrap_or_else(|| "(someone removed from the tree)".into()))).collect();
             let painter = ui.painter_at(ir);
             for (_, r, name) in &names {
+                if r.width() < 1.0 || r.height() < 1.0 {
+                    continue; // in the picture, but not marked on it
+                }
                 painter.rect_stroke(*r, 2.0_f32, Stroke::new(2.0_f32, Color32::WHITE));
                 painter.rect_stroke(r.expand(1.0), 2.0_f32, Stroke::new(1.0_f32, Color32::BLACK));
                 let g = painter.layout_no_wrap(name.clone(), FontId::proportional(13.0), Color32::WHITE);
@@ -501,7 +511,28 @@ impl App {
                 painter.rect_stroke(to_scr(r), 2.0_f32, Stroke::new(2.5_f32, accent));
             }
             ui.add(egui::TextEdit::singleline(&mut m.caption).hint_text(crate::i18n::tr("Caption")).desired_width(f32::INFINITY));
+            {
+                let mut bits: Vec<String> = Vec::new();
+                for v in [&m.date, &m.place] {
+                    if !v.trim().is_empty() {
+                        bits.push(v.trim().to_string());
+                    }
+                }
+                let unmarked: Vec<String> = m.faces.iter().filter(|f| f.r[2] <= 0.0 || f.r[3] <= 0.0).map(|f| lc.get(&f.who).cloned().unwrap_or_default()).filter(|s| !s.is_empty()).collect();
+                if !unmarked.is_empty() {
+                    bits.push(crate::i18n::trf("With {}", &["With ", ""], &[unmarked.join(", ")]));
+                }
+                if !bits.is_empty() {
+                    ui.label(RichText::new(bits.join("  ·  ")).weak());
+                }
+                if !m.about.trim().is_empty() {
+                    ui.label(m.about.trim());
+                }
+            }
             ui.horizontal(|ui| {
+                if ui.button(crate::i18n::tr("Details...")).on_hover_text(crate::i18n::tr("What it is, who is in it, what it is about, when and where")).clicked() {
+                    details = true;
+                }
                 if ui.button(crate::i18n::tr("Open full size")).clicked() {
                     crate::docview::open(&m.file, if m.caption.is_empty() { &m.name } else { &m.caption }, "");
                 }
@@ -641,6 +672,9 @@ impl App {
             }
             self.dirty = true;
             self.status = crate::i18n::tr("Profile photo set. It now shows in the pedigree boxes.").to_string();
+        }
+        if details {
+            self.x.media_info = Some(crate::mediainfo::MediaInfo::new(pid, vec![idx]));
         }
         if remove {
             if let Some(p) = self.db.people.get_mut(&pid) {

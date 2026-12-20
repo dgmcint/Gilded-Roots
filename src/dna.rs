@@ -49,6 +49,10 @@ pub struct LineTest {
     /// mtDNA differences from the reference sequence, as the company lists them.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub mutations: String,
+    /// The way down to the person's branch, pasted from the company's haplotree page:
+    /// "R-L23 > R-L51 > ... > R-BY63399".
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub path: String,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub matches: Vec<LineMatch>,
 }
@@ -2019,6 +2023,7 @@ mod tests {
                 level: "Y-37".into(),
                 markers: dnaline::parse_markers("DYS393,DYS390,DYS19,DYS391,DYS385,DYS426,DYS388,DYS439,DYS389I,DYS392,DYS389II,DYS458\n13,24,14,11,11-14,12,12,12,13,13,29,17"),
                 mutations: String::new(),
+                path: "R-M269 > R-L23 > R-L51 > R-P310 > R-L151 > R-P312 > R-L21 > R-DF13".into(),
                 matches: vec![
                     LineMatch { name: "D. Harwood".into(), distance: Some(1), compared: "37".into(), haplogroup: "R-FGC11134".into(), ancestor: "John Harwood, b. 1788 Yorkshire".into(), ..Default::default() },
                     LineMatch { name: "M. Harward".into(), distance: Some(3), compared: "37".into(), haplogroup: "R-M269".into(), ancestor: "Thomas Harward, b. 1720".into(), ..Default::default() },

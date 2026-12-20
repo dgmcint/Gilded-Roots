@@ -55,6 +55,7 @@ mod sweep;
 mod storage;
 mod help;
 mod media;
+mod mediainfo;
 mod albums;
 mod memories;
 mod mtseq;
