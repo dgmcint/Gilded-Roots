@@ -95,7 +95,7 @@ impl App {
                     self.rel_card(ui, act, who, extra);
                 };
                 let pf = self.db.parent_families(id);
-                lab(ui, if pf.len() > 1 { "Parents (more than one set)" } else { "Parents" });
+                lab(ui, if pf.len() > 1 { crate::i18n::tr("Parents (more than one set)") } else { crate::i18n::tr("Parents") });
                 if pf.is_empty() {
                     none(ui, crate::i18n::tr("None recorded"));
                 }
@@ -301,7 +301,7 @@ impl App {
                 }
                 egui::Grid::new("read_names").num_columns(2).spacing([18.0, 6.0]).show(ui, |ui| {
                     for a in &p.alt_names {
-                        lab(ui, if a.kind.is_empty() { "Other name" } else { a.kind.as_str() });
+                        lab(ui, &if a.kind.is_empty() { crate::i18n::tr("Other name").to_string() } else { crate::i18n::tr_dyn(&a.kind) });
                         val(ui, &compose_name(&a.given, &a.surname));
                         ui.end_row();
                     }

@@ -19,7 +19,7 @@ use std::sync::{Mutex, OnceLock};
 /// (their translation files are in lang/ and can be filled in at any time).
 pub(crate) const LANGUAGES: &[(&str, &str, &str, bool)] = &[
     ("en", "English", "English", true),
-    ("cs", "Čeština", "Czech", false),
+    ("cs", "Čeština", "Czech", true),
     ("cy", "Cymraeg", "Welsh", false),
     ("da", "Dansk", "Danish", true),
     ("de", "Deutsch", "German", true),
@@ -31,7 +31,7 @@ pub(crate) const LANGUAGES: &[(&str, &str, &str, bool)] = &[
     ("nb", "Norsk", "Norwegian", true),
     ("pl", "Polski", "Polish", true),
     ("pt", "Português", "Portuguese (Brazil)", true),
-    ("fi", "Suomi", "Finnish", false),
+    ("fi", "Suomi", "Finnish", true),
     ("sv", "Svenska", "Swedish", true),
     ("tl", "Tagalog", "Tagalog", false),
     ("ru", "Русский", "Russian", false),
