@@ -413,6 +413,8 @@ pub(crate) struct Extra {
     pub(crate) media_info: Option<crate::mediainfo::MediaInfo>,
     /// The fan chart shows the X-DNA inheritance paths.
     pub(crate) fan_x: bool,
+    /// The fan chart colored by how well each ancestor is documented.
+    pub(crate) fan_gaps: bool,
     pub(crate) fan_menu: Option<u32>,
     /// Data-checker results for the person on screen, and what they were worked out from.
     pub(crate) flags: Vec<String>,

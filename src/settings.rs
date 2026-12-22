@@ -630,6 +630,15 @@ fn usual_speed() -> f32 {
 impl Settings {
     /// Switch to the plain light or dark theme, as the Light and Dark buttons do.
     pub(crate) fn set_dark(&mut self, dark: bool) {
+        // a glass look changes to the glass of the other kind: light glass panels over a dark
+        // backdrop (or dark panels over a light one) leave the text unreadable
+        if !self.glass.is_empty() && self.dark != dark {
+            let to = if dark { "Dark Glass" } else { "Light Glass" };
+            if let Some(sc) = SCHEMES.iter().find(|s| s.name == to) {
+                self.use_scheme(sc);
+                return;
+            }
+        }
         self.dark = dark;
         self.ink = None;
         if !dark {
@@ -908,6 +917,11 @@ pub(crate) fn apply_theme(ctx: &egui::Context, settings: &Settings) {
             }
             v.window_stroke = Stroke::new(1.0_f32, a(255, 255, 255, 80));
         } else {
+            // over a busy wallpaper (a tartan, say) the light glass is frosted more, so the pattern
+            // does not run through the text
+            let busy = if settings.wallpaper.is_empty() { 0.0 } else { crate::wallpaper::busy(&settings.wallpaper) };
+            let lo = |l: u8| (l as f32 + (215.0 - l as f32).max(0.0) * busy) as u8;
+            let up = |l: u8, hi: u8| frost_between(settings, lo(l), hi);
             v.panel_fill = a(255, 255, 255, up(70, 235));
             v.window_fill = a(250, 251, 253, up(228, 250));
             v.extreme_bg_color = a(255, 255, 255, up(200, 245));
@@ -983,6 +997,19 @@ pub(crate) fn apply_theme(ctx: &egui::Context, settings: &Settings) {
             i += 1;
         }
     }
+    // Links and other text in the accent colour must read too: an accent chosen for the dark looks
+    // (bright yellow, say) can be carried over to a light one by the Light button, and the other way.
+    {
+        let under = if settings.wallpaper.is_empty() { behind } else { crate::wallpaper::worst(settings, behind) };
+        let target = if dark { Color32::WHITE } else { Color32::BLACK };
+        let mut c = v.hyperlink_color;
+        let mut i = 0;
+        while contrast(c, under) < 4.5 && i < 20 {
+            c = mix(c, target, 0.85);
+            i += 1;
+        }
+        v.hyperlink_color = c;
+    }
     let (sel_bg, sel_fg) = readable_selection(accent, behind, &texts);
     v.selection.bg_fill = sel_bg;
     v.selection.stroke = Stroke::new(if settings.high_contrast { 2.0_f32 } else { 1.0_f32 }, sel_fg);
@@ -1001,6 +1028,48 @@ pub(crate) fn apply_theme(ctx: &egui::Context, settings: &Settings) {
 #[cfg(test)]
 mod readable_tests {
     use super::*;
+
+    /// Every look, switched to light and to dark, with and without a wallpaper, frosting and high
+    /// contrast: the text and the links stay readable, and a glass look matches light or dark.
+    #[test]
+    fn every_combination_of_the_appearance_settings_reads() {
+        let ctx = egui::Context::default();
+        let mut bad = Vec::new();
+        for sc in SCHEMES {
+            for dark in [false, true] {
+                for wp in ["", "gr:leather", "gr:parchment"] {
+                    for (frost, hc) in [(0.0, false), (1.0, false), (0.35, true)] {
+                        let mut s = Settings::default();
+                        s.use_scheme(sc);
+                        s.set_dark(dark);
+                        s.wallpaper = wp.into();
+                        s.glass_frost = frost;
+                        s.high_contrast = hc;
+                        assert_eq!(s.dark, dark);
+                        if !s.glass.is_empty() {
+                            assert_eq!(s.glass != "Light Glass", dark, "{} switched to dark {dark}: {}", sc.name, s.glass);
+                        }
+                        apply_theme(&ctx, &s);
+                        let v = ctx.style().visuals.clone();
+                        let b = if dark { s.bg } else { s.light_bg };
+                        let back = crate::wallpaper::ground(&s, Color32::from_rgb(b[0], b[1], b[2]));
+                        let back = if wp.is_empty() { back } else { crate::wallpaper::worst(&s, back) };
+                        let what = format!("{} as {} over {wp:?}, frost {frost}, high contrast {hc}", sc.name, if dark { "dark" } else { "light" });
+                        for w in [&v.widgets.noninteractive, &v.widgets.inactive] {
+                            if contrast(w.fg_stroke.color, back) < 4.4 {
+                                bad.push(format!("text {:.2}: {what}", contrast(w.fg_stroke.color, back)));
+                            }
+                        }
+                        if contrast(v.hyperlink_color, back) < 4.4 {
+                            bad.push(format!("links {:.2}: {what}", contrast(v.hyperlink_color, back)));
+                        }
+                    }
+                }
+            }
+        }
+        bad.dedup();
+        assert!(bad.is_empty(), "{}", bad.join("\n"));
+    }
 
     /// Every colour scheme, and the plain light and dark themes, keep selected things easy to read.
     #[test]

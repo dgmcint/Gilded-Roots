@@ -109,6 +109,10 @@ def collect():
                 continue
             if any(fr[1] and fr[2] == "trf" for fr in stack):
                 continue  # the pieces of a trf, not texts of their own
+            # the haplogroup list: h!("key", [snps], "title", "about", [route])
+            if fn == "haplos.rs" and prev == "," and stack and stack[-1][2] == "h" and stack[-1][0] == "(":
+                found.setdefault(literal_value(text), f"{fn}:{line_at(a)}")
+                continue
             if not is_texty(text) or re.search(r"<[a-zA-Z/!?][^>]*>", text):
                 continue  # code words, and HTML or SVG for printouts
             # a list or table entry, or a match arm's result: may be shown through trv

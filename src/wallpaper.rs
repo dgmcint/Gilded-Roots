@@ -30,9 +30,25 @@ pub(crate) fn veil(settings: &Settings) -> f32 {
     if settings.high_contrast {
         return 0.92;
     }
-    // (the light looks keep a little more: their dark text needs a light ground)
-    let least = if settings.dark { 0.46 } else { 0.56 };
-    0.92 - (0.92 - least) * settings.wallpaper_show.clamp(0.0, 1.0)
+    // (the light looks keep a little more: their dark text needs a light ground, and the light glass
+    // more again, as its panels are nearly clear)
+    let mut least = if settings.dark { 0.46 } else if settings.glass.is_empty() { 0.56 } else { 0.66 };
+    // a busy picture (a tartan, a crowded pattern) is veiled more than a quiet one
+    if !settings.wallpaper.is_empty() {
+        least += (0.92 - least) * 0.5 * busy(&settings.wallpaper);
+    }
+    let mut v = 0.92 - (0.92 - least) * settings.wallpaper_show.clamp(0.0, 1.0);
+    // a dark look with a lighter background (Terracotta, say) needs more of it over a pale picture,
+    // so its light text still reads
+    if settings.dark {
+        let b = settings.bg;
+        let p = dim(settings) as f32;
+        let at = |v: f32| Color32::from_rgb((b[0] as f32 * v + p * (1.0 - v)) as u8, (b[1] as f32 * v + p * (1.0 - v)) as u8, (b[2] as f32 * v + p * (1.0 - v)) as u8);
+        while v < 0.97 && crate::settings::contrast(Color32::WHITE, at(v)) < 4.8 {
+            v += 0.01;
+        }
+    }
+    v
 }
 
 /// How bright a picture is drawn: in the dark looks it is dimmed a little, so a snow scene or a
@@ -41,18 +57,42 @@ fn dim(settings: &Settings) -> u8 {
     if settings.dark { 185 } else { 255 }
 }
 
-/// The picture's own tone, worked out once for each.
-fn tone(key: &str) -> Option<Color32> {
-    static KNOWN: std::sync::Mutex<Option<(String, Option<Color32>)>> = std::sync::Mutex::new(None);
+/// The picture's own tone, and how busy it is (see [`busy`]), worked out once for each.
+fn looked_at(key: &str) -> Option<(Color32, f32)> {
+    static KNOWN: std::sync::Mutex<Option<(String, Option<(Color32, f32)>)>> = std::sync::Mutex::new(None);
     let mut known = KNOWN.lock().ok()?;
     if let Some((k, c)) = known.as_ref() {
         if k == key {
             return *c;
         }
     }
-    let c = opened(key).map(|i| crate::views::average(&i.thumbnail(64, 64).to_rgb8()));
+    let c = opened(key).map(|i| {
+        let small = i.thumbnail(64, 64).to_rgb8();
+        (crate::views::average(&small), spread(&small))
+    });
     *known = Some((key.to_string(), c));
     c
+}
+
+fn tone(key: &str) -> Option<Color32> {
+    looked_at(key).map(|c| c.0)
+}
+
+/// How busy a picture is, from 0 (an even colour) to 1 (bold stripes or checks, like a tartan):
+/// how far its brightness strays from the average, on a small copy.
+pub(crate) fn busy(key: &str) -> f32 {
+    looked_at(key).map(|c| c.1).unwrap_or(0.0)
+}
+
+fn spread(img: &image::RgbImage) -> f32 {
+    let lum: Vec<f32> = img.pixels().map(|p| 0.2126 * p[0] as f32 + 0.7152 * p[1] as f32 + 0.0722 * p[2] as f32).collect();
+    if lum.is_empty() {
+        return 0.0;
+    }
+    let mean = lum.iter().sum::<f32>() / lum.len() as f32;
+    let sd = (lum.iter().map(|l| (l - mean) * (l - mean)).sum::<f32>() / lum.len() as f32).sqrt();
+    // a quiet texture strays by 10 or so; a bold tartan by 60 or more
+    ((sd - 12.0) / 48.0).clamp(0.0, 1.0)
 }
 
 /// The colour of the panels over a wallpaper, for a window of colour `c`. In the light looks a
@@ -305,6 +345,41 @@ mod tests {
             let _ = std::fs::remove_file(backgrounds_dir().join(n));
         }
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_tartan_is_busy_and_a_plain_texture_is_not() {
+        let mut tartan = image::RgbImage::new(64, 64);
+        for (x, y, p) in tartan.enumerate_pixels_mut() {
+            let band = |v: u32| (v / 8) % 2 == 0;
+            *p = match (band(x), band(y)) {
+                (true, true) => image::Rgb([20, 30, 90]),
+                (false, false) => image::Rgb([220, 200, 60]),
+                _ => image::Rgb([150, 20, 30]),
+            };
+        }
+        assert!(spread(&tartan) > 0.7, "{}", spread(&tartan));
+        let plain = image::RgbImage::from_fn(64, 64, |x, y| image::Rgb([200 + ((x + y) % 7) as u8, 190, 170]));
+        assert_eq!(spread(&plain), 0.0);
+    }
+
+    #[test]
+    fn switching_light_and_dark_keeps_glass_readable() {
+        let mut s = Settings::default();
+        let light = crate::settings::SCHEMES.iter().find(|x| x.name == "Light Glass").unwrap();
+        s.use_scheme(light);
+        s.set_dark(true);
+        assert_eq!((s.glass.as_str(), s.dark), ("Dark Glass", true));
+        s.set_dark(false);
+        assert_eq!((s.glass.as_str(), s.dark), ("Light Glass", false));
+        // the bright yellow accent of the high-contrast dark look still reads when switched to light
+        let hc = crate::settings::SCHEMES.iter().find(|x| x.name == "High contrast dark").unwrap();
+        s.use_scheme(hc);
+        s.set_dark(false);
+        let ctx = egui::Context::default();
+        crate::settings::apply_theme(&ctx, &s);
+        let v = ctx.style().visuals.clone();
+        assert!(crate::settings::contrast(v.hyperlink_color, v.panel_fill) >= 4.4);
     }
 
     #[test]

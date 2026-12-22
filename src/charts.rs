@@ -54,6 +54,56 @@ fn fan_fill(dark: bool, paternal: bool, g: usize) -> Color32 {
     }
 }
 
+/// How well a person is documented, for the research-gap fan chart: 3 sourced and complete, 2 sourced
+/// but with dates or places missing, 1 no sources at all. Also what is missing, in words.
+pub fn gap_level(p: &Person) -> (u8, Vec<&'static str>) {
+    let mut missing = Vec::new();
+    if p.bd.trim().is_empty() {
+        missing.push("birth date");
+    }
+    if p.bp.trim().is_empty() {
+        missing.push("birth place");
+    }
+    if !p.living {
+        if p.dd.trim().is_empty() {
+            missing.push("death date");
+        }
+        if p.dp.trim().is_empty() {
+            missing.push("death place");
+        }
+    }
+    let sourced = !p.sources.is_empty() || p.events.iter().any(|e| !e.cites.is_empty());
+    if !sourced {
+        missing.push("sources");
+    }
+    let level = if !sourced { 1 } else if missing.is_empty() { 3 } else { 2 };
+    (level, missing)
+}
+
+/// One of the things [`gap_level`] finds missing, in the chosen language.
+fn gap_word(m: &str) -> String {
+    match m {
+        "birth date" => crate::i18n::tr("birth date"),
+        "birth place" => crate::i18n::tr("birth place"),
+        "death date" => crate::i18n::tr("death date"),
+        "death place" => crate::i18n::tr("death place"),
+        _ => crate::i18n::tr("sources"),
+    }
+    .to_string()
+}
+
+/// The research-gap colors: documented (green), partly (amber), no sources (rose).
+fn gap_fill(dark: bool, level: u8) -> Color32 {
+    match (level, dark) {
+        (3, false) => Color32::from_rgb(196, 226, 186),
+        (2, false) => Color32::from_rgb(246, 222, 160),
+        (_, false) => Color32::from_rgb(242, 190, 184),
+        (3, true) => Color32::from_rgb(58, 104, 62),
+        (2, true) => Color32::from_rgb(128, 100, 40),
+        (_, true) => Color32::from_rgb(124, 56, 52),
+    }
+}
+
 /// Ancestors by Ahnentafel number: 1 = the person, 2 = father, 3 = mother, 4 = father's father...
 pub fn ahnen(db: &Db, root: u32, gens: usize) -> Vec<Option<u32>> {
     let n = (1usize << gens) - 1;
@@ -137,6 +187,11 @@ impl App {
                 ui.separator();
                 if ui.selectable_label(self.x.fan_x, crate::i18n::tr("X-DNA")).on_hover_text(crate::i18n::tr("Color only the ancestors who can have passed X-DNA down to this person")).clicked() {
                     self.x.fan_x = !self.x.fan_x;
+                    self.x.fan_gaps = false;
+                }
+                if ui.selectable_label(self.x.fan_gaps, crate::i18n::tr("Research gaps")).on_hover_text(crate::i18n::tr("Color each ancestor by how well they are documented, so the brick walls stand out")).clicked() {
+                    self.x.fan_gaps = !self.x.fan_gaps;
+                    self.x.fan_x = false;
                 }
             }
             // the zoom and Print here only when no toolbar has them, as on the other charts
@@ -157,6 +212,35 @@ impl App {
                     None => crate::i18n::trf("To see the X-DNA chart, enter whether {} is male or female on the Person page.", &["To see the X-DNA chart, enter whether ", " is male or female on the Person page."], &[styled_name(p)]),
                 };
                 ui.label(RichText::new(note).small().weak());
+            }
+        }
+        if self.x.chart == ChartKind::Fan && self.x.fan_gaps {
+            if let Some(root) = self.sel.filter(|r| self.db.people.contains_key(r)) {
+                let gens = self.x.fan_gens.clamp(3, 8);
+                let anc = ahnen(&self.db, root, gens);
+                let mut count = [0usize; 4];
+                let mut ends = 0;
+                for k in 2..anc.len() {
+                    if let Some(id) = anc[k] {
+                        count[gap_level(&self.db.people[&id]).0 as usize] += 1;
+                        let (f, m) = (anc.get(2 * k).copied().flatten(), anc.get(2 * k + 1).copied().flatten());
+                        if f.is_none() && m.is_none() && 2 * k < anc.len() {
+                            ends += 1;
+                        }
+                    }
+                }
+                let dark = ui.visuals().dark_mode;
+                ui.horizontal_wrapped(|ui| {
+                    for (lvl, words) in [(3u8, crate::i18n::tr("Sourced and complete")), (2, crate::i18n::tr("Dates or places missing")), (1, crate::i18n::tr("No sources"))] {
+                        let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+                        ui.painter().rect_filled(r, 3.0, gap_fill(dark, lvl));
+                        ui.label(RichText::new(format!("{words} ({})", count[lvl as usize])).small());
+                        ui.add_space(8.0);
+                    }
+                    let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+                    ui.painter().line_segment([r.left_center(), r.right_center()], Stroke::new(3.0_f32, Color32::from_rgb(190, 40, 40)));
+                    ui.label(RichText::new(crate::i18n::trf("End of the line: no parents entered ({})", &["End of the line: no parents entered (", ")"], &[ends.to_string()])).small());
+                });
             }
         }
         ui.separator();
@@ -246,7 +330,12 @@ impl App {
                 let paternal = if x_mode.is_some() { k % 2 == 0 } else { i < n / 2 };
                 let is_h = hovered == Some((g, i));
                 let grey = if dark { Color32::from_gray(58) } else { Color32::from_gray(234) };
+                let gap = if self.x.fan_gaps { who.map(|id| gap_level(&self.db.people[&id]).0) } else { None };
                 let fill = match who {
+                    Some(_) if gap.is_some() => {
+                        let c = gap_fill(dark, gap.unwrap_or(1));
+                        if is_h { c.gamma_multiply(1.15) } else { c }
+                    }
                     Some(_) if x_none => if is_h { grey.gamma_multiply(1.2) } else { grey },
                     Some(_) if is_h => fan_fill(dark, paternal, g).gamma_multiply(1.25),
                     Some(_) => fan_fill(dark, paternal, g),
@@ -287,6 +376,15 @@ impl App {
                 outline.append(&mut inner);
                 outline.push(outline[0]);
                 painter.add(egui::Shape::line(outline, edge));
+                // end of the line: a red edge where the parents would go
+                if gap.is_some() && 2 * k + 1 < anc.len() && anc.get(2 * k).copied().flatten().is_none() && anc.get(2 * k + 1).copied().flatten().is_none() {
+                    let steps = ((a1 - a0).abs() / 0.05).ceil().max(2.0) as usize;
+                    let rim: Vec<egui::Pos2> = (0..=steps).map(|s| {
+                        let t = a0 + (a1 - a0) * s as f32 / steps as f32;
+                        centre + vec2(t.cos(), t.sin()) * (ro - 2.0)
+                    }).collect();
+                    painter.add(egui::Shape::line(rim, Stroke::new(3.0_f32, Color32::from_rgb(190, 40, 40))));
+                }
                 // label
                 let Some(id) = who else { continue };
                 let p = &self.db.people[&id];
@@ -355,6 +453,15 @@ impl App {
             match w {
                 Some(id) => {
                     let mut t = crate::i18n::trf("{}\nDouble-click to open, right-click for more", &["", "\nDouble-click to open, right-click for more"], &[(self.db.label(id)).to_string()]);
+                    if self.x.fan_gaps {
+                        let (lvl, missing) = gap_level(&self.db.people[&id]);
+                        t.push('\n');
+                        t.push_str(&if lvl == 3 {
+                            crate::i18n::tr("Sourced and complete").to_string()
+                        } else {
+                            crate::i18n::trf("Missing: {}", &["Missing: ", ""], &[missing.iter().map(|m| gap_word(m)).collect::<Vec<_>>().join(", ")])
+                        });
+                    }
                     if let (Some(m), true) = (x_mode, k > 1) {
                         let f = x_share(k, m);
                         t.push('\n');
@@ -672,6 +779,7 @@ impl App {
                 let ring = (r_max - r0) / (gens - 1) as f32;
                 let full = self.x.fan_deg >= 359.0;
                 let (w, h) = (2.0 * r_max + 40.0, if full { 2.0 * r_max + 40.0 } else { r_max * 1.6 + 40.0 });
+                let h = if self.x.fan_gaps { h + 24.0 } else { h };
                 let (cx, cy) = (w / 2.0, if full { h / 2.0 } else { 20.0 + r_max });
                 let mut s = format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {w} {h}\" font-family=\"Georgia,serif\">");
                 s.push_str(&format!("<circle cx=\"{cx}\" cy=\"{cy}\" r=\"{r0}\" fill=\"#eef\" stroke=\"#555\"/>"));
@@ -690,13 +798,20 @@ impl App {
                         let large = if (a1 - a0) > PI { 1 } else { 0 };
                         let who = anc.get(n + i).copied().flatten();
                         let x_mode = if self.x.fan_x { male(rp) } else { None };
+                        let gap = if self.x.fan_gaps { who.map(|id| gap_level(&self.db.people[&id]).0) } else { None };
                         let fill = match (who, x_mode) {
                             (None, _) => "#fff",
+                            (Some(_), _) if gap == Some(3) => "#c4e2ba",
+                            (Some(_), _) if gap == Some(2) => "#f6dea0",
+                            (Some(_), _) if gap.is_some() => "#f2beb8",
                             (Some(_), Some(m)) if x_share(n + i, m) == 0.0 => "#f0f0f0",
                             (Some(_), Some(_)) => if (n + i) % 2 == 0 { "#cfdff4" } else { "#f5d2de" },
                             (Some(_), None) => if i < n / 2 { "#dde6f3" } else { "#f3dde3" },
                         };
                         s.push_str(&format!("<path d=\"M{x1:.1},{y1:.1} A{ro:.1},{ro:.1} 0 {large} 1 {x2:.1},{y2:.1} L{x3:.1},{y3:.1} A{ri:.1},{ri:.1} 0 {large} 0 {x4:.1},{y4:.1} Z\" fill=\"{fill}\" stroke=\"#666\" stroke-width=\"0.8\"/>"));
+                        if gap.is_some() && 2 * (n + i) + 1 < anc.len() && anc[2 * (n + i)].is_none() && anc[2 * (n + i) + 1].is_none() {
+                            s.push_str(&format!("<path d=\"M{x1:.1},{y1:.1} A{ro:.1},{ro:.1} 0 {large} 1 {x2:.1},{y2:.1}\" fill=\"none\" stroke=\"#be2828\" stroke-width=\"3\"/>"));
+                        }
                         let Some(id) = who else { continue };
                         let p = &self.db.people[&id];
                         let mid = (a0 + a1) / 2.0;
@@ -722,7 +837,20 @@ impl App {
                         ));
                     }
                 }
+                if self.x.fan_gaps {
+                    // the key, along the bottom
+                    let y = h - 14.0;
+                    let mut x = 20.0;
+                    for (c, words) in [("#c4e2ba", "Sourced and complete"), ("#f6dea0", "Dates or places missing"), ("#f2beb8", "No sources")] {
+                        s.push_str(&format!("<rect x=\"{x}\" y=\"{}\" width=\"12\" height=\"12\" fill=\"{c}\" stroke=\"#666\" stroke-width=\"0.6\"/><text x=\"{}\" y=\"{y}\" font-size=\"11\">{}</text>", y - 10.0, x + 17.0, esc(&crate::i18n::tr_dyn(words))));
+                        x += 30.0 + words.len() as f32 * 6.0;
+                    }
+                    s.push_str(&format!("<line x1=\"{x}\" y1=\"{}\" x2=\"{}\" y2=\"{}\" stroke=\"#be2828\" stroke-width=\"3\"/><text x=\"{}\" y=\"{y}\" font-size=\"11\">{}</text>", y - 4.0, x + 14.0, y - 4.0, x + 19.0, esc(crate::i18n::tr("End of the line"))));
+                }
                 s.push_str("</svg>");
+                if self.x.fan_gaps {
+                    return Some((format!("Research gaps fan chart of {}", rp.name), s));
+                }
                 if self.x.fan_x && male(rp).is_some() {
                     return Some((format!("X-DNA fan chart of {}", rp.name), s));
                 }
@@ -852,6 +980,17 @@ mod ancestor_words {
 #[cfg(test)]
 mod x_tests {
     use super::x_share;
+    use crate::*;
+
+    #[test]
+    fn research_gaps() {
+        let mut p = Person { name: "A".into(), ..Default::default() };
+        assert_eq!(super::gap_level(&p).0, 1);
+        p.sources.push(Source { page: "p. 3".into(), ..Default::default() });
+        assert_eq!(super::gap_level(&p), (2, vec!["birth date", "birth place", "death date", "death place"]));
+        (p.bd, p.bp, p.dd, p.dp) = ("1850".into(), "Leeds".into(), "1920".into(), "Boise".into());
+        assert_eq!(super::gap_level(&p).0, 3);
+    }
 
     #[test]
     fn x_dna_shares() {

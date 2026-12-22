@@ -186,6 +186,62 @@ pub(crate) struct Scene {
     pub(crate) items: Vec<Item>,
 }
 
+impl Scene {
+    /// The same drawing made larger to fill a sheet of `w` by `h`, centred, for a poster. The
+    /// background (the first item, when it is a filled shape) is spread over the whole sheet.
+    pub(crate) fn enlarge(&mut self, w: f32, h: f32) {
+        let k = (w / self.w).min(h / self.h);
+        let (dx, dy) = ((w - self.w * k) / 2.0, (h - self.h * k) / 2.0);
+        let pt = |x: f32, y: f32| (x * k + dx, y * k + dy);
+        let back = match self.items.first() {
+            Some(Item::Path { fill: Some(c), .. }) => Some(*c),
+            _ => None,
+        };
+        for it in &mut self.items {
+            match it {
+                Item::Path { d, line, .. } => {
+                    scale_segs(d, &pt);
+                    if let Some((_, lw)) = line {
+                        *lw *= k;
+                    }
+                }
+                Item::Text { x, y, size, .. } => {
+                    (*x, *y) = pt(*x, *y);
+                    *size *= k;
+                }
+                Item::Pic { x, y, w, h, round, .. } => {
+                    (*x, *y) = pt(*x, *y);
+                    *w *= k;
+                    *h *= k;
+                    if *round > 0.0 {
+                        *round *= k;
+                    }
+                }
+                Item::Clip { d: Some(d) } => scale_segs(d, &pt),
+                Item::Clip { d: None } => {}
+            }
+        }
+        if let Some(c) = back {
+            self.items.insert(0, Item::Path { d: vec![Seg::M(0.0, 0.0), Seg::L(w, 0.0), Seg::L(w, h), Seg::L(0.0, h), Seg::Z], fill: Some(c), line: None, dash: false });
+        }
+        (self.w, self.h) = (w, h);
+    }
+}
+
+fn scale_segs(d: &mut [Seg], pt: &impl Fn(f32, f32) -> (f32, f32)) {
+    for s in d {
+        match s {
+            Seg::M(x, y) | Seg::L(x, y) => (*x, *y) = pt(*x, *y),
+            Seg::C(a, b, c, e, x, y) => {
+                (*a, *b) = pt(*a, *b);
+                (*c, *e) = pt(*c, *e);
+                (*x, *y) = pt(*x, *y);
+            }
+            Seg::Z => {}
+        }
+    }
+}
+
 /// A rectangle with round corners.
 pub(crate) fn round_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<Seg> {
     let r = r.min(w / 2.0).min(h / 2.0).max(0.0);

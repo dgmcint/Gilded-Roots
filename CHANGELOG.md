@@ -48,6 +48,26 @@ Major work so far, in the order it was done.
 - **The sample family no longer leaves files in your media folder.** Its pictures, and anything added while
   exploring it, now live in a folder of their own that goes away when you go back to your tree; sample pictures left
   in the media folder by older versions are taken out.
+- **Research gaps on the fan chart:** the Research gaps switch beside X-DNA colors each ancestor by how well they
+  are documented: green for sourced and complete, amber when birth or death dates or places are missing, rose when
+  there are no sources at all. A red edge marks the end of a line, where no parents are entered, so the brick walls
+  stand out. A key under the toolbar counts each kind; pointing at an ancestor says what is missing. Prints the same
+  way, with the key along the bottom.
+- **DNA certificate as a poster:** Size: Standard or Poster. A poster is 18 × 24 in with Letter paper chosen, or A2
+  with A4: the same certificate (and branch tree page), made larger for a print shop and a standard poster frame.
+- **Haplogroup stories and titles translated:** the certificate's story of each branch and its plain title ("the
+  Atlantic Isles line") are now in all twelve finished languages, as are the event names brought in from Ancestral
+  Quest files.
+- **Appearance and Colors:**
+  - Switching between Light and Dark (or Automatic doing it at sunset) with a glass look now changes to the matching
+    glass (Light Glass and Dark Glass). Before, the dark panels went over the light backdrop, or the other way, and
+    the text could hardly be read.
+  - Links and other text in the accent color stay readable when an accent from a dark look is carried over to a light
+    one (the bright yellow of High contrast dark, say), and the other way.
+  - Busy wallpapers, such as a tartan, are veiled more, and Light Glass is frosted more over them, so the pattern does
+    not run through the text. A quiet texture is left as it was.
+  - The lighter dark looks (Terracotta) keep their light text readable over a pale wallpaper.
+  - A new check goes through every color scheme, light and dark, with each wallpaper, frosting and high contrast.
 - **Pedigree:** scrolling over the Spouse & children and Siblings panel under the main card no longer moves the
   chart, even when its list has come to the end.
 

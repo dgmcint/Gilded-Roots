@@ -9,6 +9,9 @@ use super::*;
 use crate::dna::DnaTest;
 use crate::haplos::{self, Haplo};
 
+/// The poster size for Letter and for A4 paper.
+const POSTER: [&str; 2] = ["Poster (18 \u{d7} 24 in)", "Poster (A2)"];
+
 pub(crate) const STYLES: [&str; 5] = ["Parchment and gold", "Victorian", "Georgian", "Insular knotwork", "Plain"];
 
 #[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
@@ -24,11 +27,13 @@ pub(crate) struct CertOpts {
     /// A second page with the branch tree and the path down to the person's branch.
     pub(crate) tree: bool,
     pub(crate) by: String,
+    /// Printed as a poster: 18 x 24 inches with Letter paper chosen, A2 with A4.
+    pub(crate) poster: bool,
 }
 
 impl Default for CertOpts {
     fn default() -> Self {
-        CertOpts { style: 0, wide: true, map: true, markers: true, line: true, seal: true, tree: true, by: String::new() }
+        CertOpts { style: 0, wide: true, map: true, markers: true, line: true, seal: true, tree: true, by: String::new(), poster: false }
     }
 }
 
@@ -752,13 +757,26 @@ pub(crate) fn cert_scene(c: &Cert, o: &CertOpts, a4: bool) -> Scene {
 }
 
 /// The finished PDF.
+/// The poster sheet, in points: 18 x 24 inches, or A2.
+pub(crate) fn poster_sheet(a4: bool, wide: bool) -> (f32, f32) {
+    let (a, b) = if a4 { (1190.55, 1683.78) } else { (1296.0, 1728.0) };
+    if wide { (b, a) } else { (a, b) }
+}
+
 pub(crate) fn cert_pdf(c: &Cert, o: &CertOpts, a4: bool) -> Result<Vec<u8>, String> {
     let mut sc = cert_scene(c, o, a4);
+    let (pw, ph) = poster_sheet(a4, o.wide);
+    if o.poster {
+        sc.enlarge(pw, ph);
+    }
     if !has_tree_page(c, o) {
         return pdfout::write(&sc, &[], tr("DNA certificate"), Sheets::One);
     }
     let first = sc.items.len();
     let mut two = tree_scene(c, o, a4);
+    if o.poster {
+        two.enlarge(pw, ph);
+    }
     sc.items.append(&mut two.items);
     let all = sc.items.len();
     pdfout::write(&sc, &[], tr("DNA certificate"), Sheets::Each(vec![first, all]))
@@ -1220,6 +1238,11 @@ impl App {
                         ui.label(tr("Paper:"));
                         pick(ui, &mut self.settings.paper_a4, &[(false, "Letter"), (true, "A4")]);
                     });
+                    ui.horizontal(|ui| {
+                        ui.label(tr("Size:"));
+                        let big = POSTER[self.settings.paper_a4 as usize];
+                        pick(ui, &mut o.poster, &[(false, "Standard"), (true, big)]);
+                    });
                     ui.add_space(6.0);
                     ui.checkbox(&mut o.map, if kind == 0 { tr("Map of the regions") } else { tr("Map of the route") });
                     if kind != 0 {
@@ -1238,7 +1261,7 @@ impl App {
                     if ui.button(tr("Open to print")).on_hover_text(tr("Opens the PDF in your PDF app, where you can print it")).clicked() {
                         out = Some(true);
                     }
-                    ui.label(RichText::new(tr("Print at actual size (100%) on good paper or card. Letter and A4 fit a standard frame.")).small().weak());
+                    ui.label(RichText::new(if o.poster { tr("A poster is for a print shop or a large-format printer. 18 \u{d7} 24 in and A2 fit a standard poster frame.") } else { tr("Print at actual size (100%) on good paper or card. Letter and A4 fit a standard frame.") }).small().weak());
                     if !self.x.cert.error.is_empty() {
                         ui.colored_label(ui.visuals().error_fg_color, &self.x.cert.error);
                     }
@@ -1366,6 +1389,31 @@ pub(crate) mod tests {
             }
         }
         assert!(app.x.cert.open);
+    }
+
+    #[test]
+    fn a_poster_is_the_same_certificate_made_larger() {
+        let c = sample(1);
+        for (a4, wide) in [(false, false), (false, true), (true, false), (true, true)] {
+            let o = CertOpts { wide, ..Default::default() };
+            let small = cert_scene(&c, &o, a4);
+            let mut big = cert_scene(&c, &o, a4);
+            let (pw, ph) = poster_sheet(a4, wide);
+            big.enlarge(pw, ph);
+            assert_eq!((big.w, big.h), (pw, ph));
+            // the background is spread over the sheet, and all the words stay on it
+            assert_eq!(big.items.len(), small.items.len() + 1);
+            for it in &big.items {
+                if let Item::Text { x, y, size, face, s, .. } = it {
+                    let r = x + text_w(*face, *size, s);
+                    assert!(*x >= 20.0 && r <= pw - 20.0 && *y > 20.0 && *y < ph - 20.0, "{s:?}");
+                }
+            }
+            let pdf = cert_pdf(&c, &CertOpts { poster: true, ..o }, a4).unwrap();
+            let doc = hayro::hayro_syntax::Pdf::new(Arc::new(pdf)).unwrap();
+            let (w, h) = doc.pages()[0].render_dimensions();
+            assert!((w - pw).abs() < 1.0 && (h - ph).abs() < 1.0, "{w} x {h}");
+        }
     }
 
     #[test]
