@@ -71,6 +71,12 @@ Major work so far, in the order it was done.
     not run through the text. A quiet texture is left as it was.
   - The lighter dark looks (Terracotta) keep their light text readable over a pale wallpaper.
   - A new check goes through every color scheme, light and dark, with each wallpaper, frosting and high contrast.
+  - **Sharp Leather and Parchment wallpapers.** They were 1920-pixel pictures stretched over the screen, so on a
+    Retina or 4K screen they looked soft. Each is now a fine grain that repeats without seams and a separate
+    picture for the color and the large shapes (worn patches, darkened edges, spots), put together at the window's
+    own size in screen pixels, so the grain is one pixel to one screen pixel on any screen. After the window is
+    resized it is made again in the background. Both were redrawn from scratch (tools/make_wallpapers.py).
+  - Your own wallpaper photos are kept at up to 3840 pixels (was 2560), enough for a 4K screen.
 - **Pedigree:** scrolling over the Spouse & children and Siblings panel under the main card no longer moves the
   chart, even when its list has come to the end.
 

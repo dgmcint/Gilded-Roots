@@ -2,7 +2,10 @@
 //!
 //! The patron's own photos come first: one is turned the right way up, made no larger than a big
 //! screen needs, and kept in the **backgrounds** folder beside the tree, so it goes with backups.
-//! A small set comes with Gilded Roots (`BUILT_IN`). The picture is drawn behind everything and
+//! A small set comes with Gilded Roots (`BUILT_IN`): each is a stretchable colour picture with no
+//! fine detail and a small seamless grain tile, put together at the screen's own resolution so the
+//! grain is one picture pixel to one screen pixel and stays sharp on Retina and 4K screens (made by
+//! tools/make_wallpapers.py). The picture is drawn behind everything and
 //! the panels are made a little see-through over it, never so much that text is hard to read.
 use crate::*;
 
@@ -10,15 +13,42 @@ use crate::*;
 const OURS: &str = "gr:";
 /// What our copies of the patron's photos are named with.
 const OWN: &str = "wallpaper-";
-/// No picture is kept larger than this: plenty for a large screen, and safe for any graphics card.
-const LARGEST: u32 = 2560;
+/// No photo is kept larger than this: enough for a 4K screen (the graphics card's own limit is
+/// also kept to when it is drawn).
+const LARGEST: u32 = 3840;
 
-/// A picture that comes with Gilded Roots: (key, name, what it is, the picture).
-pub(crate) type BuiltIn = (&'static str, &'static str, &'static str, &'static [u8]);
+/// A picture that comes with Gilded Roots: (key, name, what it is, its colour, its grain tile).
+pub(crate) type BuiltIn = (&'static str, &'static str, &'static str, &'static [u8], &'static [u8]);
 pub(crate) static BUILT_IN: &[BuiltIn] = &[
-    ("leather", "Leather", "The binding of an old family Bible", include_bytes!("../assets/wallpapers/leather.webp")),
-    ("parchment", "Parchment", "An old sheet, darkened at the edges", include_bytes!("../assets/wallpapers/parchment.webp")),
+    ("leather", "Leather", "The binding of an old family Bible", include_bytes!("../assets/wallpapers/leather-broad.jpg"), include_bytes!("../assets/wallpapers/leather-tile.png")),
+    ("parchment", "Parchment", "An old sheet, darkened at the edges", include_bytes!("../assets/wallpapers/parchment-broad.jpg"), include_bytes!("../assets/wallpapers/parchment-tile.png")),
 ];
+
+/// One of our own pictures made at `w` by `h` pixels: the colour stretched to cover it, and the
+/// grain repeated over it at one tile pixel to one picture pixel (128 in the tile leaves the
+/// colour as it is).
+fn compose(b: &BuiltIn, w: u32, h: u32) -> Option<image::DynamicImage> {
+    let broad = image::load_from_memory(b.3).ok()?.to_rgb8();
+    let tile = image::load_from_memory(b.4).ok()?.to_luma8();
+    let (bw, bh) = (broad.width() as f32, broad.height() as f32);
+    // the part of the colour picture that covers w x h without stretching it
+    let k = (bw / w as f32).min(bh / h as f32);
+    let (cw, ch) = ((w as f32 * k).round().max(1.0) as u32, (h as f32 * k).round().max(1.0) as u32);
+    let crop = image::imageops::crop_imm(&broad, (broad.width() - cw.min(broad.width())) / 2, (broad.height() - ch.min(broad.height())) / 2, cw, ch).to_image();
+    let mut out = image::imageops::resize(&crop, w, h, image::imageops::FilterType::Triangle);
+    let (tw, th) = (tile.width(), tile.height());
+    let gain: Vec<u32> = tile.as_raw().iter().map(|&g| g as u32).collect();
+    for (y, row) in out.rows_mut().enumerate() {
+        let trow = &gain[(y as u32 % th * tw) as usize..][..tw as usize];
+        for (x, p) in row.enumerate() {
+            let g = trow[x % tw as usize];
+            for c in p.0.iter_mut() {
+                *c = ((*c as u32 * g) >> 7).min(255) as u8;
+            }
+        }
+    }
+    Some(image::DynamicImage::ImageRgb8(out))
+}
 
 pub(crate) fn default_show() -> f32 {
     0.5
@@ -117,7 +147,7 @@ pub(crate) fn ground(settings: &Settings, c: Color32) -> Color32 {
 
 fn opened(key: &str) -> Option<image::DynamicImage> {
     match key.strip_prefix(OURS) {
-        Some(k) => BUILT_IN.iter().find(|b| b.0 == k).and_then(|b| image::load_from_memory(b.3).ok()),
+        Some(k) => BUILT_IN.iter().find(|b| b.0 == k).and_then(|b| compose(b, 1920, 1200)),
         None => open_upright(&backgrounds_dir().join(key)),
     }
 }
@@ -166,12 +196,19 @@ pub(crate) fn keep(path: &std::path::Path) -> Option<String> {
 
 /// The wallpaper's picture: loaded once, at full size or as a small one for Settings.
 fn texture(ctx: &egui::Context, key: &str, small: bool) -> Option<egui::TextureHandle> {
+    if !small {
+        if let Some(b) = key.strip_prefix(OURS).and_then(|k| BUILT_IN.iter().find(|b| b.0 == k)) {
+            return ours_sharp(ctx, b);
+        }
+    }
     let id = egui::Id::new(("wallpaper", key, small));
     if let Some(t) = ctx.data(|d| d.get_temp::<Option<egui::TextureHandle>>(id)) {
         return t;
     }
+    let most = ctx.input(|i| i.max_texture_side).max(1024) as u32;
     let t = opened(key).map(|img| {
-        let img = if small { img.resize_to_fill(220, 138, image::imageops::FilterType::Triangle) } else if img.width().max(img.height()) > LARGEST { img.resize(LARGEST, LARGEST, image::imageops::FilterType::Triangle) } else { img };
+        let big = LARGEST.min(most);
+        let img = if small { img.resize_to_fill(220, 138, image::imageops::FilterType::Triangle) } else if img.width().max(img.height()) > big { img.resize(big, big, image::imageops::FilterType::Triangle) } else { img };
         let px = img.to_rgb8();
         ctx.load_texture(format!("wallpaper {key} {small}"), egui::ColorImage::from_rgb([px.width() as usize, px.height() as usize], px.as_raw()), egui::TextureOptions::LINEAR)
     });
@@ -190,6 +227,79 @@ fn texture(ctx: &egui::Context, key: &str, small: bool) -> Option<egui::TextureH
     t
 }
 
+/// One of our own pictures at the window's size in screen pixels, so its grain is one picture pixel
+/// to one screen pixel. When the window changes size the old one is stretched for a moment, and
+/// once the size has stayed put for a moment a new one is made in the background.
+#[derive(Clone)]
+struct Sharp {
+    key: &'static str,
+    size: [u32; 2],
+    tex: egui::TextureHandle,
+    /// The size wanted, and since when (seconds), while it differs from `size`.
+    want: Option<([u32; 2], f64)>,
+    making: Option<std::sync::Arc<std::sync::Mutex<Option<egui::ColorImage>>>>,
+}
+
+fn ours_sharp(ctx: &egui::Context, b: &'static BuiltIn) -> Option<egui::TextureHandle> {
+    let id = egui::Id::new("wallpaper ours sharp");
+    let (ppp, screen, now, most) = ctx.input(|i| (i.pixels_per_point, i.screen_rect.size(), i.time, i.max_texture_side.max(1024) as u32));
+    let px = screen * ppp;
+    let want = [(px.x.round().max(64.0) as u32).min(most), (px.y.round().max(64.0) as u32).min(most)];
+    let make = |size: [u32; 2]| -> Option<egui::ColorImage> {
+        let img = compose(b, size[0], size[1])?.to_rgb8();
+        Some(egui::ColorImage::from_rgb([img.width() as usize, img.height() as usize], img.as_raw()))
+    };
+    let mut st: Option<Sharp> = ctx.data(|d| d.get_temp::<Sharp>(id)).filter(|s| s.key == b.0);
+    if st.is_none() {
+        // the first time: a small one at once, so the picture is there from the start, and the
+        // sharp one made straight away in the background
+        let quick = [(want[0] / 4).max(64), (want[1] / 4).max(64)];
+        let img = make(quick)?;
+        let tex = ctx.load_texture(format!("wallpaper ours {}", b.0), img, egui::TextureOptions::LINEAR);
+        st = Some(Sharp { key: b.0, size: quick, tex, want: Some((want, now - 1.0)), making: None });
+    }
+    let mut s = st?;
+    // a picture made in the background is ready
+    if let Some(slot) = s.making.clone() {
+        if let Some(img) = slot.lock().ok().and_then(|mut g| g.take()) {
+            s.size = [img.size[0] as u32, img.size[1] as u32];
+            s.tex.set(img, egui::TextureOptions::LINEAR);
+            s.making = None;
+        }
+    }
+    let close = |a: [u32; 2], c: [u32; 2]| a[0].abs_diff(c[0]) <= 2 && a[1].abs_diff(c[1]) <= 2;
+    if close(want, s.size) {
+        s.want = None;
+    } else {
+        match s.want {
+            Some((w, since)) if close(w, want) => {
+                if now - since > 0.35 && s.making.is_none() {
+                    let slot = std::sync::Arc::new(std::sync::Mutex::new(None));
+                    s.making = Some(slot.clone());
+                    let ctx2 = ctx.clone();
+                    std::thread::spawn(move || {
+                        if let Some(img) = make(want) {
+                            if let Ok(mut g) = slot.lock() {
+                                *g = Some(img);
+                            }
+                        }
+                        ctx2.request_repaint();
+                    });
+                } else if s.making.is_none() {
+                    ctx.request_repaint_after(std::time::Duration::from_millis(400));
+                }
+            }
+            _ => {
+                s.want = Some((want, now));
+                ctx.request_repaint_after(std::time::Duration::from_millis(400));
+            }
+        }
+    }
+    let tex = s.tex.clone();
+    ctx.data_mut(|d| d.insert_temp(id, s));
+    Some(tex)
+}
+
 /// The part of a picture that fills `r` without stretching it.
 fn cover(size: egui::Vec2, r: Rect) -> Rect {
     let (ra, ia) = (r.width() / r.height().max(1.0), size.x / size.y.max(1.0));
@@ -199,6 +309,10 @@ fn cover(size: egui::Vec2, r: Rect) -> Rect {
 
 /// Draw the wallpaper behind everything, at the start of a frame.
 pub(crate) fn paint(ctx: &egui::Context, settings: &Settings) {
+    // one of our own pictures at full size is let go of once another (or none) is chosen
+    if !settings.wallpaper.starts_with(OURS) {
+        ctx.data_mut(|d| d.remove::<Sharp>(egui::Id::new("wallpaper ours sharp")));
+    }
     if settings.wallpaper.is_empty() {
         return;
     }
@@ -277,7 +391,7 @@ pub(crate) fn settings_ui(ui: &mut egui::Ui, settings: &mut Settings, status: &m
             let name = n.trim_start_matches(OWN).trim_end_matches(".jpg").to_string();
             tile(ui, &n, &name, "", true);
         }
-        for (k, name, what, _) in BUILT_IN {
+        for (k, name, what, _, _) in BUILT_IN {
             tile(ui, &format!("{OURS}{k}"), crate::i18n::trv(name), crate::i18n::trv(what), false);
         }
     });
@@ -325,9 +439,17 @@ mod tests {
 
     #[test]
     fn own_photos_are_made_ready_and_ours_open() {
-        for (k, _, _, b) in BUILT_IN {
-            let i = image::load_from_memory(b).unwrap_or_else(|e| panic!("{k}: {e}"));
-            assert!(i.width() >= 1600 && i.width() <= LARGEST, "{k} is {} wide", i.width());
+        for b in BUILT_IN {
+            let i = opened(&format!("{OURS}{}", b.0)).unwrap_or_else(|| panic!("{}", b.0));
+            assert_eq!((i.width(), i.height()), (1920, 1200));
+            // made for a 5K screen: every pixel its own, the grain as sharp as at any other size
+            let big = compose(b, 5120, 2880).unwrap();
+            assert_eq!((big.width(), big.height()), (5120, 2880));
+            let tile = image::load_from_memory(b.4).unwrap().to_luma8();
+            assert_eq!((tile.width(), tile.height()), (1024, 1024));
+            // the grain is centred on 128, so the colour is kept on average
+            let mean = tile.as_raw().iter().map(|&g| g as f64).sum::<f64>() / tile.as_raw().len() as f64;
+            assert!((mean - 128.0).abs() < 8.0, "{}: {mean}", b.0);
         }
         let _g = crate::home_lock();
         let dir = std::env::temp_dir().join(format!("gr-wall-{}", std::process::id()));
@@ -337,7 +459,7 @@ mod tests {
         let (a, b) = (keep(&p).unwrap(), keep(&p).unwrap());
         assert_ne!(a, b, "a second photo of the same name does not replace the first");
         let i = image::open(backgrounds_dir().join(&a)).unwrap();
-        assert_eq!((i.width(), i.height()), (2560, 1280));
+        assert_eq!((i.width(), i.height()), (3840, 1920));
         assert!(p.exists());
         std::fs::write(dir.join("not a picture.jpg"), b"hello").unwrap();
         assert!(keep(&dir.join("not a picture.jpg")).is_none());
