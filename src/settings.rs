@@ -510,6 +510,34 @@ pub(crate) fn glass_backdrop(name: &str) -> GlassBackdrop {
     }
 }
 
+/// The scheme a scheme turns into when switched to dark (`dark` true) or light.
+pub(crate) fn partner(name: &str, dark: bool) -> &'static str {
+    if dark {
+        match name {
+            "Tan" | "Sepia" => "Brown",
+            "Leaf Green" | "Sage" => "Forest Green",
+            "Sky Blue" => "Navy",
+            "Rose" => "Burgundy",
+            "Light Gray" => "Charcoal",
+            "High contrast light" => "High contrast dark",
+            "Light Glass" => "Dark Glass",
+            _ => "Gilded Roots dark",
+        }
+    } else {
+        match name {
+            "Brown" | "Terracotta" => "Tan",
+            "Forest Green" => "Leaf Green",
+            "Navy" | "Slate Blue" | "Teal" => "Sky Blue",
+            "Burgundy" | "Plum" => "Rose",
+            "Charcoal" => "Light Gray",
+            "Black and Amber" => "Sepia",
+            "High contrast dark" => "High contrast light",
+            "Dark Glass" | "Blue Glass" => "Light Glass",
+            _ => "Gilded Roots light",
+        }
+    }
+}
+
 /// The light background used before colour schemes existed.
 pub(crate) fn default_light_bg() -> [u8; 3] {
     [233, 234, 236]
@@ -630,18 +658,29 @@ fn usual_speed() -> f32 {
 impl Settings {
     /// Switch to the plain light or dark theme, as the Light and Dark buttons do.
     pub(crate) fn set_dark(&mut self, dark: bool) {
-        // a glass look changes to the glass of the other kind: light glass panels over a dark
-        // backdrop (or dark panels over a light one) leave the text unreadable
-        if !self.glass.is_empty() && self.dark != dark {
-            let to = if dark { "Dark Glass" } else { "Light Glass" };
-            if let Some(sc) = SCHEMES.iter().find(|s| s.name == to) {
-                self.use_scheme(sc);
-                return;
+        // a scheme changes to its partner of the other kind (Leaf Green to Forest Green, Sky Blue to
+        // Navy, a glass look to the glass of the other kind), so the look stays in the same family
+        // and never comes back as a colour picked long ago
+        if self.dark != dark {
+            if let Some(cur) = SCHEMES.iter().find(|s| self.is_scheme(s)) {
+                let to = partner(cur.name, dark);
+                if let Some(sc) = SCHEMES.iter().find(|s| s.name == to) {
+                    self.use_scheme(sc);
+                    return;
+                }
             }
         }
         self.dark = dark;
         self.ink = None;
-        if !dark {
+        // a look of one's own (a changed accent or background) goes to the plain Gilded Roots
+        // background of the other kind, keeping the accent; light glass panels over a dark backdrop
+        // (or dark over light) leave the text unreadable, so glass changes too
+        if !self.glass.is_empty() {
+            self.glass = if dark { "Dark Glass" } else { "Light Glass" }.to_string();
+        }
+        if dark {
+            self.bg = default_bg();
+        } else {
             self.light_bg = default_light_bg();
         }
     }
@@ -970,7 +1009,8 @@ pub(crate) fn apply_theme(ctx: &egui::Context, settings: &Settings) {
     v.widgets.noninteractive.weak_bg_fill = behind;
     // Plain text must read clearly on the chosen background: egui's grey text is fine on near-black
     // but fades on lighter or coloured schemes, so step it toward white (or black) until it does.
-    if settings.ink.is_none() {
+    // (a scheme's own text colour is kept as it is, unless a wallpaper under it would make it too faint)
+    if settings.ink.is_none() || !settings.wallpaper.is_empty() {
         // (over a wallpaper: on the lightest, or darkest, that a picture could make it)
         let under = if settings.wallpaper.is_empty() { behind } else { crate::wallpaper::worst(settings, behind) };
         let target = if dark { Color32::WHITE } else { Color32::BLACK };
@@ -1028,6 +1068,30 @@ pub(crate) fn apply_theme(ctx: &egui::Context, settings: &Settings) {
 #[cfg(test)]
 mod readable_tests {
     use super::*;
+
+    /// Leaf Green switched to dark is Forest Green, whatever dark look was used before (it came
+    /// back blue when Blue Glass or Navy had been chosen at some time), and back again.
+    #[test]
+    fn light_and_dark_keep_the_scheme_family() {
+        let mut s = Settings::default();
+        s.use_scheme(SCHEMES.iter().find(|x| x.name == "Blue Glass").unwrap());
+        s.use_scheme(SCHEMES.iter().find(|x| x.name == "Leaf Green").unwrap());
+        s.set_dark(true);
+        assert!(s.is_scheme(SCHEMES.iter().find(|x| x.name == "Forest Green").unwrap()), "{:?}", s.bg);
+        s.set_dark(false);
+        assert!(s.is_scheme(SCHEMES.iter().find(|x| x.name == "Leaf Green").unwrap()));
+        // every partner is a real scheme of the right kind
+        for sc in SCHEMES {
+            let p = SCHEMES.iter().find(|x| x.name == partner(sc.name, !sc.dark)).unwrap();
+            assert_eq!(p.dark, !sc.dark, "{}", sc.name);
+        }
+        // a look of one's own goes to the plain background, never an old one
+        s.accent = [200, 10, 10];
+        s.bg = [7, 26, 69];
+        s.set_dark(false);
+        s.set_dark(true);
+        assert_eq!((s.bg, s.accent), (default_bg(), [200, 10, 10]));
+    }
 
     /// Every look, switched to light and to dark, with and without a wallpaper, frosting and high
     /// contrast: the text and the links stay readable, and a glass look matches light or dark.

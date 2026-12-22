@@ -59,9 +59,12 @@ Major work so far, in the order it was done.
   Atlantic Isles line") are now in all twelve finished languages, as are the event names brought in from Ancestral
   Quest files.
 - **Appearance and Colors:**
-  - Switching between Light and Dark (or Automatic doing it at sunset) with a glass look now changes to the matching
-    glass (Light Glass and Dark Glass). Before, the dark panels went over the light backdrop, or the other way, and
-    the text could hardly be read.
+  - Switching between Light and Dark (or Automatic doing it at sunset) keeps the look in the same family: Leaf Green
+    and Sage go to Forest Green, Tan and Sepia to Brown, Sky Blue to Navy, Rose to Burgundy, Light Gray to Charcoal,
+    Light Glass to Dark Glass, and back. Before, the dark side came back as whatever dark look had been used last
+    (Leaf Green could turn blue), and a glass look put dark panels over the light backdrop, or the other way. A look
+    of your own goes to the plain Gilded Roots background, keeping your accent color.
+  - A scheme's own text color is darkened (or lightened) when a wallpaper under it would make it too faint.
   - Links and other text in the accent color stay readable when an accent from a dark look is carried over to a light
     one (the bright yellow of High contrast dark, say), and the other way.
   - Busy wallpapers, such as a tartan, are veiled more, and Light Glass is frosted more over them, so the pattern does
