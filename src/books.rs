@@ -16,7 +16,7 @@ fn when(d: &str) -> String {
     let words = t.split_whitespace().count();
     if words == 1 && first.chars().all(|c| c.is_ascii_digit()) {
         format!("in {}", t)
-    } else if first.chars().next().map_or(false, |c| c.is_ascii_digit()) || ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].iter().any(|m| first.starts_with(m)) {
+    } else if first.chars().next().is_some_and(|c| c.is_ascii_digit()) || ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].iter().any(|m| first.starts_with(m)) {
         if words == 2 && !first.chars().next().unwrap().is_ascii_digit() {
             format!("in {}", t)
         } else {
@@ -397,7 +397,7 @@ impl App {
                             esc(c.surname.trim()),
                             if life.is_empty() { String::new() } else { format!(", {}", life) }
                         ));
-                        if num.get(*k).is_none() || !forward(**k) {
+                        if !num.contains_key(*k) || !forward(**k) {
                             index.push((format!("{} {}", c.surname.to_lowercase(), c.given.to_lowercase()), format!("{} &mdash; child in {}", short_life(c), n)));
                         }
                     }

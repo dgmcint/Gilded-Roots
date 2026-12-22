@@ -57,7 +57,7 @@ fn with_index<R>(dir: &Path, f: impl FnOnce(&mut HashMap<String, String>) -> R) 
         Ok(g) => g,
         Err(e) => e.into_inner(),
     };
-    if g.as_ref().map_or(true, |x| x.0 != dir) {
+    if g.as_ref().is_none_or(|x| x.0 != dir) {
         *g = Some((dir.to_path_buf(), scan(dir)));
     }
     f(&mut g.as_mut().unwrap().1)

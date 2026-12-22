@@ -174,11 +174,10 @@ fn qp(s: &[u8], header: bool) -> Vec<u8> {
 /// Bytes in a character set to text (UTF-8, or the Western European sets older email used).
 fn decode_charset(b: &[u8], charset: &str) -> String {
     let cs = charset.trim().trim_matches('"').to_lowercase();
-    if cs.contains("8859") || cs.contains("1252") || cs.contains("latin") || cs == "ascii" || cs == "us-ascii" {
-        if std::str::from_utf8(b).is_err() {
+    if (cs.contains("8859") || cs.contains("1252") || cs.contains("latin") || cs == "ascii" || cs == "us-ascii")
+        && std::str::from_utf8(b).is_err() {
             return b.iter().map(|&c| c as char).collect();
         }
-    }
     match std::str::from_utf8(b) {
         Ok(s) => s.to_string(),
         Err(_) if cs.is_empty() => b.iter().map(|&c| c as char).collect(),
@@ -885,9 +884,9 @@ impl App {
             .db
             .research
             .iter()
-            .filter(|r| self.x.research_kind.map_or(true, |k| r.kind == k))
+            .filter(|r| self.x.research_kind.is_none_or(|k| r.kind == k))
             .filter(|r| self.x.research_tag.is_empty() || r.tags.contains(&self.x.research_tag))
-            .filter(|r| !self.x.research_only_sel || sel.map_or(false, |s| r.people.contains(&s) || r.facts.iter().any(|f| f.0 == s)))
+            .filter(|r| !self.x.research_only_sel || sel.is_some_and(|s| r.people.contains(&s) || r.facts.iter().any(|f| f.0 == s)))
             .filter(|r| within.contains(&r.id) || matches(&self.db, r, &q))
             .map(|r| r.id)
             .collect();
@@ -1066,7 +1065,7 @@ impl App {
                         });
                     }
                     for n in &e.skipped {
-                        ui.label(RichText::new(crate::i18n::trf("{} (not kept: not a kind of file that can be opened safely)", &["", " (not kept: not a kind of file that can be opened safely)"], &[n.clone()])).small().weak());
+                        ui.label(RichText::new(crate::i18n::trf("{} (not kept: not a kind of file that can be opened safely)", &["", " (not kept: not a kind of file that can be opened safely)"], std::slice::from_ref(n))).small().weak());
                     }
                 }
             });
@@ -1087,7 +1086,7 @@ impl App {
                 ui.add_space(6.0);
             }
             if let Some(s) = sel.filter(|s| !r.people.contains(s)) {
-                if ui.button(crate::i18n::trf("+ Link {}", &["+ Link ", ""], &[sel_name.clone()])).clicked() {
+                if ui.button(crate::i18n::trf("+ Link {}", &["+ Link ", ""], std::slice::from_ref(&sel_name))).clicked() {
                     self.db.research[ix].people.push(s);
                     changed = true;
                 }
@@ -1206,7 +1205,7 @@ impl App {
                 ui.label(RichText::new(tr("Cite it on:")).weak());
                 for (p, f) in &facts {
                     let who = self.db.people.get(p).map(|x| x.given.clone()).unwrap_or_default();
-                    let done = self.db.people.get(p).map_or(false, |pp| pp.sources.iter().any(|s| s.sid == r.sid && &s.about == f && s.media.iter().any(|m| m.file == r.file && !r.file.is_empty())));
+                    let done = self.db.people.get(p).is_some_and(|pp| pp.sources.iter().any(|s| s.sid == r.sid && &s.about == f && s.media.iter().any(|m| m.file == r.file && !r.file.is_empty())));
                     if ui.add_enabled(!done, egui::Button::new(format!("{who}: {}", crate::i18n::tr_dyn(f)))).on_hover_text(if done { tr("Already cited there") } else { tr("Adds a citation to this fact, with the transcription as its text and the file attached") }).clicked() {
                         if let Some(pp) = self.db.people.get_mut(p) {
                             let media = if r.file.is_empty() { vec![] } else { vec![Media { file: r.file.clone(), name: r.name.clone(), caption: r.title.clone(), ..Default::default() }] };
@@ -1229,7 +1228,7 @@ impl App {
             if ui.button(tr("Remove from Research...")).clicked() {
                 self.x.research_confirm = Some(id);
             }
-            ui.label(RichText::new(crate::i18n::trf("Added {}", &["Added ", ""], &[r.added.clone()])).small().weak());
+            ui.label(RichText::new(crate::i18n::trf("Added {}", &["Added ", ""], std::slice::from_ref(&r.added))).small().weak());
         });
         if self.x.research_confirm == Some(id) {
             ui.horizontal(|ui| {

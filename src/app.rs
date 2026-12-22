@@ -40,7 +40,7 @@ pub(crate) fn rel_combo(ui: &mut egui::Ui, id_key: impl std::hash::Hash, cur: &s
     let mut out = None;
     egui::ComboBox::from_id_salt(id_key).selected_text(rel_name(cur)).width(120.0).show_ui(ui, |ui| {
         for (w, lbl) in PARENT_RELS {
-            if ui.selectable_label(rel_name(cur) == *lbl, crate::i18n::trv(*lbl)).clicked() {
+            if ui.selectable_label(rel_name(cur) == *lbl, crate::i18n::trv(lbl)).clicked() {
                 out = Some(if *w == "Natural" { String::new() } else { w.to_string() });
             }
         }
@@ -709,7 +709,7 @@ impl App {
         self.dirty = false;
         let Ok(exe) = std::env::current_exe() else { return };
         // on a Mac, open the app bundle (so it starts as an app, with its Dock icon)
-        let bundle = exe.ancestors().find(|p| p.extension().map_or(false, |e| e == "app")).map(|p| p.to_path_buf());
+        let bundle = exe.ancestors().find(|p| p.extension().is_some_and(|e| e == "app")).map(|p| p.to_path_buf());
         let started = match bundle {
             Some(app) if cfg!(target_os = "macos") => std::process::Command::new("open").arg("-n").arg(app).spawn().is_ok(),
             _ => std::process::Command::new(exe).spawn().is_ok(),
@@ -795,7 +795,7 @@ impl App {
 
     /// Picks up the result of a background save once it has finished.
     pub(crate) fn poll_save(&mut self) {
-        if self.x.save_job.as_ref().map_or(false, |j| j.is_finished()) {
+        if self.x.save_job.as_ref().is_some_and(|j| j.is_finished()) {
             self.finish_save();
         }
     }
@@ -888,7 +888,7 @@ impl App {
         if let Some(prev) = self.undo.pop() {
             self.redo.push(Snap { z: pack(&self.last_json), label: prev.label.clone(), at: prev.at });
             self.load_snapshot(unpack(&prev.z));
-            self.status = crate::i18n::trf("Undone: {}.", &["Undone: ", "."], &[(prev.label).to_string()]);
+            self.status = crate::i18n::trf("Undone: {}.", &["Undone: ", "."], std::slice::from_ref(&(prev.label)));
         }
     }
 
@@ -896,7 +896,7 @@ impl App {
         if let Some(next) = self.redo.pop() {
             self.undo.push(Snap { z: pack(&self.last_json), label: next.label.clone(), at: next.at });
             self.load_snapshot(unpack(&next.z));
-            self.status = crate::i18n::trf("Redone: {}.", &["Redone: ", "."], &[(next.label).to_string()]);
+            self.status = crate::i18n::trf("Redone: {}.", &["Redone: ", "."], std::slice::from_ref(&(next.label)));
         }
     }
 }

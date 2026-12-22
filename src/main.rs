@@ -1,4 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+// Style choices kept on purpose: big egui windows take many arguments and some data types are long.
+#![allow(clippy::type_complexity, clippy::too_many_arguments, clippy::field_reassign_with_default, clippy::needless_range_loop, clippy::format_in_format_args, clippy::module_inception)]
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Rect, RichText, Rounding, Sense, Stroke};
 use serde::{Deserialize, Serialize};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
@@ -128,6 +130,8 @@ pub(crate) fn home_lock() -> std::sync::MutexGuard<'static, ()> {
 }
 #[cfg(test)]
 mod bigtree;
+#[cfg(test)]
+mod fuzzread;
 pub(crate) use model::*;
 pub(crate) use genealogy::*;
 pub(crate) use settings::*;

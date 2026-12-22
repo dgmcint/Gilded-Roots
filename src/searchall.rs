@@ -111,9 +111,9 @@ pub(crate) fn search_everything(db: &Db, q: &str) -> Vec<Found> {
         let at = Hit::Person(*id);
         let mut names = vec![p.name.clone(), p.nick.clone(), p.maiden.clone()];
         names.extend(p.alt_names.iter().map(|a| format!("{} {}", a.given, a.surname)));
-        add(&mut out, at.clone(), "Name", &names.join("  ·  ").trim_matches(|c: char| c == ' ' || c == '·').to_string());
+        add(&mut out, at.clone(), "Name", names.join("  ·  ").trim_matches(|c: char| c == ' ' || c == '·'));
         for (k, d, pl) in [("Birth", &p.bd, &p.bp), ("Christening", &p.chd, &p.chp), ("Death", &p.dd, &p.dp), ("Burial", &p.bud, &p.bup)] {
-            add(&mut out, at.clone(), k, &format!("{d} {pl}").trim().to_string());
+            add(&mut out, at.clone(), k, format!("{d} {pl}").trim());
         }
         for e in &p.events {
             add(&mut out, at.clone(), &e.kind, &[e.date.as_str(), e.place.as_str(), e.val.as_str(), e.typ.as_str(), e.cause.as_str(), e.note.as_str()].iter().filter(|s| !s.is_empty()).cloned().collect::<Vec<_>>().join(", "));

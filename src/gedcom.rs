@@ -184,7 +184,7 @@ fn is_year_tok(t: &str) -> bool {
         Some((a, b)) => (a, Some(b)),
         None => (t, None),
     };
-    !a.is_empty() && a.len() <= 4 && a.chars().all(|c| c.is_ascii_digit()) && b.map_or(true, |b| b.len() == 2 && b.chars().all(|c| c.is_ascii_digit()))
+    !a.is_empty() && a.len() <= 4 && a.chars().all(|c| c.is_ascii_digit()) && b.is_none_or(|b| b.len() == 2 && b.chars().all(|c| c.is_ascii_digit()))
 }
 
 /// One calendar date in GEDCOM form ("12 MAR 1850"), or None if it is not a plain date.
@@ -400,8 +400,8 @@ struct Flat {
 pub fn build_tree(text: &str, warnings: &mut Vec<String>) -> Vec<Node> {
     let mut flat: Vec<Flat> = Vec::new();
     let mut bad = 0usize;
-    for raw in text.split(|c| c == '\n' || c == '\r') {
-        let line = raw.trim_start_matches('\u{feff}').trim_start_matches(|c| c == ' ' || c == '\t');
+    for raw in text.split(['\n', '\r']) {
+        let line = raw.trim_start_matches('\u{feff}').trim_start_matches([' ', '\t']);
         if line.trim().is_empty() {
             continue;
         }
@@ -417,7 +417,7 @@ pub fn build_tree(text: &str, warnings: &mut Vec<String>) -> Vec<Node> {
             }
             continue;
         };
-        let rest = after.trim_start_matches(|c| c == ' ' || c == '\t');
+        let rest = after.trim_start_matches([' ', '\t']);
         let mut xref = None;
         let mut rest = rest;
         if rest.starts_with('@') && !rest.starts_with("@@") {
@@ -948,7 +948,7 @@ fn media_of(cx: &mut Cx, n: &Node, path: &str) -> Vec<Media> {
         match c.tag.as_str() {
             "FILE" => {
                 let mut m = Media { path: txt(&c.val), ..Default::default() };
-                m.name = m.path.rsplit(|ch| ch == '/' || ch == '\\').next().unwrap_or("").to_string();
+                m.name = m.path.rsplit(['/', '\\']).next().unwrap_or("").to_string();
                 for d in &c.kids {
                     match d.tag.as_str() {
                         "FORM" if m.form.is_empty() => {
@@ -1363,12 +1363,12 @@ trait Vis {
 }
 
 fn walk(db: &mut Db, v: &mut dyn Vis) {
-    fn raws(x: &mut Vec<Raw>, v: &mut dyn Vis) {
+    fn raws(x: &mut [Raw], v: &mut dyn Vis) {
         for r in x.iter_mut() {
             v.raw(r);
         }
     }
-    fn cites(x: &mut Vec<Source>, v: &mut dyn Vis) {
+    fn cites(x: &mut [Source], v: &mut dyn Vis) {
         for c in x.iter_mut() {
             raws(&mut c.extra, v);
             v.src(&mut c.sid);
@@ -1384,7 +1384,7 @@ fn walk(db: &mut Db, v: &mut dyn Vis) {
             v.note(n);
         }
     }
-    fn media(x: &mut Vec<Media>, v: &mut dyn Vis) {
+    fn media(x: &mut [Media], v: &mut dyn Vis) {
         for m in x.iter_mut() {
             raws(&mut m.extra, v);
         }
@@ -1616,12 +1616,9 @@ pub fn parse_ged_report(text: &str) -> (Db, ImportReport) {
             continue;
         }
         let id: u32 = canon_of[ri].get(1..).and_then(|s| s.parse().ok()).unwrap_or(0);
-        match r.tag.as_str() {
-            "INDI" => {
-                let p = parse_indi(&mut cx, id, r);
-                db.people.insert(id, p);
-            }
-            _ => {}
+        if r.tag.as_str() == "INDI" {
+            let p = parse_indi(&mut cx, id, r);
+            db.people.insert(id, p);
         }
     }
     for (ri, r) in roots.iter().enumerate() {
@@ -1658,10 +1655,7 @@ pub fn parse_ged_report(text: &str) -> (Db, ImportReport) {
         if r.tag == "HEAD" || r.tag == "TRLR" {
             continue;
         }
-        let keep = match r.tag.as_str() {
-            "INDI" | "FAM" | "SOUR" | "NOTE" | "OBJE" | "REPO" => false,
-            _ => true,
-        };
+        let keep = !matches!(r.tag.as_str(), "INDI" | "FAM" | "SOUR" | "NOTE" | "OBJE" | "REPO");
         if keep {
             let mut s = String::new();
             let mut rc = r.clone();
@@ -2274,7 +2268,7 @@ pub fn to_ged_full(db: &Db, opts: &ExportOpts) -> Export {
             puttxt(o, 1, "_STAT", &f.kind);
         }
         let mcites: Vec<&Source> = Vec::new();
-        if !f.md.is_empty() || !f.mp.is_empty() || f.mx.val != "" || f.fvals.contains_key("MARR") || has_detail(&f.mx) {
+        if !f.md.is_empty() || !f.mp.is_empty() || !f.mx.val.is_empty() || f.fvals.contains_key("MARR") || has_detail(&f.mx) {
             let mut e = f.mx.clone();
             e.date = f.md.clone();
             e.place = f.mp.clone();
@@ -2437,7 +2431,7 @@ pub fn to_ged_full(db: &Db, opts: &ExportOpts) -> Export {
         out.push_str(&blocks[k]);
     }
     for (k, r) in &records {
-        let is_subm = k.as_ref().map_or(false, |k| k.starts_with("SUBM\u{0}"));
+        let is_subm = k.as_ref().is_some_and(|k| k.starts_with("SUBM\u{0}"));
         if opts.prune && !is_subm {
             continue;
         }
@@ -3403,7 +3397,7 @@ fn prep(roots: Vec<Node>) -> Vec<Node> {
     }
     let mut out = Vec::new();
     for mut r in roots {
-        if r.tag == "OBJE" && r.xref.as_ref().map_or(false, |x| used.contains(x)) {
+        if r.tag == "OBJE" && r.xref.as_ref().is_some_and(|x| used.contains(x)) {
             continue;
         }
         inline_objs(&mut r, &objs);
@@ -4174,7 +4168,7 @@ mod tests {
         let mut n = 0;
         for e in std::fs::read_dir(dir).unwrap() {
             let p = e.unwrap().path();
-            if p.extension().map_or(true, |x| x != "ged") {
+            if p.extension().is_none_or(|x| x != "ged") {
                 continue;
             }
             let b = std::fs::read(&p).unwrap();
@@ -4352,7 +4346,7 @@ fn rel_keys(db: &Db, id: u32) -> (Vec<String>, Vec<String>, Vec<String>) {
     // (parents, spouses, children) as lower-case names
     let nm = |i: &u32| db.people.get(i).map(|p| p.name.to_lowercase()).filter(|n| !n.is_empty());
     let (f, m) = db.parents(id);
-    let parents: Vec<String> = [f, m].iter().flatten().filter_map(|i| nm(i)).collect();
+    let parents: Vec<String> = [f, m].iter().flatten().filter_map(&nm).collect();
     let mut spouses = Vec::new();
     let mut kids = Vec::new();
     for fid in db.fams_of(id) {
@@ -4579,7 +4573,7 @@ mod relationship_tests {
             assert_eq!(fams.len(), 2);
             let adopted = fams.iter().filter(|f| a.fams[f].rel_to(k, true) == "Adopted").count();
             assert_eq!(adopted, 1);
-            assert!(a.people[&k].pref_parents.map_or(false, |f| a.fams[&f].kids.contains(&k)));
+            assert!(a.people[&k].pref_parents.is_some_and(|f| a.fams[&f].kids.contains(&k)));
         }
         for p in a.people.values().filter(|p| p.name.starts_with("Gus")) {
             let o = p.assoc[0].other;

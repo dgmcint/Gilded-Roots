@@ -348,7 +348,7 @@ fn draw(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, part: &Part, anc: &
             }
             // what is known, or a space to write it
             let man = i % 2 == 0;
-            let wed = p.and_then(|(id, _)| src.db.fams_of(id).iter().filter_map(|f| src.db.fams.get(f)).find(|f| f.h == Some(id) && (if g == 0 { part.child.map_or(true, |c| f.kids.contains(&c)) } else { f.kids.iter().any(|k| who(n / 2).is_some_and(|c| c.0 == *k)) })).map(|f| (f.md.clone(), f.mp.clone())));
+            let wed = p.and_then(|(id, _)| src.db.fams_of(id).iter().filter_map(|f| src.db.fams.get(f)).find(|f| f.h == Some(id) && (if g == 0 { part.child.is_none_or(|c| f.kids.contains(&c)) } else { f.kids.iter().any(|k| who(n / 2).is_some_and(|c| c.0 == *k)) })).map(|f| (f.md.clone(), f.mp.clone())));
             let list = facts(o, p.map(|p| p.1), wed.as_ref().map(|m| (m.0.as_str(), m.1.as_str())), c.lines, man);
             let lw = list.iter().map(|l| text_w(look.plain(), c.fact * 0.82, l.0)).fold(0.0, f32::max);
             let mut yy = y + c.name * 0.12;
@@ -465,7 +465,7 @@ pub(super) fn book(src: &Source, o: &Opts, look: &Look, ch: &mut Chart, has_sub:
     // the sheets: the longest lines first. Each shorter by a generation needs half the height, so
     // they always fill a sheet exactly
     // (but the shortest lines get the height of one generation more, as their headings take some)
-    let units = |b: &Block| 1usize << b.gens.clamp((LEAST + 1).min(per), per) - LEAST;
+    let units = |b: &Block| 1usize << (b.gens.clamp((LEAST + 1).min(per), per) - LEAST);
     let full = 1usize << (per - LEAST);
     let mut order: Vec<usize> = (1..v.len()).collect();
     order.sort_by_key(|i| (usize::MAX - units(&v[*i]), v[*i].base, *i));
@@ -743,31 +743,8 @@ mod tests {
 
     #[test]
     fn thirty_generations_in_pedigree_form() {
-        // a father's line thirty generations long, each mother with four generations of her own
-        let mut db = Db::default();
-        let mut next = 1u32;
-        let mut new = |db: &mut Db| {
-            next += 1;
-            db.people.insert(next, Person { name: format!("Alexander Mackintosh {next}"), bd: "12 May 1500".into(), bp: "Moy, Inverness-shire, Scotland".into(), dd: "1560".into(), ..Default::default() });
-            next
-        };
-        db.people.insert(1, Person { name: "Me".into(), ..Default::default() });
-        let mut at = 1;
-        for _ in 0..30 {
-            let (f, m) = (new(&mut db), new(&mut db));
-            db.fams.insert(f, Family { h: Some(f), w: Some(m), kids: vec![at], ..Default::default() });
-            let mut row = vec![m];
-            for _ in 0..3 {
-                for k in std::mem::take(&mut row) {
-                    let (a, b) = (new(&mut db), new(&mut db));
-                    db.fams.insert(a, Family { h: Some(a), w: Some(b), kids: vec![k], ..Default::default() });
-                    row.extend([a, b]);
-                }
-            }
-            at = f;
-        }
-        let all = db.people.len();
-        let src = Source::new(db, 1);
+        let src = long();
+        let all = src.db.people.len();
         for (size, turn) in [(5, false), (11, true), (ROLL, false)] {
             let o = Opts { kind: FORM, one_sheet: true, size, turn, pt: 9.0, ..Opts::default() };
             let ch = layout(&src, &o);

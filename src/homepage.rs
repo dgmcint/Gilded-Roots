@@ -451,7 +451,7 @@ impl App {
                         *act = Some(Action::Open(k));
                     }
                 }
-                let none = self.x.census_gaps.as_ref().map_or(true, |g| g.2.is_empty());
+                let none = self.x.census_gaps.as_ref().is_none_or(|g| g.2.is_empty());
                 if ends.is_empty() && unsourced.is_empty() && none {
                     ui.label(RichText::new(tr("Nothing stands out. Try the data checker (F7) for a closer look.")).color(soft));
                 }

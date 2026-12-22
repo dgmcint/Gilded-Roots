@@ -463,7 +463,7 @@ pub(crate) fn write_website(db: &Db, parent: &Path, opts: &WebOpts) -> Result<We
         let _ = write!(b, "<div{}><a href=\"s/{}.html\">{}</a> <span class=\"c\">{}</span></div>", anchor, slugs[s], esc(s), list.len());
     }
     b.push_str("</div></section><script src=\"search.js\"></script>");
-    let index = page(&opts.title, &opts.title, "", &b, &made).replace("</main>", "</main>");
+    let index = page(&opts.title, &opts.title, "", &b, &made);
     write(dir.join("index.html"), &index)?;
     files += 1;
 
@@ -635,14 +635,14 @@ mod tests {
         for sub in ["", "p", "s"] {
             for e in std::fs::read_dir(dir.join(sub)).unwrap().flatten() {
                 let path = e.path();
-                if path.extension().map_or(false, |x| x == "html") {
+                if path.extension().is_some_and(|x| x == "html") {
                     pages += 1;
                     let html = std::fs::read_to_string(&path).unwrap();
                     assert!(html.starts_with("<!DOCTYPE html>"));
                     // every relative link and picture is there
                     for attr in ["href=\"", "src=\"", "url('"] {
                         for part in html.split(attr).skip(1) {
-                            let end = part.find(|c| c == '"' || c == '\'').unwrap();
+                            let end = part.find(['"', '\'']).unwrap();
                             let link = &part[..end];
                             if link.starts_with('#') || link.starts_with("http") {
                                 continue;

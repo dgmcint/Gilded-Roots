@@ -71,7 +71,7 @@ pub(crate) fn book_people(db: &Db, root: u32) -> BTreeSet<u32> {
     let mut down: Vec<(u32, u32)> = vec![(root, 0)];
     let up: Vec<u32> = out.iter().copied().collect();
     for f in db.fams.values() {
-        if f.h.map_or(false, |x| up.contains(&x)) || f.w.map_or(false, |x| up.contains(&x)) {
+        if f.h.is_some_and(|x| up.contains(&x)) || f.w.is_some_and(|x| up.contains(&x)) {
             out.extend([f.h, f.w].into_iter().flatten());
             out.extend(f.kids.iter().copied());
         }
@@ -158,7 +158,7 @@ pub(crate) fn book_data(db: &Db, root: u32) -> (serde_json::Value, Vec<(PathBuf,
         let pick = p
             .face_portrait
             .as_ref()
-            .filter(|f| db.people.get(&f.owner).map_or(false, |o| !o.living || p.living) && is_image(&f.file))
+            .filter(|f| db.people.get(&f.owner).is_some_and(|o| !o.living || p.living) && is_image(&f.file))
             .map(|f| (f.file.clone(), f.r))
             .or_else(|| (!p.portrait.is_empty() && is_image(&p.portrait)).then(|| (p.portrait.clone(), p.portrait_crop.unwrap_or([0.0, 0.0, 1.0, 1.0]))));
         if let Some((file, r)) = pick {
@@ -182,7 +182,7 @@ pub(crate) fn book_data(db: &Db, root: u32) -> (serde_json::Value, Vec<(PathBuf,
     }
     let mut fams = Map::new();
     for (fid, f) in db.fams.iter() {
-        let near = f.h.map_or(false, |x| ids.contains(&x)) || f.w.map_or(false, |x| ids.contains(&x));
+        let near = f.h.is_some_and(|x| ids.contains(&x)) || f.w.is_some_and(|x| ids.contains(&x));
         if !near {
             continue;
         }
@@ -391,7 +391,7 @@ fn answer(mut c: TcpStream, port: u16, shelves: &Mutex<Vec<Arc<Shelf>>>) -> std:
     let me = format!("127.0.0.1:{}", port);
     // another website must not be able to reach this server by giving its own name this address,
     // nor send anything to it
-    if header("host").as_deref() != Some(me.as_str()) || header("origin").map_or(false, |o| o != format!("http://{}", me)) {
+    if header("host").as_deref() != Some(me.as_str()) || header("origin").is_some_and(|o| o != format!("http://{}", me)) {
         return reply(&mut c, "403 Forbidden", "text/plain", b"");
     }
     let mut parts = path.trim_start_matches('/').splitn(2, '/');
@@ -458,7 +458,7 @@ fn answer(mut c: TcpStream, port: u16, shelves: &Mutex<Vec<Arc<Shelf>>>) -> std:
 
 /// A name this program gave to an added picture, and nothing else.
 fn added_name(n: &str) -> bool {
-    n.strip_prefix("p-").and_then(|r| r.split_once('.')).map_or(false, |(a, b)| !a.is_empty() && a.len() <= 32 && a.bytes().all(|c| c.is_ascii_hexdigit()) && matches!(b, "jpg" | "png" | "gif" | "webp"))
+    n.strip_prefix("p-").and_then(|r| r.split_once('.')).is_some_and(|(a, b)| !a.is_empty() && a.len() <= 32 && a.bytes().all(|c| c.is_ascii_hexdigit()) && matches!(b, "jpg" | "png" | "gif" | "webp"))
 }
 
 /// Keep the printer chosen for a book, and the sizes typed in for it.
@@ -474,14 +474,14 @@ fn save_printer(dir: &Path, json: &[u8]) -> Result<(), String> {
 /// Keep the choices made in a book. The one before is kept too, as book-before.json.
 pub(crate) fn save_book(dir: &Path, json: &[u8]) -> Result<(), String> {
     let v: serde_json::Value = serde_json::from_slice(json).map_err(|e| e.to_string())?;
-    if !v.get("S").map_or(false, |s| s.is_object()) {
+    if !v.get("S").is_some_and(|s| s.is_object()) {
         return Err("not a photo book".into());
     }
     std::fs::create_dir_all(dir).map_err(|e| io_msg(&e))?;
     let file = dir.join("book.json");
     // at most one earlier copy an hour, so a run of small changes does not push it out
     let before = dir.join("book-before.json");
-    let old = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).map_or(true, |d| d.as_secs() > 3600);
+    let old = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_none_or(|d| d.as_secs() > 3600);
     if file.exists() && old(&before) {
         let _ = std::fs::copy(&file, &before);
     }
@@ -573,8 +573,8 @@ mod tests {
         assert_eq!(html.matches("/*GILDED-ROOTS*/").count(), 1, "one place for the family");
         assert!(html.trim_end().ends_with("</html>"));
         assert!(!html.contains("Harwood"), "no sample family inside the program's copy");
-        for (i, _) in html.match_indices("src=\"http") {
-            panic!("the page must not load anything from the internet: {}", &html[i..i + 60]);
+        if let Some(i) = html.find("src=\"http") {
+            panic!("the page must not load anything from the internet: {}", &html[i..(i + 60).min(html.len())]);
         }
     }
 

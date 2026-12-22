@@ -604,8 +604,8 @@ pub const WHERE_FROM: &[(&str, &str)] = &[
 pub fn where_from_help(ui: &mut egui::Ui) {
     egui::CollapsingHeader::new(crate::i18n::tr("Where do I get the file?")).default_open(false).show(ui, |ui| {
         for (co, how) in WHERE_FROM {
-            ui.label(RichText::new(crate::i18n::trv(*co)).strong());
-            ui.label(RichText::new(crate::i18n::trv(*how)).small());
+            ui.label(RichText::new(crate::i18n::trv(co)).strong());
+            ui.label(RichText::new(crate::i18n::trv(how)).small());
             ui.add_space(3.0);
         }
     });
@@ -1177,7 +1177,7 @@ impl App {
                     if regions.is_empty() {
                         ui.label(RichText::new(crate::i18n::tr("No regions yet.")).weak());
                     } else if (total - 100.0).abs() > 2.0 {
-                        ui.colored_label(Color32::from_rgb(220, 120, 40), crate::i18n::trf("{} (the regions usually add up to about 100%)", &["", " (the regions usually add up to about 100%)"], &[(tot_txt).to_string()]));
+                        ui.colored_label(Color32::from_rgb(220, 120, 40), crate::i18n::trf("{} (the regions usually add up to about 100%)", &["", " (the regions usually add up to about 100%)"], std::slice::from_ref(&(tot_txt))));
                     } else {
                         ui.label(RichText::new(tot_txt).weak());
                     }
@@ -1457,7 +1457,7 @@ impl App {
             ui.end_row();
             for (avg, long, _) in GROUPS {
                 ui.label(crate::i18n::trf("{:.0} cM", &["", " cM"], &[format!("{:.0}", avg)]));
-                ui.label(crate::i18n::trv(*long));
+                ui.label(crate::i18n::trv(long));
                 ui.end_row();
             }
         });
@@ -1496,7 +1496,7 @@ impl App {
                     let t = &mut self.db.dna[si];
                     egui::ComboBox::from_id_salt("dna_kind").selected_text(KINDS.get(t.kind as usize).copied().unwrap_or("Autosomal")).show_ui(ui, |ui| {
                         for (k, n) in KINDS.iter().enumerate() {
-                            if ui.selectable_label(t.kind as usize == k, crate::i18n::trv(*n)).clicked() {
+                            if ui.selectable_label(t.kind as usize == k, crate::i18n::trv(n)).clicked() {
                                 t.kind = k as u8;
                             }
                         }
@@ -1511,7 +1511,7 @@ impl App {
                     let t = &mut self.db.dna[si];
                     egui::ComboBox::from_id_salt("dna_co").selected_text(if t.company.is_empty() { "Choose".to_string() } else { t.company.clone() }).show_ui(ui, |ui| {
                         for c in COMPANIES {
-                            if ui.selectable_label(t.company == *c, crate::i18n::trv(*c)).clicked() {
+                            if ui.selectable_label(t.company == *c, crate::i18n::trv(c)).clicked() {
                                 t.company = c.to_string();
                             }
                         }
@@ -1704,7 +1704,7 @@ impl App {
                 let headers = imp.rows[0].clone();
                 egui::Grid::new("dna_imp").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
                     for (fi, f) in FIELDS.iter().enumerate() {
-                        ui.label(crate::i18n::trv(*f));
+                        ui.label(crate::i18n::trv(f));
                         let slot = imp.map.get_mut(fi);
                         let shown = slot.and_then(|c| headers.get(c)).cloned().unwrap_or_else(|| "(not in this file)".to_string());
                         egui::ComboBox::from_id_salt(("dna_imp_col", fi)).selected_text(shown).width(260.0).show_ui(ui, |ui| {

@@ -52,7 +52,7 @@ fn year_in(date: &str, from: &str, to: &str) -> bool {
         return true;
     }
     let Some(y) = crate::reports::parse_date(date).0 else { return false };
-    from.map_or(true, |f| y >= f) && to.map_or(true, |t| y <= t)
+    from.is_none_or(|f| y >= f) && to.is_none_or(|t| y <= t)
 }
 
 fn need(n: Need, there: bool) -> bool {
@@ -226,7 +226,7 @@ impl App {
                     egui::ComboBox::from_id_salt("adv_fact").selected_text(shown).width(220.0).show_ui(ui, |ui| {
                         ui.selectable_value(&mut q.fact, String::new(), tr("Any or none"));
                         for k in EVENT_KINDS.iter() {
-                            ui.selectable_value(&mut q.fact, k.to_string(), crate::i18n::trv(*k));
+                            ui.selectable_value(&mut q.fact, k.to_string(), crate::i18n::trv(k));
                         }
                         for (k, _) in &custom {
                             ui.selectable_value(&mut q.fact, k.clone(), k.as_str());

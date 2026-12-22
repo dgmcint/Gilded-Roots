@@ -175,7 +175,7 @@ impl Geo {
         // a town of that name ("Toronto, ON, CA", "Berlin, DE").
         if self.short(last) && self.country_by_name.contains_key(last) {
             for home in ["US", "CA", "AU"] {
-                if self.state_by_name.get(home).map_or(false, |m| m.contains_key(last)) {
+                if self.state_by_name.get(home).is_some_and(|m| m.contains_key(last)) {
                     let mut with = parts.clone();
                     with.push(home.to_lowercase());
                     let as_state = self.read(&with, Some(home));
@@ -196,7 +196,7 @@ impl Geo {
     }
 
     fn us_state(&self, s: &str) -> bool {
-        self.state_by_name.get("US").map_or(false, |m| m.contains_key(s))
+        self.state_by_name.get("US").is_some_and(|m| m.contains_key(s))
     }
 
     /// A place written without commas ("Burbon Co Kentucky"): the state or country at the end is
@@ -395,7 +395,7 @@ pub(crate) fn style_picker(ui: &mut egui::Ui, style: &mut u8) -> bool {
     let mut changed = false;
     egui::ComboBox::from_id_salt(("map_style", ui.id())).selected_text(crate::i18n::trv(MAP_STYLES.get(*style as usize).copied().unwrap_or(MAP_STYLES[0]))).width(120.0).show_ui(ui, |ui| {
         for (i, n) in MAP_STYLES.iter().enumerate() {
-            if ui.selectable_label(*style as usize == i, crate::i18n::trv(*n)).clicked() {
+            if ui.selectable_label(*style as usize == i, crate::i18n::trv(n)).clicked() {
                 *style = i as u8;
                 changed = true;
             }
@@ -664,7 +664,7 @@ impl App {
                 let col = Color32::from_rgb(c[0], c[1], c[2]);
                 let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
                 ui.painter().circle_filled(r.center(), 5.0, col);
-                ui.checkbox(&mut self.x.map_types[i], crate::i18n::trv(*l));
+                ui.checkbox(&mut self.x.map_types[i], crate::i18n::trv(l));
             }
         });
         ui.horizontal_wrapped(|ui| {
@@ -1007,7 +1007,7 @@ fn bunches(spots: &[([f32; 2], usize)], near: f32) -> Vec<Vec<usize>> {
             for b in grid.get(&c).into_iter().flatten() {
                 let q = spots[out[*b][0]].0;
                 let d = (p[0] - q[0]).hypot(p[1] - q[1]);
-                if d < near && best.map_or(true, |(m, _)| d < m) {
+                if d < near && best.is_none_or(|(m, _)| d < m) {
                     best = Some((d, *b));
                 }
             }
@@ -1021,6 +1021,11 @@ fn bunches(spots: &[([f32; 2], usize)], near: f32) -> Vec<Vec<usize>> {
         }
     }
     out
+}
+
+/// Pins closer than about a kilometre share one spot.
+fn key_of(ll: [f32; 2]) -> (i32, i32) {
+    ((ll[0] * 100.0).round() as i32, (ll[1] * 100.0).round() as i32)
 }
 
 #[cfg(test)]
@@ -1083,9 +1088,4 @@ mod wrap_tests {
         assert!((near_lon(-172.0, 174.0) - 188.0).abs() < 0.01);
         assert!((near_lon(10.0, 0.0) - 10.0).abs() < 0.01);
     }
-}
-
-/// Pins closer than about a kilometre share one spot.
-fn key_of(ll: [f32; 2]) -> (i32, i32) {
-    ((ll[0] * 100.0).round() as i32, (ll[1] * 100.0).round() as i32)
 }

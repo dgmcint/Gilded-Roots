@@ -213,7 +213,7 @@ impl Db {
             born.or(kid).or(wed).map(|b| now - b)
         };
         let told = [&p.dd, &p.bud, &p.dp, &p.bup].iter().any(|s| !empty(s)) || p.fx.contains_key("DEAT") || p.fvals.contains_key("DEAT") || p.fx.contains_key("BURI");
-        let dead = told || age.is_some_and(|a| a > 110) || (!p.living && age.map_or(true, |a| a > 95));
+        let dead = told || age.is_some_and(|a| a > 110) || (!p.living && age.is_none_or(|a| a > 95));
         let (father, mother) = self.parents_ix(&ix, id);
         let label = |i: u32| self.people.get(&i).map(display_name).unwrap_or_default();
         let sites = tools::search_links(p);
@@ -225,7 +225,7 @@ impl Db {
 
         // the facts themselves
         if empty(&p.bd) {
-            let why = if empty(&p.chd) { String::new() } else { trf("Christened {}", &["Christened ", ""], &[p.chd.clone()]) };
+            let why = if empty(&p.chd) { String::new() } else { trf("Christened {}", &["Christened ", ""], std::slice::from_ref(&p.chd)) };
             miss("birth date", tr("No birth date"), why, fs());
         } else if crate::reports::parse_date(&p.bd).1.is_none() {
             miss("birth day", tr("Only the year of birth is known"), p.bd.clone(), fs());
@@ -236,7 +236,7 @@ impl Db {
         if dead {
             if empty(&p.dd) {
                 let last = self.whereabouts(&ix, id).last().map(|(y, at)| trf("Last known in {}, {}", &["Last known in ", ", ", ""], &[y.to_string(), at.clone()]));
-                let why = if empty(&p.bud) { last.unwrap_or_default() } else { trf("Buried {}", &["Buried ", ""], &[p.bud.clone()]) };
+                let why = if empty(&p.bud) { last.unwrap_or_default() } else { trf("Buried {}", &["Buried ", ""], std::slice::from_ref(&p.bud)) };
                 miss("death date", tr("No death date"), why, grave().or_else(fs));
             } else if crate::reports::parse_date(&p.dd).1.is_none() && yr(&p.dd).is_some() {
                 miss("death day", tr("Only the year of death is known"), p.dd.clone(), grave().or_else(fs));
@@ -314,19 +314,19 @@ impl Db {
                     }
                     let n = y.to_string();
                     let text = match l {
-                        Land::Us => trf("{} US census", &["", " US census"], &[n.clone()]),
-                        Land::Uk => trf("{} UK census", &["", " UK census"], &[n.clone()]),
-                        Land::Canada => trf("{} Canadian census", &["", " Canadian census"], &[n.clone()]),
-                        Land::Ireland => trf("{} Irish census", &["", " Irish census"], &[n.clone()]),
-                        _ => trf("{} Norwegian census", &["", " Norwegian census"], &[n.clone()]),
+                        Land::Us => trf("{} US census", &["", " US census"], std::slice::from_ref(&n)),
+                        Land::Uk => trf("{} UK census", &["", " UK census"], std::slice::from_ref(&n)),
+                        Land::Canada => trf("{} Canadian census", &["", " Canadian census"], std::slice::from_ref(&n)),
+                        Land::Ireland => trf("{} Irish census", &["", " Irish census"], std::slice::from_ref(&n)),
+                        _ => trf("{} Norwegian census", &["", " Norwegian census"], std::slice::from_ref(&n)),
                     };
                     let mut why = vec![age_then(y - b)];
                     if died.is_none() && y > at.last().map_or(0, |x| x.0) {
                         why.push(tr("if still living").into());
                     }
                     // someone of the household whose page is found already
-                    let home = if y - b < 18 { [father, mother].into_iter().flatten().collect::<Vec<_>>() } else { fams.iter().filter(|f| yr(&f.md).map_or(true, |m| m <= y)).flat_map(|f| [f.h, f.w]).flatten().filter(|x| *x != id).collect() };
-                    if let Some(h) = home.into_iter().find(|h| self.people.get(h).is_some_and(|x| yr(&x.dd).map_or(true, |d| d >= y)) && self.known(&ix, *h).census(y)) {
+                    let home = if y - b < 18 { [father, mother].into_iter().flatten().collect::<Vec<_>>() } else { fams.iter().filter(|f| yr(&f.md).is_none_or(|m| m <= y)).flat_map(|f| [f.h, f.w]).flatten().filter(|x| *x != id).collect() };
+                    if let Some(h) = home.into_iter().find(|h| self.people.get(h).is_some_and(|x| yr(&x.dd).is_none_or(|d| d >= y)) && self.known(&ix, *h).census(y)) {
                         why.push(trf("already found for {}, so try the same page", &["already found for ", ", so try the same page"], &[label(h)]));
                     } else if let Some((wy, w)) = near {
                         why.push(trf("in {} in {}", &["in ", " in ", ""], &[w.clone(), wy.to_string()]));
@@ -345,7 +345,7 @@ impl Db {
             let in_us = |from: i32, to: i32| {
                 let before = lands.iter().rev().find(|x| x.0 <= to).map(|x| x.1);
                 let after = lands.iter().find(|x| x.0 >= from).map(|x| x.1);
-                before == Some(Land::Us) && after.map_or(true, |a| a == Land::Us)
+                before == Some(Land::Us) && after.is_none_or(|a| a == Land::Us)
             };
             let alive = |y: i32| b < y && died.map_or(y - b < 80, |d| d > y);
             let age = |y: i32| age_then(y - b);

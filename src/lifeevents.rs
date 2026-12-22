@@ -79,7 +79,7 @@ impl Db {
         }
         // within their lifetime (a family event before birth or after death is left out)
         let in_life = |y: Option<i32>| match y {
-            Some(y) => by.map_or(true, |b| y >= b) && dy.map_or(true, |d| y <= d),
+            Some(y) => by.is_none_or(|b| y >= b) && dy.is_none_or(|d| y <= d),
             None => false,
         };
         for fid in self.fams_of(id) {

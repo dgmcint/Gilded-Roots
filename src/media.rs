@@ -719,7 +719,7 @@ impl App {
             match try_device(&dev, &buf, &peak) {
                 Ok((stream, channels, rate)) => {
                     self.rec = Some(Recorder { _stream: stream, buf, channels, rate, started: std::time::Instant::now(), person, peak });
-                    self.status = crate::i18n::trf("Recording from {}. Watch the level bar: if it stays empty when you talk, pick a different microphone.", &["Recording from ", ". Watch the level bar: if it stays empty when you talk, pick a different microphone."], &[(name).to_string()]);
+                    self.status = crate::i18n::trf("Recording from {}. Watch the level bar: if it stays empty when you talk, pick a different microphone.", &["Recording from ", ". Watch the level bar: if it stays empty when you talk, pick a different microphone."], std::slice::from_ref(&(name)));
                     return;
                 }
                 Err(e) => last = format!("{}: {}", name, e),
@@ -869,7 +869,7 @@ impl App {
             if kind != crate::memories::ALBUMS {
                 ui.add_enabled_ui(self.sel.is_some(), |ui| {
                     ui.menu_button(RichText::new(crate::i18n::tr("+ Add")).strong(), |ui| {
-                        ui.label(RichText::new(crate::i18n::trf("For {}", &["For ", ""], &[(sel_name).to_string()])).small().weak());
+                        ui.label(RichText::new(crate::i18n::trf("For {}", &["For ", ""], std::slice::from_ref(&(sel_name)))).small().weak());
                         if ui.button(crate::i18n::tr("Photos, documents or recordings...")).clicked() {
                             *act = Some(Action::AttachFiles);
                             ui.close_menu();
@@ -921,12 +921,11 @@ impl App {
             ui.checkbox(&mut self.gal_only, crate::i18n::tr("Only the selected person"));
             ui.add(egui::TextEdit::singleline(&mut self.gal_find).hint_text(crate::i18n::tr("Filter by name or caption")).desired_width(220.0));
             ui.separator();
-            if !self.x.gal_pick {
-                if ui.button(crate::i18n::tr("Select...")).on_hover_text(crate::i18n::tr("Click several items to tick them, then remove them in one go")).clicked() {
+            if !self.x.gal_pick
+                && ui.button(crate::i18n::tr("Select...")).on_hover_text(crate::i18n::tr("Click several items to tick them, then remove them in one go")).clicked() {
                     self.x.gal_pick = true;
                     self.x.gal_sel.clear();
                 }
-            }
             ui.separator();
             if ui.checkbox(&mut self.settings.mem_group, crate::i18n::tr("Group by person")).on_hover_text(crate::i18n::tr("Under each person's name, the home person's family first; untick for one even grid")).changed() {
                 save_settings(&self.settings);
@@ -973,7 +972,7 @@ impl App {
     fn unlinked_view(&mut self, ui: &mut egui::Ui, _act: &mut Option<Action>) {
         // reading the folder takes a moment with thousands of files: done when the tree changes
         // or Refresh is pressed
-        if self.x.unlinked.as_ref().map_or(true, |u| u.0 != self.x.data_ver) {
+        if self.x.unlinked.as_ref().is_none_or(|u| u.0 != self.x.data_ver) {
             self.x.unlinked = Some((self.x.data_ver, std::sync::Arc::new(unlinked_files(&self.db))));
         }
         let files = self.x.unlinked.as_ref().map(|u| u.1.clone()).unwrap_or_default();
@@ -1037,7 +1036,7 @@ impl App {
             }
         }
         if let Some(f) = remove {
-            let n = move_to_removed(&[f.clone()]);
+            let n = move_to_removed(std::slice::from_ref(&f));
             self.status = if n == 1 { format!("Moved {} to the Removed files folder.", f) } else { format!("Could not move {}.", f) };
             self.x.unlinked = None;
         }
@@ -1562,7 +1561,7 @@ impl App {
         let mut open = true;
         let mut save = false;
         let who = self.db.people.get(&st.who).map(styled_name).unwrap_or_default();
-        crate::look::window(crate::look::wtitle(crate::i18n::trf("Story about {}", &["Story about ", ""], &[(who).to_string()]))).id(egui::Id::new("story_win")).open(&mut open).default_size([620.0, 520.0]).show(ctx, |ui| {
+        crate::look::window(crate::look::wtitle(crate::i18n::trf("Story about {}", &["Story about ", ""], std::slice::from_ref(&(who))))).id(egui::Id::new("story_win")).open(&mut open).default_size([620.0, 520.0]).show(ctx, |ui| {
             ui.add(egui::TextEdit::singleline(&mut st.title).hint_text(crate::i18n::tr("Title, for example \"How Grandpa met Grandma\"")).font(egui::TextStyle::Heading).desired_width(f32::INFINITY));
             ui.add_space(4.0);
             egui::ScrollArea::vertical().max_height(400.0).show(ui, |ui| {
@@ -1595,7 +1594,7 @@ impl App {
                         }
                     }
                     self.dirty = true;
-                    self.status = crate::i18n::trf("Saved the story \"{}\".", &["Saved the story \"", "\"."], &[(title).to_string()]);
+                    self.status = crate::i18n::trf("Saved the story \"{}\".", &["Saved the story \"", "\"."], std::slice::from_ref(&(title)));
                 }
                 Err(e) => self.status = crate::i18n::trf("Could not save the story: {}", &["Could not save the story: ", ""], &[(e).to_string()]),
             }

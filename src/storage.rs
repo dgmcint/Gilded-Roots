@@ -433,7 +433,7 @@ pub(crate) fn load_import(path: &Path) -> Result<ImportSource, String> {
     }
     let mut src = ImportSource { path: path.to_path_buf(), text: None, json: None, charset: String::new(), program: String::new(), warnings: Vec::new(), tmp: None };
     // One of this app's own tree files (tree.json or a backup)?
-    let trimmed = b.iter().skip_while(|c| c.is_ascii_whitespace() || **c == 0xEF || **c == 0xBB || **c == 0xBF).next();
+    let trimmed = b.iter().find(|c| !(c.is_ascii_whitespace() || **c == 0xEF || **c == 0xBB || **c == 0xBF));
     if trimmed == Some(&b'{') {
         return match serde_json::from_slice::<Db>(&b) {
             Ok(mut db) if !db.people.is_empty() => {
@@ -860,7 +860,7 @@ pub(crate) fn atomic_write_with(path: &Path, data: &[u8], writer: &dyn Fn(&mut s
         Ok(back) if back.len() == data.len() && fnv64(&back) == fnv64(data) => {}
         Ok(_) => {
             let _ = std::fs::remove_file(&tmp);
-            return Err(std::io::Error::new(std::io::ErrorKind::Other, "the file on disk did not match what was written"));
+            return Err(std::io::Error::other("the file on disk did not match what was written"));
         }
         Err(e) => {
             let _ = std::fs::remove_file(&tmp);

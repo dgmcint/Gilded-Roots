@@ -271,7 +271,7 @@ impl App {
             egui::TopBottomPanel::top("save_err").show(ctx, |ui| {
                 ui.colored_label(
                     Color32::from_rgb(225, 70, 70),
-                    crate::i18n::trf("Your latest changes could not be saved: {}. Your tree is still open in the app and it will keep trying. Free up space or fix the folder, and use File > GEDCOM: import and export now to keep a copy.", &["Your latest changes could not be saved: ", ". Your tree is still open in the app and it will keep trying. Free up space or fix the folder, and use File > GEDCOM: import and export now to keep a copy."], &[(err).to_string()]),
+                    crate::i18n::trf("Your latest changes could not be saved: {}. Your tree is still open in the app and it will keep trying. Free up space or fix the folder, and use File > GEDCOM: import and export now to keep a copy.", &["Your latest changes could not be saved: ", ". Your tree is still open in the app and it will keep trying. Free up space or fix the folder, and use File > GEDCOM: import and export now to keep a copy."], std::slice::from_ref(&(err))),
                 );
             });
         }
@@ -374,7 +374,7 @@ impl App {
                     });
                     crate::look::window(crate::look::wtitle(crate::i18n::tr("Unsaved changes"))).collapsible(false).resizable(false).order(egui::Order::Tooltip).pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center()).show(ctx, |ui| {
                         ui.set_max_width(380.0);
-                        ui.label(crate::i18n::trf("You have changed {} and not pressed Save.", &["You have changed ", " and not pressed Save."], &[(name).to_string()]));
+                        ui.label(crate::i18n::trf("You have changed {} and not pressed Save.", &["You have changed ", " and not pressed Save."], std::slice::from_ref(&(name))));
                         ui.add_space(8.0);
                         ui.horizontal(|ui| {
                             if ui.button(crate::i18n::tr("Save")).clicked() {
@@ -422,7 +422,7 @@ impl App {
             match pdfview::PdfView::open(&p, &t) {
                 Ok(v) => self.x.pdf = Some(v),
                 Err(e) => {
-                    self.status = crate::i18n::trf("{} Opening it in your PDF app instead.", &["", " Opening it in your PDF app instead."], &[(e).to_string()]);
+                    self.status = crate::i18n::trf("{} Opening it in your PDF app instead.", &["", " Opening it in your PDF app instead."], std::slice::from_ref(&(e)));
                     open_path(&p);
                 }
             }
@@ -518,7 +518,7 @@ impl App {
             self.x.track_at = Some(now + std::time::Duration::from_millis(250));
             ctx.request_repaint_after(std::time::Duration::from_millis(300));
         }
-        if self.x.track_at.map_or(false, |t| now >= t) {
+        if self.x.track_at.is_some_and(|t| now >= t) {
             self.x.track_at = None;
             if self.track() {
                 self.dirty = true;

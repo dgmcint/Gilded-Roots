@@ -106,7 +106,7 @@ impl App {
                         ui.horizontal(|ui| {
                             ui.label(RichText::new(crate::i18n::trf("Person ID #{}", &["Person ID #", ""], &[(id).to_string()])).small().weak());
                             if let Some(old) = old_id(&self.db.people[&id]) {
-                                ui.label(RichText::new(crate::i18n::trf("(Old ID #{})", &["(Old ID #", ")"], &[(old).to_string()])).small().weak()).on_hover_text(crate::i18n::tr("This person's number before the tree was renumbered (Tools > Renumber people)"));
+                                ui.label(RichText::new(crate::i18n::trf("(Old ID #{})", &["(Old ID #", ")"], std::slice::from_ref(&(old)))).small().weak()).on_hover_text(crate::i18n::tr("This person's number before the tree was renumbered (Tools > Renumber people)"));
                             }
                             if self.db.home == Some(id) {
                                 ui.label(RichText::new(crate::i18n::tr("Home person")).small().weak());

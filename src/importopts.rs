@@ -142,7 +142,7 @@ pub(crate) fn import_people(db: &Db, c: &ImportChoices, root: Option<u32>) -> Op
         _ => db.people.keys().copied().collect(),
     };
     if c.no_living {
-        keep.retain(|id| db.people.get(id).map_or(false, |p| !probably_living(p)));
+        keep.retain(|id| db.people.get(id).is_some_and(|p| !probably_living(p)));
     }
     if keep.len() == db.people.len() {
         None
@@ -518,7 +518,7 @@ mod tests {
         assert_eq!(rep.people, 3, "people still come in");
         let ann = db.people.values().find(|p| p.given == "Ann").unwrap();
         assert!(ann.notes.is_empty() && db.notes.is_empty(), "no notes");
-        assert!(db.sources.is_empty() && ann.fx.get("BIRT").map_or(true, |e| e.cites.is_empty()), "no sources");
+        assert!(db.sources.is_empty() && ann.fx.get("BIRT").is_none_or(|e| e.cites.is_empty()), "no sources");
         assert!(!ann.events.iter().any(is_lds), "no LDS");
         assert!(ann.contact.is_empty() && ann.todos.is_empty() && ann.media.is_empty());
         assert!(ann.extra.is_empty(), "other details left out: {:?}", ann.extra.iter().map(|r| &r.text).collect::<Vec<_>>());

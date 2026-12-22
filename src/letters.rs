@@ -60,7 +60,7 @@ impl App {
             ui.checkbox(&mut self.x.letters_caps, crate::i18n::tr("Capitals"));
             for (group, letters) in LETTER_GROUPS {
                 ui.add_space(4.0);
-                ui.label(RichText::new(crate::i18n::trv(*group)).small().strong());
+                ui.label(RichText::new(crate::i18n::trv(group)).small().strong());
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing = egui::vec2(3.0, 3.0);
                     for c in letters.chars() {

@@ -250,9 +250,9 @@ impl App {
             }
             let meta = metaphone(&self.x.soundex_q);
             ui.horizontal(|ui| {
-                ui.label(RichText::new(crate::i18n::trf("Soundex code: {}", &["Soundex code: ", ""], &[(code).to_string()])).strong().size(16.0));
+                ui.label(RichText::new(crate::i18n::trf("Soundex code: {}", &["Soundex code: ", ""], std::slice::from_ref(&(code)))).strong().size(16.0));
                 ui.add_space(16.0);
-                ui.label(RichText::new(crate::i18n::trf("Metaphone: {}", &["Metaphone: ", ""], &[meta.clone()])).strong().size(16.0));
+                ui.label(RichText::new(crate::i18n::trf("Metaphone: {}", &["Metaphone: ", ""], std::slice::from_ref(&meta))).strong().size(16.0));
             });
             // surnames that share either code; how each one matches is shown beside it
             let mut same: BTreeMap<String, Vec<u32>> = BTreeMap::new();

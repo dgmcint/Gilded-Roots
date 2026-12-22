@@ -385,7 +385,7 @@ impl App {
     pub(crate) fn restore_path(&mut self, path: &Path) {
         let path = path.to_path_buf();
         if let Err(e) = verify_backup(&path) {
-            self.status = crate::i18n::trf("That backup is damaged and was not used: {}", &["That backup is damaged and was not used: ", ""], &[(e).to_string()]);
+            self.status = crate::i18n::trf("That backup is damaged and was not used: {}", &["That backup is damaged and was not used: ", ""], std::slice::from_ref(&(e)));
             self.notice = Some(self.status.clone());
             return;
         }
@@ -401,7 +401,7 @@ impl App {
                 self.status = crate::i18n::tr("Restored from that backup. Your previous tree was saved as the last backup.").to_string();
                 self.spawn_media_job(true);
             }
-            Err(e) => self.status = crate::i18n::trf("That file could not be read as a backup: {}", &["That file could not be read as a backup: ", ""], &[(e).to_string()]),
+            Err(e) => self.status = crate::i18n::trf("That file could not be read as a backup: {}", &["That file could not be read as a backup: ", ""], std::slice::from_ref(&(e))),
         }
     }
 }
@@ -516,13 +516,13 @@ impl App {
                             });
                             self.x.arch_job = Some(rx);
                         } else {
-                            self.status = crate::i18n::trf("Backup saved, but the second-copy folder {} is not available (is the drive plugged in?).", &["Backup saved, but the second-copy folder ", " is not available (is the drive plugged in?)."], &[(extra).to_string()]);
+                            self.status = crate::i18n::trf("Backup saved, but the second-copy folder {} is not available (is the drive plugged in?).", &["Backup saved, but the second-copy folder ", " is not available (is the drive plugged in?)."], std::slice::from_ref(&(extra)));
                         }
                     }
                 }
             }
             Err(e) => {
-                self.status = crate::i18n::trf("Backup failed: {}", &["Backup failed: ", ""], &[(e).to_string()]);
+                self.status = crate::i18n::trf("Backup failed: {}", &["Backup failed: ", ""], std::slice::from_ref(&(e)));
                 self.notice = Some(self.status.clone());
             }
         }

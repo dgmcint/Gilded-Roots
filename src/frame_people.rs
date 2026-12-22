@@ -64,7 +64,7 @@ impl App {
                 ui.label(RichText::new(crate::i18n::trf("Current home person: {}", &["Current home person: ", ""], &[(cur.clone().unwrap_or_else(|| "none chosen".into())).to_string()])).strong());
                 ui.add_space(6.0);
                 if let (Some(i), Some(l)) = (sel, sel_label.clone()) {
-                    if ui.button(crate::i18n::trf("Use the person selected now: {}", &["Use the person selected now: ", ""], &[(l).to_string()])).clicked() {
+                    if ui.button(crate::i18n::trf("Use the person selected now: {}", &["Use the person selected now: ", ""], std::slice::from_ref(&(l)))).clicked() {
                         chosen = Some(i);
                     }
                     ui.add_space(4.0);

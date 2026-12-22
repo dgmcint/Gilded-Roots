@@ -144,12 +144,11 @@ impl App {
                         long |= o.content_size.y > 150.0;
                     });
                 }
-                if long || all {
-                    if ui.link(RichText::new(if all { crate::i18n::tr("Show fewer") } else { crate::i18n::tr("Show all") }).small()).clicked() {
+                if (long || all)
+                    && ui.link(RichText::new(if all { crate::i18n::tr("Show fewer") } else { crate::i18n::tr("Show all") }).small()).clicked() {
                         all = !all;
                         ui.ctx().data_mut(|d| d.insert_temp(all_id, all));
                     }
-                }
             })
             .response
             .rect
@@ -1761,7 +1760,7 @@ impl App {
             for (o, role) in &assoc_of {
                 if let Some(p) = self.db.people.get(o) {
                     ui.horizontal_wrapped(|ui| {
-                        ui.weak(crate::i18n::trf("is the {} of", &["is the ", " of"], &[(role).to_string()]));
+                        ui.weak(crate::i18n::trf("is the {} of", &["is the ", " of"], std::slice::from_ref(role)));
                         if ui.link(display_name(p)).clicked() {
                             *act = Some(Action::Select(*o));
                         }

@@ -187,7 +187,7 @@ pub(crate) fn find_in(text: &str, find: &str, case: bool, whole: bool) -> Vec<(u
     while let Some(i) = hay[from..].find(&needle) {
         let s = from + i;
         let e = s + needle.len();
-        let word = |c: Option<char>| c.map_or(false, |c| c.is_alphanumeric() || c == '_');
+        let word = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_');
         if !whole || (!word(text[..s].chars().next_back()) && !word(text[e..].chars().next())) {
             out.push((s, e));
         }
@@ -424,7 +424,7 @@ pub(crate) fn note_tag_menu(ui: &mut egui::Ui, text: &mut String) {
     ui.menu_button(crate::i18n::tr("Add a tag"), |ui| {
         ui.label(RichText::new(crate::i18n::tr("Starts a new line with the topic, e.g. \"Military: \"")).small().weak());
         for t in NOTE_TAGS {
-            if ui.button(crate::i18n::trv(*t)).clicked() {
+            if ui.button(crate::i18n::trv(t)).clicked() {
                 if !text.is_empty() && !text.ends_with('\n') {
                     text.push('\n');
                 }

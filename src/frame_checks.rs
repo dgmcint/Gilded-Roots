@@ -128,7 +128,7 @@ impl App {
             let mut save_text: Option<String> = None;
             if let Some(r) = &self.report {
                 crate::look::window(crate::look::wtitle(crate::i18n::tr("Import report"))).open(&mut open).default_size([620.0, 520.0]).show(ctx, |ui| {
-                    ui.label(RichText::new(format!("{}", r.file)).strong());
+                    ui.label(RichText::new(r.file.to_string()).strong());
                     let mut from = String::new();
                     if !r.program.is_empty() {
                         from.push_str(&format!("Written by {}. ", r.program));

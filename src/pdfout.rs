@@ -94,7 +94,7 @@ fn glyph(face: Face, ch: char) -> Glyph {
         // the plain sans has no Greek; the serif does
         .or_else(|| of(if matches!(face, Face::SansBold | Face::SerifBold) { 1 } else { 0 }))
         .or_else(|| (5..5 + other_fonts().len()).find_map(of))
-        .unwrap_or_else(|| Glyph { font: own, id: 0, adv: 0.5, ch })
+        .unwrap_or(Glyph { font: own, id: 0, adv: 0.5, ch })
 }
 
 fn right_to_left(c: char) -> bool {

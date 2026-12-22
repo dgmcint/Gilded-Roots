@@ -131,8 +131,8 @@ pub fn x_share(k: usize, root_male: bool) -> f32 {
     }
     let child = k / 2;
     let up = x_share(child, root_male);
-    let child_male = if child == 1 { root_male } else { child % 2 == 0 };
-    match (child_male, k % 2 == 0) {
+    let child_male = if child == 1 { root_male } else { child.is_multiple_of(2) };
+    match (child_male, k.is_multiple_of(2)) {
         (true, true) => 0.0,
         (true, false) => up,
         (false, _) => up / 2.0,
@@ -327,7 +327,7 @@ impl App {
                 let (a0, a1) = self.fan_span(g, i);
                 // in the X-DNA view: men blue and women rose where X-DNA can come from, grey elsewhere
                 let x_none = x_mode.is_some_and(|m| x_share(k, m) == 0.0);
-                let paternal = if x_mode.is_some() { k % 2 == 0 } else { i < n / 2 };
+                let paternal = if x_mode.is_some() { k.is_multiple_of(2) } else { i < n / 2 };
                 let is_h = hovered == Some((g, i));
                 let grey = if dark { Color32::from_gray(58) } else { Color32::from_gray(234) };
                 let gap = if self.x.fan_gaps { who.map(|id| gap_level(&self.db.people[&id]).0) } else { None };
@@ -805,7 +805,7 @@ impl App {
                             (Some(_), _) if gap == Some(2) => "#f6dea0",
                             (Some(_), _) if gap.is_some() => "#f2beb8",
                             (Some(_), Some(m)) if x_share(n + i, m) == 0.0 => "#f0f0f0",
-                            (Some(_), Some(_)) => if (n + i) % 2 == 0 { "#cfdff4" } else { "#f5d2de" },
+                            (Some(_), Some(_)) => if (n + i).is_multiple_of(2) { "#cfdff4" } else { "#f5d2de" },
                             (Some(_), None) => if i < n / 2 { "#dde6f3" } else { "#f3dde3" },
                         };
                         s.push_str(&format!("<path d=\"M{x1:.1},{y1:.1} A{ro:.1},{ro:.1} 0 {large} 1 {x2:.1},{y2:.1} L{x3:.1},{y3:.1} A{ri:.1},{ri:.1} 0 {large} 0 {x4:.1},{y4:.1} Z\" fill=\"{fill}\" stroke=\"#666\" stroke-width=\"0.8\"/>"));
@@ -897,7 +897,7 @@ impl App {
 /// "3rd great-grandmother (father's side)".
 pub(crate) fn ancestor_word(k: usize) -> String {
     let gen = (usize::BITS - 1 - k.leading_zeros()) as usize;
-    let male = k % 2 == 0;
+    let male = k.is_multiple_of(2);
     let who = if male { "father" } else { "mother" };
     // which side: the first step from the person (the second-highest bit of k)
     let fathers_side = gen >= 2 && (k >> (gen - 1)) & 1 == 0;

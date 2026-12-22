@@ -279,7 +279,7 @@ pub(crate) fn status_picker(ui: &mut eframe::egui::Ui, id: impl std::hash::Hash,
             stat.clear();
         }
         for (k, l) in ORD_STATUS {
-            if ui.selectable_label(stat.trim().eq_ignore_ascii_case(k), crate::i18n::trv(*l)).clicked() {
+            if ui.selectable_label(stat.trim().eq_ignore_ascii_case(k), crate::i18n::trv(l)).clicked() {
                 *stat = k.to_string();
             }
         }

@@ -56,7 +56,7 @@ fn name_of(db: &Db, id: u32) -> String {
 /// "Name [ID] (1850-1920)"
 fn name_years(db: &Db, id: u32) -> String {
     let Some(p) = db.people.get(&id) else { return format!("[{id}]") };
-    let y = |d: &str| d.split(|c: char| !c.is_ascii_digit()).filter(|t| t.len() == 4).last().unwrap_or("").to_string();
+    let y = |d: &str| d.split(|c: char| !c.is_ascii_digit()).rfind(|t| t.len() == 4).unwrap_or("").to_string();
     let (b, d) = (y(&p.bd), y(&p.dd));
     if b.is_empty() && d.is_empty() { name_of(db, id) } else { format!("{} ({b}-{d})", name_of(db, id)) }
 }

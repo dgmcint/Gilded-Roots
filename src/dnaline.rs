@@ -247,7 +247,7 @@ impl App {
                 if editing {
                     egui::ComboBox::from_id_salt("line_level").selected_text(if t.level.is_empty() { "Choose".to_string() } else { t.level.clone() }).width(220.0).show_ui(ui, |ui| {
                         for l in if y { Y_LEVELS } else { MT_LEVELS } {
-                            if ui.selectable_label(t.level == *l, crate::i18n::trv(*l)).clicked() {
+                            if ui.selectable_label(t.level == *l, crate::i18n::trv(l)).clicked() {
                                 t.level = l.to_string();
                                 changed = true;
                             }
@@ -716,7 +716,7 @@ impl App {
                     egui::ComboBox::from_id_salt("line_cmp").selected_text(if m.compared.is_empty() { "Choose".to_string() } else { m.compared.clone() }).show_ui(ui, |ui| {
                         let opts: &[&str] = if y { &["12", "25", "37", "67", "111", "Big Y"] } else { &["HVR1", "HVR1 and HVR2", "Full sequence"] };
                         for o in opts {
-                            if ui.selectable_label(m.compared == *o, crate::i18n::trv(*o)).clicked() {
+                            if ui.selectable_label(m.compared == *o, crate::i18n::trv(o)).clicked() {
                                 m.compared = o.to_string();
                             }
                         }
@@ -792,7 +792,7 @@ impl App {
                 let headers = rows[0].clone();
                 egui::Grid::new("line_imp").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
                     for (fi, f) in LINE_FIELDS.iter().enumerate() {
-                        ui.label(crate::i18n::trv(*f));
+                        ui.label(crate::i18n::trv(f));
                         let shown = cols[fi].and_then(|c| headers.get(c)).cloned().unwrap_or_else(|| "(not in this file)".to_string());
                         egui::ComboBox::from_id_salt(("line_imp_col", fi)).selected_text(shown).width(240.0).show_ui(ui, |ui| {
                             if ui.selectable_label(cols[fi].is_none(), crate::i18n::tr("(not in this file)")).clicked() {
@@ -814,7 +814,7 @@ impl App {
                     for m in found.iter_mut() {
                         m.compared = lv.clone();
                     }
-                    ui.label(RichText::new(crate::i18n::trf("The file has no markers column, so each match is marked as compared at your test level ({}).", &["The file has no markers column, so each match is marked as compared at your test level (", ")."], &[(level).to_string()])).small().weak());
+                    ui.label(RichText::new(crate::i18n::trf("The file has no markers column, so each match is marked as compared at your test level ({}).", &["The file has no markers column, so each match is marked as compared at your test level (", ")."], std::slice::from_ref(&(level)))).small().weak());
                 }
                 let have: HashSet<String> = self.db.dna[si].line.matches.iter().map(|m| m.name.to_lowercase()).collect();
                 let new: Vec<LineMatch> = found.into_iter().filter(|m| !have.contains(&m.name.to_lowercase())).collect();

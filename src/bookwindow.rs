@@ -43,7 +43,7 @@ fn start(word: &str, what: &str, otherwise: impl FnOnce() + Send + 'static) -> b
         // the pipe is held open for as long as the window is, and closes with Gilded Roots
         let done = child.wait();
         drop(pipe);
-        if !done.map_or(false, |s| s.success()) {
+        if !done.is_ok_and(|s| s.success()) {
             otherwise();
         }
     });
@@ -67,7 +67,7 @@ pub(crate) fn run_if_asked() {
 }
 
 fn ours(url: &str) -> bool {
-    url.strip_prefix("http://127.0.0.1:").and_then(|r| r.split_once('/')).map_or(false, |(port, key)| port.parse::<u16>().is_ok() && key.len() > 20)
+    url.strip_prefix("http://127.0.0.1:").and_then(|r| r.split_once('/')).is_some_and(|(port, key)| port.parse::<u16>().is_ok() && key.len() > 20)
 }
 
 const fn have() -> bool {

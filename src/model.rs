@@ -421,7 +421,7 @@ pub(crate) fn kind_picker(ui: &mut egui::Ui, salt: impl std::hash::Hash + Copy, 
     let shown = if kind.is_empty() { tr("Other").to_string() } else { builtins.iter().find(|b| **b == kind.as_str()).map(|b| crate::i18n::trv(b).to_string()).unwrap_or_else(|| kind.clone()) };
     egui::ComboBox::from_id_salt(salt).selected_text(shown).width(140.0).show_ui(ui, |ui| {
         for k in builtins.iter() {
-            ui.selectable_value(kind, k.to_string(), crate::i18n::trv(*k));
+            ui.selectable_value(kind, k.to_string(), crate::i18n::trv(k));
         }
         if !custom.is_empty() {
             ui.separator();

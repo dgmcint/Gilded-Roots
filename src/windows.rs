@@ -37,7 +37,7 @@ impl App {
             ui.radio_value(&mut self.x.renum_how, 2, crate::i18n::tr("Alphabetical by surname, then given names"));
             if self.x.renum_how == 0 {
                 match &home {
-                    Some(h) => ui.label(RichText::new(crate::i18n::trf("{} (the home person) becomes number 1.", &["", " (the home person) becomes number 1."], &[(h).to_string()])).small()),
+                    Some(h) => ui.label(RichText::new(crate::i18n::trf("{} (the home person) becomes number 1.", &["", " (the home person) becomes number 1."], std::slice::from_ref(h))).small()),
                     None => ui.label(RichText::new(crate::i18n::tr("No home person is set, so the first person in the tree becomes number 1. (Search > Home person... chooses one.)")).small()),
                 };
             }
@@ -179,7 +179,7 @@ impl App {
                     let added: Vec<u32> = self.db.people.keys().filter(|k| !old.people.contains_key(k)).copied().collect();
                     self.x.ver = Some((n, old, (gone, changed, added)));
                 }
-                Err(e) => self.status = crate::i18n::trf("That saved version could not be read: {}", &["That saved version could not be read: ", ""], &[(e).to_string()]),
+                Err(e) => self.status = crate::i18n::trf("That saved version could not be read: {}", &["That saved version could not be read: ", ""], std::slice::from_ref(&(e))),
             }
         }
         if let Some(id) = bring_back {
@@ -194,7 +194,7 @@ impl App {
                     diff.1.retain(|x| *x != id);
                     self.x.next_label = Some(format!("Brought back {} from a saved version", name));
                     self.dirty = true;
-                    self.status = crate::i18n::trf("{} is back as they were that day. Edit > Undo takes it away again.", &["", " is back as they were that day. Edit > Undo takes it away again."], &[(name).to_string()]);
+                    self.status = crate::i18n::trf("{} is back as they were that day. Edit > Undo takes it away again.", &["", " is back as they were that day. Edit > Undo takes it away again."], std::slice::from_ref(&(name)));
                 }
             }
         }
@@ -578,7 +578,7 @@ impl App {
                 match r {
                     Ok(s) => self.status = s,
                     Err(e) => {
-                        self.status = crate::i18n::trf("The archive could not be made: {}", &["The archive could not be made: ", ""], &[(e).to_string()]);
+                        self.status = crate::i18n::trf("The archive could not be made: {}", &["The archive could not be made: ", ""], std::slice::from_ref(&(e)));
                         self.notice = Some(self.status.clone());
                     }
                 }
@@ -799,7 +799,7 @@ impl App {
                                 self.settings.current_tree = new.clone();
                                 save_settings(&self.settings);
                             }
-                            self.status = crate::i18n::trf("Renamed to {}.", &["Renamed to ", "."], &[(new).to_string()]);
+                            self.status = crate::i18n::trf("Renamed to {}.", &["Renamed to ", "."], std::slice::from_ref(&(new)));
                         } else {
                             self.status = crate::i18n::tr("That tree could not be renamed (is a file in it open in another program?).").into();
                         }
@@ -992,7 +992,7 @@ impl App {
                                     }
                                 });
                                 // one click: every spelling becomes the one used most
-                                if ui.small_button(crate::i18n::trf("Use \"{}\" for all", &["Use \"", "\" for all"], &[best.clone()])).clicked() {
+                                if ui.small_button(crate::i18n::trf("Use \"{}\" for all", &["Use \"", "\" for all"], std::slice::from_ref(&best))).clicked() {
                                     do_many = g.iter().filter(|v| **v != best).map(|v| (v.clone(), best.clone())).collect();
                                 }
                                 ui.separator();
@@ -1031,7 +1031,7 @@ impl App {
                 });
                 ui.separator();
                 let mut rows = list.clone();
-                rows.sort_by(|a, b| parse_date(&a.2).0.cmp(&parse_date(&b.2).0));
+                rows.sort_by_key(|a| parse_date(&a.2).0);
                 egui::ScrollArea::vertical().id_salt("pl_people").auto_shrink([false, false]).show(ui, |ui| {
                     egui::Grid::new("pl_grid").num_columns(3).striped(true).spacing([16.0, 4.0]).show(ui, |ui| {
                         for (id, what, date) in &rows {

@@ -286,7 +286,6 @@ pub(crate) fn to_html(text: &str) -> String {
 }
 
 /// A note as plain text without its marks (for places that cannot show formatting).
-#[allow(dead_code)]
 pub(crate) fn to_plain(text: &str) -> String {
     text.split('\n')
         .map(|line| {

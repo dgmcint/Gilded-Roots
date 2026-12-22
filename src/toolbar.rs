@@ -386,7 +386,7 @@ pub(crate) fn tool_row(ui: &mut egui::Ui, which: &str, tools: &[Tool], settings:
                 ui.painter().galley(pos2(ir.max.x + 5.0, rect.center().y - g.size().y / 2.0), g, col);
             }
             let tip = if t.tip.is_empty() { t.label.to_string() } else { t.tip.clone() };
-            let resp = if t.enabled { resp.on_hover_text(tip) } else { resp.on_hover_text(crate::i18n::trf("{} (not available here)", &["", " (not available here)"], &[(tip).to_string()])) };
+            let resp = if t.enabled { resp.on_hover_text(tip) } else { resp.on_hover_text(crate::i18n::trf("{} (not available here)", &["", " (not available here)"], std::slice::from_ref(&(tip)))) };
             if resp.clicked() && t.enabled {
                 clicked = Some(t.id);
             }
@@ -401,7 +401,7 @@ pub(crate) fn tool_row(ui: &mut egui::Ui, which: &str, tools: &[Tool], settings:
 impl App {
     /// The main toolbar: the same on every tab.
     pub(crate) fn main_toolbar(&mut self, ui: &mut egui::Ui, act: &mut Option<Action>) {
-        let has = self.sel.map_or(false, |s| self.db.people.contains_key(&s));
+        let has = self.sel.is_some_and(|s| self.db.people.contains_key(&s));
         let tools = vec![
             Tool::new("home", Icon::Home, crate::i18n::tr("Home person"), crate::i18n::tr("Go to the home person (Home key)")).enabled(self.db.home.is_some() || has),
             Tool::new(GAP, Icon::Back, "", ""),

@@ -122,7 +122,7 @@ impl App {
                     });
                 }
                 Some(Some(v)) if newer(v, mine) => {
-                    ui.heading(crate::i18n::trf("Gilded Roots {} is ready", &["Gilded Roots ", " is ready"], &[v.clone()]));
+                    ui.heading(crate::i18n::trf("Gilded Roots {} is ready", &["Gilded Roots ", " is ready"], std::slice::from_ref(v)));
                     ui.label(crate::i18n::trf("You have version {}.", &["You have version ", "."], &[mine.to_string()]));
                     ui.add_space(4.0);
                     ui.label(tr("It is free, and it is up to you. Your tree stays where it is: download the new version and install it over this one. Make a backup first."));

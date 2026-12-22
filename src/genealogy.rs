@@ -775,11 +775,10 @@ impl Db {
                         v.push((*id, format!("Age at death would be {}", d - b)));
                     }
                 }
-                (Some(b), None) => {
-                    if !p.living && cy - b > 110 {
+                (Some(b), None)
+                    if !p.living && cy - b > 110 => {
                         v.push((*id, "Born over 110 years ago with no death date (add one, or tick Living)".to_string()));
                     }
-                }
                 _ => {}
             }
             if let Some(b) = by {
@@ -1074,9 +1073,7 @@ impl Db {
                         why.push("one copy has less detail");
                     }
                     for k in [x, y] {
-                        if !cache.contains_key(&k) {
-                            cache.insert(k, self.rel_names_ix(&ix, k));
-                        }
+                        cache.entry(k).or_insert_with(|| self.rel_names_ix(&ix, k));
                     }
                     let (ra, rb) = (&cache[&x], &cache[&y]);
                     if !ra.is_disjoint(rb) {
@@ -1107,7 +1104,7 @@ impl Db {
         // Marriages and other family details of a living person are private too.
         let living: HashSet<u32> = d.people.iter().filter(|(_, p)| p.living).map(|(k, _)| *k).collect();
         for f in d.fams.values_mut() {
-            let touches = f.h.map_or(false, |x| living.contains(&x)) || f.w.map_or(false, |x| living.contains(&x)) || f.more.iter().any(|(_, x)| living.contains(x));
+            let touches = f.h.is_some_and(|x| living.contains(&x)) || f.w.is_some_and(|x| living.contains(&x)) || f.more.iter().any(|(_, x)| living.contains(x));
             if touches {
                 *f = Family { h: f.h, w: f.w, kids: f.kids.clone(), more: f.more.clone(), ..Default::default() };
             }
@@ -1125,8 +1122,8 @@ impl Db {
             let d = m[&n];
             let (f, mo) = self.parents(n);
             for p in [f, mo].into_iter().flatten() {
-                if !m.contains_key(&p) {
-                    m.insert(p, d + 1);
+                if let std::collections::hash_map::Entry::Vacant(e) = m.entry(p) {
+                    e.insert(d + 1);
                     q.push_back(p);
                 }
             }
@@ -1310,7 +1307,7 @@ impl Db {
             }
         }
         for (id, p) in &self.people {
-            if old_id(p).map_or(false, |o| o.trim_start_matches('I').trim_matches('@') == n || o == n) && !out.iter().any(|x| x.0 == *id) {
+            if old_id(p).is_some_and(|o| o.trim_start_matches('I').trim_matches('@') == n || o == n) && !out.iter().any(|x| x.0 == *id) {
                 out.push((*id, true));
             }
         }
@@ -1610,7 +1607,7 @@ pub(crate) fn place_fixes(uses: &[(String, usize)]) -> Vec<PlaceFix> {
             }
         }
     }
-    out.sort_by(|a, b| a.from.to_lowercase().cmp(&b.from.to_lowercase()));
+    out.sort_by_key(|a| a.from.to_lowercase());
     out
 }
 

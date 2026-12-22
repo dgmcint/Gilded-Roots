@@ -246,7 +246,7 @@ impl App {
                 ui.horizontal_wrapped(|ui| {
                     for (k, l) in COLUMNS {
                         let mut on = d.cols.iter().any(|c| c == k);
-                        if ui.checkbox(&mut on, crate::i18n::trv(*l)).changed() {
+                        if ui.checkbox(&mut on, crate::i18n::trv(l)).changed() {
                             if on {
                                 d.cols.push(k.to_string());
                             } else {

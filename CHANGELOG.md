@@ -27,6 +27,11 @@ Major work so far, in the order it was done.
   family's history survives even if the program, the tree and its backups were all damaged. Also
   **File > Save a family record (plain text)...** at any time.
 - **Polish**, **Danish**, **Czech**, **Finnish**, **Hungarian**, **Russian** and **Ukrainian** in View > Language.
+- **Automatic** (and pressing Light or Dark when it is already on) keeps the colour scheme; before, it fell back to
+  plain charcoal, and Light afterwards to plain white.
+- Code review: Clippy clean, safer versions of the JSON and web-address libraries (serde_json 1.0.157, url 2.5.9),
+  and a test that feeds damaged Word, OpenDocument, Pages, RTF, email, Outlook, spreadsheet, recording, FASTA,
+  Y-STR, ethnicity, Ancestral Quest and GEDCOM files to every reader (57,000 in a long run, none crashed).
 - **The branch tree** (DNA certificate, second page): the main branches of the Y-DNA or mtDNA tree from Y-chromosome
   Adam or Mitochondrial Eve, colored by where each branch is most common today, with the way down to your branch drawn
   strong and starred, and every step of that way listed beside it. **Path to my branch** on the DNA tab takes the

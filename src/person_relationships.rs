@@ -148,7 +148,7 @@ impl App {
                                     f.kind.clear();
                                 }
                                 for k in PARTNER_KINDS {
-                                    if ui.selectable_label(f.kind == *k, crate::i18n::trv(*k)).clicked() {
+                                    if ui.selectable_label(f.kind == *k, crate::i18n::trv(k)).clicked() {
                                         f.kind = k.to_string();
                                     }
                                 }
@@ -301,7 +301,7 @@ impl App {
                             ui.label("as");
                             egui::ComboBox::from_id_salt(("arole", i)).selected_text(a.role.clone()).width(120.0).show_ui(ui, |ui| {
                                 for r in ASSOC_ROLES {
-                                    ui.selectable_value(&mut a.role, r.to_string(), crate::i18n::trv(*r));
+                                    ui.selectable_value(&mut a.role, r.to_string(), crate::i18n::trv(r));
                                 }
                             });
                             ui.add(egui::TextEdit::singleline(&mut a.role).desired_width(100.0));
@@ -319,7 +319,7 @@ impl App {
                     ui.label(crate::i18n::tr("Add:"));
                     egui::ComboBox::from_id_salt("newarole").selected_text(self.assoc_role.clone()).width(120.0).show_ui(ui, |ui| {
                         for r in ASSOC_ROLES {
-                            ui.selectable_value(&mut self.assoc_role, r.to_string(), crate::i18n::trv(*r));
+                            ui.selectable_value(&mut self.assoc_role, r.to_string(), crate::i18n::trv(r));
                         }
                     });
                     ui.add(egui::TextEdit::singleline(&mut self.assoc_q).hint_text(crate::i18n::tr("search for the person")).desired_width(180.0));

@@ -41,7 +41,7 @@ fn table(head: &[&str], rows: &[Vec<String>]) -> String {
 /// An ordinance counts as recorded when it has a date, a temple or a status (such as
 /// "Child" or "Completed").
 fn recorded(e: &Option<Event>) -> bool {
-    e.as_ref().map_or(false, |e| [&e.date, &e.place, &e.temp, &e.stat].iter().any(|s| !s.trim().is_empty()))
+    e.as_ref().is_some_and(|e| [&e.date, &e.place, &e.temp, &e.stat].iter().any(|s| !s.trim().is_empty()))
 }
 
 impl App {
@@ -150,7 +150,7 @@ impl App {
             }
             3 => {
                 let ix = db.index();
-                let rows: Vec<Vec<String>> = people.iter().filter(|id| ix.child_of.get(id).map_or(true, |v| v.is_empty()) && ix.partner_in.get(id).map_or(true, |v| v.is_empty())).map(|id| {
+                let rows: Vec<Vec<String>> = people.iter().filter(|id| ix.child_of.get(id).is_none_or(|v| v.is_empty()) && ix.partner_in.get(id).is_none_or(|v| v.is_empty())).map(|id| {
                     let p = &db.people[id];
                     vec![id.to_string(), esc(&display_name(p)), dp(&p.bd, &p.bp), dp(&p.dd, &p.dp)]
                 }).collect();
@@ -225,7 +225,7 @@ impl App {
                     if surely_dead && p.dd.trim().is_empty() && p.bud.trim().is_empty() {
                         miss.push(2);
                     }
-                    if ix.child_of.get(id).map_or(true, |v| v.is_empty()) {
+                    if ix.child_of.get(id).is_none_or(|v| v.is_empty()) {
                         miss.push(3);
                     }
                     if p.sources.is_empty() {

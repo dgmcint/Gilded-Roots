@@ -108,7 +108,7 @@ pub(crate) fn set_language(code: &str) {
     let loaded = LOADED.get_or_init(|| Mutex::new(HashMap::new()));
     let t: &'static Table = {
         let mut g = loaded.lock().unwrap_or_else(|e| e.into_inner());
-        *g.entry(code.to_string()).or_insert_with(|| Box::leak(Box::new(parse(json))))
+        g.entry(code.to_string()).or_insert_with(|| Box::leak(Box::new(parse(json))))
     };
     TABLE.store(if t.is_empty() { std::ptr::null_mut() } else { t as *const Table as *mut Table }, Ordering::Release);
 }

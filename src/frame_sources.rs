@@ -119,7 +119,7 @@ impl App {
                                         egui::ComboBox::from_id_salt("srckind").selected_text(if s.kind.is_empty() { crate::i18n::tr("not set") } else { s.kind.as_str() }).width(200.0).show_ui(ui, |ui| {
                                             ui.selectable_value(&mut s.kind, String::new(), crate::i18n::tr("not set"));
                                             for k in SOURCE_KINDS {
-                                                ui.selectable_value(&mut s.kind, k.to_string(), crate::i18n::trv(*k));
+                                                ui.selectable_value(&mut s.kind, k.to_string(), crate::i18n::trv(k));
                                             }
                                         });
                                         ui.end_row();

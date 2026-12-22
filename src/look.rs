@@ -678,7 +678,7 @@ impl App {
                     let mut sys = self.settings.system_font;
                     ui.add_enabled_ui(own.is_some(), |ui| {
                         if ui.radio_value(&mut sys, true, match &own {
-                            Some(n) => crate::i18n::trf("The computer's own font ({})", &["The computer's own font (", ")"], &[n.clone()]),
+                            Some(n) => crate::i18n::trf("The computer's own font ({})", &["The computer's own font (", ")"], std::slice::from_ref(n)),
                             None => tr("The computer's own font (not found on this computer)").to_string(),
                         }).changed() {
                             changed = true;

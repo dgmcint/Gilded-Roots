@@ -74,7 +74,7 @@ impl App {
                 Only::OpenTasks => open_tasks > 0,
                 Only::Living => p.living,
                 Only::Bookmarked => self.db.bookmarks.contains(id),
-                Only::Group => self.db.groups.get(self.x.table_group).map_or(false, |g| g.ids.contains(id)),
+                Only::Group => self.db.groups.get(self.x.table_group).is_some_and(|g| g.ids.contains(id)),
                 Only::Doubtful => {
                     let weak = |c: &str| c == "uncertain" || c == "disputed";
                     p.fx.values().any(|e| weak(&e.conf)) || p.events.iter().any(|e| weak(&e.conf))
@@ -180,7 +180,7 @@ impl App {
                         ui.selectable_value(&mut self.x.table_only, v, crate::i18n::trv(l));
                     }
                     for (i, g) in self.db.groups.iter().enumerate() {
-                        if ui.selectable_label(self.x.table_only == Only::Group && self.x.table_group == i, crate::i18n::trf("Group: {}", &["Group: ", ""], &[(g.name).to_string()])).clicked() {
+                        if ui.selectable_label(self.x.table_only == Only::Group && self.x.table_group == i, crate::i18n::trf("Group: {}", &["Group: ", ""], std::slice::from_ref(&(g.name)))).clicked() {
                             self.x.table_only = Only::Group;
                             self.x.table_group = i;
                         }

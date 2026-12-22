@@ -836,7 +836,7 @@ pub fn to_v7(text: &str) -> String {
         out.extend(made);
     }
     out.push(node("TRLR", ""));
-    if !out.first().map_or(false, |h| h.tag == "HEAD") {
+    if !out.first().is_some_and(|h| h.tag == "HEAD") {
         out.insert(0, Node { xref: None, tag: "HEAD".into(), val: String::new(), kids: vec![Node { xref: None, tag: "GEDC".into(), val: String::new(), kids: vec![node("VERS", "7.0")] }] });
     }
     write_all(&out, true)

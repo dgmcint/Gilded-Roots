@@ -679,7 +679,7 @@ pub(crate) fn cert_scene(c: &Cert, o: &CertOpts, a4: bool) -> Scene {
     if o.line && kind != 0 && !c.line.is_empty() {
         let (lx, ly) = if two_cols { col2 } else { (text_x, ty) };
         let mut yy = heading(&mut sc, lx, ly, col_w, &lk, if y_dna { tr("The father's line in your tree") } else { tr("The mother's line in your tree") });
-        let room = (((max_y + if o.wide { 0.0 } else { 0.0 }) - yy) / 11.5).floor().max(0.0) as usize;
+        let room = ((max_y - yy) / 11.5).floor().max(0.0) as usize;
         let n = c.line.len().min(room.max(1));
         // the tester, then up to the earliest known, skipping the middle if there is not room
         let picks: Vec<usize> = if n >= c.line.len() {
@@ -912,7 +912,7 @@ fn draw_tree(sc: &mut Scene, lk: &Look, r: (f32, f32, f32, f32), y_dna: bool, ro
         }
     }
     let mut by_depth: Vec<&(&str, usize, bool)> = order.iter().filter(|o| !o.2).collect();
-    by_depth.sort_by(|a, b| b.1.cmp(&a.1));
+    by_depth.sort_by_key(|o| std::cmp::Reverse(o.1));
     for o in by_depth {
         let ys: Vec<f32> = kids(o.0).iter().filter_map(|k| pos.get(k).map(|p| p.1)).collect();
         let yy = (ys.iter().cloned().fold(f32::MAX, f32::min) + ys.iter().cloned().fold(f32::MIN, f32::max)) / 2.0;

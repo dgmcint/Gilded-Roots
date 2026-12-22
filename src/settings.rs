@@ -660,14 +660,17 @@ impl Settings {
     pub(crate) fn set_dark(&mut self, dark: bool) {
         // a scheme changes to its partner of the other kind (Leaf Green to Forest Green, Sky Blue to
         // Navy, a glass look to the glass of the other kind), so the look stays in the same family
-        // and never comes back as a colour picked long ago
-        if self.dark != dark {
-            if let Some(cur) = SCHEMES.iter().find(|s| self.is_scheme(s)) {
-                let to = partner(cur.name, dark);
-                if let Some(sc) = SCHEMES.iter().find(|s| s.name == to) {
-                    self.use_scheme(sc);
-                    return;
-                }
+        // and never comes back as a colour picked long ago.
+        // Already that kind (Automatic matching the computer, or Dark pressed again): nothing to do,
+        // the look stays exactly as it is.
+        if self.dark == dark {
+            return;
+        }
+        if let Some(cur) = SCHEMES.iter().find(|s| self.is_scheme(s)) {
+            let to = partner(cur.name, dark);
+            if let Some(sc) = SCHEMES.iter().find(|s| s.name == to) {
+                self.use_scheme(sc);
+                return;
             }
         }
         self.dark = dark;
@@ -1091,6 +1094,31 @@ mod readable_tests {
         s.set_dark(false);
         s.set_dark(true);
         assert_eq!((s.bg, s.accent), (default_bg(), [200, 10, 10]));
+    }
+
+    /// Doyle's recording, 21 Dec: Forest Green, then Automatic with the computer in dark mode,
+    /// turned the look to plain charcoal, and Light after that to plain white. Choosing the kind of
+    /// look already showing (Automatic matching the computer, or Dark pressed again) changes nothing.
+    #[test]
+    fn automatic_and_pressing_the_same_button_keep_the_look() {
+        for sc in SCHEMES {
+            let mut s = Settings::default();
+            s.use_scheme(sc);
+            s.set_dark(sc.dark);
+            assert!(s.is_scheme(sc), "{} changed when its own kind was chosen again", sc.name);
+            // then over to the other kind and back, still in the family
+            s.set_dark(!sc.dark);
+            let p = SCHEMES.iter().find(|x| x.name == partner(sc.name, !sc.dark)).unwrap();
+            assert!(s.is_scheme(p), "{} went to {:?}, not {}", sc.name, s.bg, p.name);
+            s.set_dark(!sc.dark);
+            assert!(s.is_scheme(p), "{} pressed again", p.name);
+        }
+        // a look of one's own also stays as it is when its own kind is chosen again
+        let mut s = Settings::default();
+        s.accent = [200, 10, 10];
+        s.bg = [7, 26, 69];
+        s.set_dark(true);
+        assert_eq!((s.bg, s.accent), ([7, 26, 69], [200, 10, 10]));
     }
 
     /// Every look, switched to light and to dark, with and without a wallpaper, frosting and high

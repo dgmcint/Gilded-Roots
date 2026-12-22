@@ -347,7 +347,7 @@ pub fn show_compare(ui: &mut egui::Ui, c: &Compare, picks: Option<&mut HashMap<&
             if *a == 0 && *b == 0 {
                 continue;
             }
-            ui.label(RichText::new(crate::i18n::trv(*label)).weak());
+            ui.label(RichText::new(crate::i18n::trv(label)).weak());
             ui.label(RichText::new(a.to_string()).weak());
             ui.label(RichText::new(b.to_string()).weak());
             ui.label(RichText::new("combined").small().weak());
@@ -473,7 +473,7 @@ impl App {
                 let name = display_name(&self.db.people[&rv.left]);
                 self.merge_reviewed(rv.left, rv.right, &rv.picks);
                 self.sel = Some(rv.left);
-                self.status = crate::i18n::trf("Merged the two records into {}. Use Undo if this was a mistake.", &["Merged the two records into ", ". Use Undo if this was a mistake."], &[(name).to_string()]);
+                self.status = crate::i18n::trf("Merged the two records into {}. Use Undo if this was a mistake.", &["Merged the two records into ", ". Use Undo if this was a mistake."], std::slice::from_ref(&(name)));
                 self.dirty = true;
                 self.dups.retain(|d| self.db.people.contains_key(&d.0) && self.db.people.contains_key(&d.1));
             }
@@ -527,7 +527,7 @@ impl ImportMerge {
         let mut used: HashSet<u32> = HashSet::new();
         for i in &self.order {
             if let Some(c) = self.options(*i).first() {
-                let second_close = self.options(*i).get(1).map_or(false, |n| n.score + 3 >= c.score);
+                let second_close = self.options(*i).get(1).is_some_and(|n| n.score + 3 >= c.score);
                 if c.strength() == "Strong" && !second_close && used.insert(c.dst) {
                     out.push((*i, c.dst));
                 }
@@ -695,14 +695,13 @@ impl Db {
             if a.is_empty() || b.is_empty() || norm(&a) == norm(&b) {
                 continue;
             }
-            if words(&a).is_subset(&words(&b)) || words(&b).is_subset(&words(&a)) {
-                if matches!(*key, "given" | "surname" | "maiden") {
+            if (words(&a).is_subset(&words(&b)) || words(&b).is_subset(&words(&a)))
+                && matches!(*key, "given" | "surname" | "maiden") {
                     if picks.get(key).copied().unwrap_or(false) {
                         newvals.push((key, b));
                     }
                     continue;
                 }
-            }
             if picks.get(key).copied().unwrap_or(false) {
                 other.push(format!("{}: {}", label, shown(key, &a)));
                 newvals.push((key, b));
@@ -892,6 +891,6 @@ mod tests {
         let top = cands.iter().find(|c| c.inc == j2 && c.dst == j).unwrap();
         assert_eq!(top.strength(), "Strong");
         let im = ImportMerge::new(&a, b, "x.ged".into());
-        assert!(im.strong().iter().any(|p| *p == (j2, j)));
+        assert!(im.strong().contains(&(j2, j)));
     }
 }

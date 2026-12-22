@@ -173,7 +173,7 @@ impl App {
                 ui.add_space(6.0);
                 ui.horizontal_wrapped(|ui| {
                     for (i, n) in ["Any GEDCOM file", "Ancestry", "MyHeritage", "FamilySearch"].iter().enumerate() {
-                        if ui.selectable_label(self.imp_src == i, crate::i18n::trv(*n)).clicked() {
+                        if ui.selectable_label(self.imp_src == i, crate::i18n::trv(n)).clicked() {
                             self.imp_src = i;
                         }
                     }

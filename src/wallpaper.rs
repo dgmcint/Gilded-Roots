@@ -473,7 +473,7 @@ mod tests {
     fn a_tartan_is_busy_and_a_plain_texture_is_not() {
         let mut tartan = image::RgbImage::new(64, 64);
         for (x, y, p) in tartan.enumerate_pixels_mut() {
-            let band = |v: u32| (v / 8) % 2 == 0;
+            let band = |v: u32| (v / 8).is_multiple_of(2);
             *p = match (band(x), band(y)) {
                 (true, true) => image::Rgb([20, 30, 90]),
                 (false, false) => image::Rgb([220, 200, 60]),

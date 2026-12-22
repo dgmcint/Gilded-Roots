@@ -341,7 +341,7 @@ mod tests {
     #[test]
     fn rejects_other_files() {
         assert!(!is_paf(b"0 HEAD\n1 SOUR X\n"));
-        assert!(PafFile::open(b"400\0400\0PAF\0xxxxxxxxxxxxxxx").err().unwrap().contains("older PAF"));
+        assert!(PafFile::open(b"400\x00400\x00PAF\x00xxxxxxxxxxxxxxx").err().unwrap().contains("older PAF"));
     }
 
     /// Checks against a real PAF 5 file and the GEDCOM PAF exported from it, when both are given.

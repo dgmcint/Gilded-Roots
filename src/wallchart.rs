@@ -857,15 +857,15 @@ pub(crate) fn layout(src: &Source, o: &Opts) -> Chart {
     } else {
         match o.kind {
             FORM if o.blank => tr("Family pedigree").to_string(),
-            TIMELINE if o.lives != 0 => trf("The family of {}", &["The family of ", ""], &[name.clone()]),
-            DESCENDANTS | WHEEL => trf("Descendants of {}", &["Descendants of ", ""], &[name.clone()]),
-            HOURGLASS => trf("The family of {}", &["The family of ", ""], &[name.clone()]),
+            TIMELINE if o.lives != 0 => trf("The family of {}", &["The family of ", ""], std::slice::from_ref(&name)),
+            DESCENDANTS | WHEEL => trf("Descendants of {}", &["Descendants of ", ""], std::slice::from_ref(&name)),
+            HOURGLASS => trf("The family of {}", &["The family of ", ""], std::slice::from_ref(&name)),
             COUPLE if src.couple().is_some() => {
                 let (a, b) = src.couple().unwrap();
                 let n = |i: u32| db.people.get(&i).map(|p| styled_name_as(p, 0)).unwrap_or_default();
                 trf("Ancestors of {} and {}", &["Ancestors of ", " and ", ""], &[n(a), n(b)])
             }
-            _ => trf("Ancestors of {}", &["Ancestors of ", ""], &[name.clone()]),
+            _ => trf("Ancestors of {}", &["Ancestors of ", ""], std::slice::from_ref(&name)),
         }
     };
     let has_sub = !o.subtitle.trim().is_empty();

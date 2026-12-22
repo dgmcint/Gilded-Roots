@@ -27,7 +27,7 @@ pub(crate) struct Taken {
 /// The parts of "Year: 1920; Census Place: Hellman, Marshall, Kansas; Roll: T625_543; Page: 4A"
 /// that this knows, and which column each goes in.
 fn parts(text: &str, t: &mut Taken) {
-    for piece in text.split(|c| c == ';' || c == '\n' || c == '|') {
+    for piece in text.split([';', '\n', '|']) {
         let Some((k, v)) = piece.split_once(':') else { continue };
         let (k, v) = (k.trim().to_lowercase(), v.trim().trim_end_matches(',').trim());
         if v.is_empty() || k.len() > 40 {
@@ -60,7 +60,7 @@ fn parts(text: &str, t: &mut Taken) {
 fn years_in(text: &str) -> Vec<i32> {
     let l = text.to_lowercase();
     let mut out: Vec<i32> = Vec::new();
-    for (i, _) in l.match_indices(|c: char| c == '1') {
+    for (i, _) in l.match_indices('1') {
         if let Some(y) = l.get(i..i + 4).and_then(|s| s.parse::<i32>().ok()).filter(|y| (1790..=1960).contains(y)) {
             if !out.contains(&y) && tells_census(&l, &y.to_string()) {
                 out.push(y);

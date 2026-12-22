@@ -27,7 +27,7 @@ pub(crate) const TEMPLATES: &[Template] = &[
     Template { name: "Letter or diary", kind: "Letter or diary", fields: &[("Written by", "Margaret Ellis"), ("Written to", "Ida Mae Ellis"), ("Kind", "letter"), ("Date", "3 Mar 1924"), ("Held by", "Harwood family papers")] },
 ];
 
-fn v<'a>(vals: &'a [String], i: usize) -> &'a str {
+fn v(vals: &[String], i: usize) -> &str {
     vals.get(i).map(|s| s.trim()).unwrap_or("")
 }
 
@@ -129,7 +129,7 @@ pub(crate) fn template_ui(ui: &mut egui::Ui, s: &mut SourceRec, which: &mut usiz
         vals.resize(tp.fields.len(), String::new());
         egui::Grid::new("tpl_fields").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
             for (i, (label, example)) in tp.fields.iter().enumerate() {
-                ui.label(crate::i18n::trv(*label));
+                ui.label(crate::i18n::trv(label));
                 ui.add(egui::TextEdit::singleline(&mut vals[i]).hint_text(crate::i18n::trf("e.g. {}", &["e.g. ", ""], &[(example).to_string()])).desired_width(300.0));
                 ui.end_row();
             }
@@ -137,12 +137,12 @@ pub(crate) fn template_ui(ui: &mut egui::Ui, s: &mut SourceRec, which: &mut usiz
         let filled = vals.iter().any(|v| !v.trim().is_empty());
         let (title, author, publ, url) = if filled { build(*which, vals) } else { Default::default() };
         if !title.is_empty() {
-            ui.label(RichText::new(crate::i18n::trf("Title: {}", &["Title: ", ""], &[(title).to_string()])).small());
+            ui.label(RichText::new(crate::i18n::trf("Title: {}", &["Title: ", ""], std::slice::from_ref(&(title)))).small());
             if !author.is_empty() {
-                ui.label(RichText::new(crate::i18n::trf("Author: {}", &["Author: ", ""], &[(author).to_string()])).small());
+                ui.label(RichText::new(crate::i18n::trf("Author: {}", &["Author: ", ""], std::slice::from_ref(&(author)))).small());
             }
             if !publ.is_empty() {
-                ui.label(RichText::new(crate::i18n::trf("Publication: {}", &["Publication: ", ""], &[(publ).to_string()])).small());
+                ui.label(RichText::new(crate::i18n::trf("Publication: {}", &["Publication: ", ""], std::slice::from_ref(&(publ)))).small());
             }
         }
         let has_own = !s.title.trim().is_empty() || !s.author.trim().is_empty() || !s.publ.trim().is_empty();

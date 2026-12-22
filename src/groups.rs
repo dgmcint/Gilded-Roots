@@ -184,7 +184,7 @@ pub(crate) fn matches(db: &Db, ix: &Idx, id: u32, field: usize, test: usize, val
             if test >= 3 {
                 text(&p.name)
             } else {
-                names.lines().any(|n| text(n))
+                names.lines().any(&text)
             }
         }
         (1, _) => text(&p.surname),
@@ -223,9 +223,9 @@ pub(crate) fn matches(db: &Db, ix: &Idx, id: u32, field: usize, test: usize, val
         (10, _) => p.living,
         (11, _) => p.sources.is_empty() && p.events.iter().all(|e| e.cites.is_empty()) && p.fx.values().all(|e| e.cites.is_empty()),
         (12, _) => !p.media.is_empty(),
-        (13, _) => ix.child_of.get(&id).map_or(true, |v| v.iter().all(|f| db.fams.get(f).map_or(true, |fm| fm.h.is_none() && fm.w.is_none()))),
-        (14, _) => ix.partner_in.get(&id).map_or(true, |v| v.iter().all(|f| db.fams.get(f).map_or(true, |fm| fm.h.iter().chain(fm.w.iter()).all(|x| *x == id)))),
-        (15, _) => ix.partner_in.get(&id).map_or(true, |v| v.iter().all(|f| db.fams.get(f).map_or(true, |fm| fm.kids.is_empty()))),
+        (13, _) => ix.child_of.get(&id).is_none_or(|v| v.iter().all(|f| db.fams.get(f).is_none_or(|fm| fm.h.is_none() && fm.w.is_none()))),
+        (14, _) => ix.partner_in.get(&id).is_none_or(|v| v.iter().all(|f| db.fams.get(f).is_none_or(|fm| fm.h.iter().chain(fm.w.iter()).all(|x| *x == id)))),
+        (15, _) => ix.partner_in.get(&id).is_none_or(|v| v.iter().all(|f| db.fams.get(f).is_none_or(|fm| fm.kids.is_empty()))),
         (16, _) => p.todos.iter().any(|t| !t.done),
         _ => false,
     }
@@ -280,7 +280,7 @@ pub(crate) fn keep_only(db: &Db, keep: &BTreeSet<u32>) -> Db {
         for m in p.media.iter_mut() {
             m.faces.retain(|fc| keep.contains(&fc.who));
         }
-        if p.face_portrait.as_ref().map_or(false, |fp| !keep.contains(&fp.owner)) {
+        if p.face_portrait.as_ref().is_some_and(|fp| !keep.contains(&fp.owner)) {
             p.face_portrait = None;
         }
     }
@@ -320,7 +320,7 @@ pub(crate) fn keep_only(db: &Db, keep: &BTreeSet<u32>) -> Db {
     for j in d.journal.iter_mut() {
         j.people.retain(|x| keep.contains(x));
     }
-    d.dna.retain(|t| t.person.map_or(true, |p| keep.contains(&p)));
+    d.dna.retain(|t| t.person.is_none_or(|p| keep.contains(&p)));
     for t in d.dna.iter_mut() {
         for m in t.matches.iter_mut() {
             m.link = m.link.filter(|x| keep.contains(x));
@@ -435,7 +435,7 @@ impl App {
                 });
                 egui::ComboBox::from_id_salt("group_rel").width(220.0).selected_text(crate::i18n::trv(REL_KINDS[self.x.group_rel.min(REL_KINDS.len() - 1)])).show_ui(ui, |ui| {
                     for (i, l) in REL_KINDS.iter().enumerate() {
-                        ui.selectable_value(&mut self.x.group_rel, i, crate::i18n::trv(*l));
+                        ui.selectable_value(&mut self.x.group_rel, i, crate::i18n::trv(l));
                     }
                 });
                 if self.x.group_rel <= 2 {
@@ -477,7 +477,7 @@ impl App {
                 ui.horizontal(|ui| {
                     egui::ComboBox::from_id_salt("group_field").width(170.0).selected_text(crate::i18n::trv(fname)).show_ui(ui, |ui| {
                         for (i, (l, _)) in FIELDS.iter().enumerate() {
-                            ui.selectable_value(&mut self.x.group_field, i, crate::i18n::trv(*l));
+                            ui.selectable_value(&mut self.x.group_field, i, crate::i18n::trv(l));
                         }
                     });
                     let tests: &[&str] = match kind {
@@ -489,7 +489,7 @@ impl App {
                         let t = self.x.group_test.min(tests.len() - 1);
                         egui::ComboBox::from_id_salt("group_test").width(110.0).selected_text(crate::i18n::trv(tests[t])).show_ui(ui, |ui| {
                             for (i, l) in tests.iter().enumerate() {
-                                ui.selectable_value(&mut self.x.group_test, i, crate::i18n::trv(*l));
+                                ui.selectable_value(&mut self.x.group_test, i, crate::i18n::trv(l));
                             }
                         });
                     }

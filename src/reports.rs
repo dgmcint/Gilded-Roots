@@ -328,7 +328,7 @@ pub(crate) fn cite_list(
                             } else if is_url(&m.path) {
                                 ui.hyperlink_to(&name, m.path.clone());
                             } else {
-                                ui.label(crate::i18n::trf("{} (file not found)", &["", " (file not found)"], &[(name).to_string()]));
+                                ui.label(crate::i18n::trf("{} (file not found)", &["", " (file not found)"], std::slice::from_ref(&(name))));
                             }
                             if ui.small_button(crate::i18n::tr("Remove")).on_hover_text(crate::i18n::tr("Takes the picture off this citation; the file stays in the media folder")).clicked() {
                                 drop_pic = Some(k);

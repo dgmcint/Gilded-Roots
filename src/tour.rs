@@ -68,7 +68,7 @@ pub(crate) struct Lesson {
 }
 
 fn sel_named(app: &App, name: &str) -> bool {
-    app.sel.and_then(|s| app.db.people.get(&s)).map_or(false, |p| p.name == name)
+    app.sel.and_then(|s| app.db.people.get(&s)).is_some_and(|p| p.name == name)
 }
 
 fn sel_json(app: &App) -> String {
@@ -84,7 +84,7 @@ pub(crate) const LESSONS: &[Lesson] = &[
             Step {
                 text: "This is the pedigree chart. Emily Rose Harwood, on the left, is the home person; her parents and grandparents spread out to the right. Click her father, Robert Walter Harwood, once to highlight him.",
                 targets: &["ped_father"],
-                check: Some(|a, _| sel_named(a, "Robert Walter Harwood") || a.hl.and_then(|h| a.db.people.get(&h)).map_or(false, |p| p.name == "Robert Walter Harwood")),
+                check: Some(|a, _| sel_named(a, "Robert Walter Harwood") || a.hl.and_then(|h| a.db.people.get(&h)).is_some_and(|p| p.name == "Robert Walter Harwood")),
             },
             Step {
                 text: "Now double-click Robert to open his Person page, with everything recorded about him. (Clicking the Person tab does the same.)",
@@ -121,7 +121,7 @@ pub(crate) const LESSONS: &[Lesson] = &[
             Step {
                 text: "The Family tab's toolbar adds relatives to the selected person. Press Add spouse.",
                 targets: &["fam_spouse"],
-                check: Some(|a, _| a.dlg.as_ref().map_or(false, |d| d.kind == Kind::Spouse)),
+                check: Some(|a, _| a.dlg.as_ref().is_some_and(|d| d.kind == Kind::Spouse)),
             },
             Step {
                 text: "Type a name, such as John Carter, and check that Sex says Male. Add a birth year if you like (only the name is needed), then press Add.",
@@ -354,7 +354,7 @@ impl App {
         let now = ctx.input(|i| i.time);
         // The sample family is needed for every lesson but the last; if it was left, offer to go back.
         let lost = self.x.practice.is_none() && li + 1 < LESSONS.len();
-        let done = !lost && step.check.map_or(false, |c| c(self, &t.base));
+        let done = !lost && step.check.is_some_and(|c| c(self, &t.base));
         if done && t.done_at.is_none() {
             self.x.tour.as_mut().unwrap().done_at = Some(now);
         }
@@ -382,7 +382,7 @@ impl App {
         }
         clear_marks();
 
-        let small = self.x.tour.as_ref().map_or(false, |t| t.small);
+        let small = self.x.tour.as_ref().is_some_and(|t| t.small);
         let mut go: Option<(usize, usize)> = None;
         let mut end = false;
         let mut list = false;

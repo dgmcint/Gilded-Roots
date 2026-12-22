@@ -806,8 +806,8 @@ fn place_of(n: usize) -> &'static str {
         1 => tr("Name"),
         2 => tr("Father"),
         3 => tr("Mother"),
-        _ if n < 8 => if n % 2 == 0 { tr("Grandfather") } else { tr("Grandmother") },
-        _ => if n % 2 == 0 { tr("Great-grandfather") } else { tr("Great-grandmother") },
+        _ if n < 8 => if n.is_multiple_of(2) { tr("Grandfather") } else { tr("Grandmother") },
+        _ => if n.is_multiple_of(2) { tr("Great-grandfather") } else { tr("Great-grandmother") },
     }
 }
 

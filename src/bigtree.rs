@@ -108,7 +108,7 @@ pub(crate) fn big_gedcom(n: usize) -> String {
             let sb = ab + r.below(9) as i32 - 4;
             let s = new_person(&mut r, &mut people, !am, None, sb);
             let (h, w) = if am { (a, s) } else { (s, a) };
-            let year = ab.max(sb) + 19 + r.below(10) as i32 + 12 * k as i32;
+            let year = ab.max(sb) + 19 + r.below(10) as i32 + 12 * k;
             let fi = fams.len();
             people[h].fams.push(fi);
             people[w].fams.push(fi);

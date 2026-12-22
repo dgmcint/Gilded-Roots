@@ -151,13 +151,13 @@ impl App {
                 ui.label(RichText::new(crate::i18n::trv(txt)).color(col).small());
             });
             if !j.goal.is_empty() {
-                ui.label(RichText::new(crate::i18n::trf("Looking for: {}", &["Looking for: ", ""], &[(j.goal).to_string()])).size(14.0));
+                ui.label(RichText::new(crate::i18n::trf("Looking for: {}", &["Looking for: ", ""], std::slice::from_ref(&(j.goal)))).size(14.0));
             }
             if !j.place.is_empty() {
-                ui.label(RichText::new(crate::i18n::trf("Where: {}", &["Where: ", ""], &[(j.place).to_string()])).weak());
+                ui.label(RichText::new(crate::i18n::trf("Where: {}", &["Where: ", ""], std::slice::from_ref(&(j.place)))).weak());
             }
             if let Some(s) = j.sid.and_then(|s| self.db.sources.get(&s)) {
-                ui.label(RichText::new(crate::i18n::trf("Source: {}", &["Source: ", ""], &[(s.title).to_string()])).weak());
+                ui.label(RichText::new(crate::i18n::trf("Source: {}", &["Source: ", ""], std::slice::from_ref(&(s.title)))).weak());
             }
             if !j.notes.is_empty() {
                 ui.add(egui::Label::new(j.notes.as_str()).wrap());
@@ -342,8 +342,8 @@ impl App {
                 for (a, b, t, r) in HISTORY {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(if a == b { a.to_string() } else { format!("{}-{}", a, b) }).monospace());
-                        ui.label(crate::i18n::trv(*t));
-                        ui.label(RichText::new(crate::i18n::trv(*r)).small().weak());
+                        ui.label(crate::i18n::trv(t));
+                        ui.label(RichText::new(crate::i18n::trv(r)).small().weak());
                     });
                 }
             });

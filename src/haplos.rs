@@ -380,7 +380,7 @@ pub(crate) fn exact(step: &str, y: bool) -> Option<&'static Haplo> {
 /// The steps of a path pasted from a testing company's haplotree page: "R-L23 > R-L51 > R-P310",
 /// one per line, or with commas or arrows between.
 pub(crate) fn path_steps(s: &str) -> Vec<String> {
-    s.split(|c: char| matches!(c, '>' | ',' | '\n' | '\r' | '→' | '›' | '»' | '/' | ';' | '\t'))
+    s.split(['>', ',', '\n', '\r', '→', '›', '»', '/', ';', '\t'])
         .map(|x| x.trim().trim_matches(|c: char| c == '-' || c == '.' || c == ':').trim().to_string())
         .filter(|x| !x.is_empty() && x.chars().any(|c| c.is_ascii_alphanumeric()))
         .collect()

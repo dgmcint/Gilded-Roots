@@ -177,7 +177,7 @@ impl App {
         });
         ui.menu_button(crate::i18n::tr("Lists"), |ui| {
             for (i, (l, tip)) in lists::LISTS.iter().enumerate().filter(|(_, x)| self.settings.show_lds || !x.0.contains("LDS")).collect::<Vec<_>>() {
-                if ui.button(crate::i18n::trv(*l)).on_hover_text(crate::i18n::trv(*tip)).clicked() {
+                if ui.button(crate::i18n::trv(l)).on_hover_text(crate::i18n::trv(tip)).clicked() {
                     let html = self.list_html(i);
                     self.open_print(html);
                     ui.close_menu();
