@@ -42,6 +42,23 @@ fn place_files() {
     }
 }
 
+/// Older versions put the sample pictures in the real media folder. Takes them out again when they
+/// are exactly the sample files and the tree does not use them.
+pub(crate) fn tidy_old_sample_files(db: &Db) {
+    if crate::storage::PRACTICE_MEDIA.lock().map(|g| g.is_some()).unwrap_or(true) {
+        return;
+    }
+    let used = crate::media::media_in_use(db);
+    let dir = media_dir();
+    let story: (&str, &[u8]) = ("sample-story-farm.txt", STORY.as_bytes());
+    for (name, bytes) in FILES.iter().copied().chain(std::iter::once(story)) {
+        let p = dir.join(name);
+        if !used.contains(name) && std::fs::read(&p).map(|b| b == bytes).unwrap_or(false) {
+            let _ = std::fs::remove_file(&p);
+        }
+    }
+}
+
 fn media(file: &str, caption: &str) -> Media {
     let mut m = Media { file: file.into(), name: file.into(), caption: caption.into(), ..Default::default() };
     if is_image(file) {
@@ -194,4 +211,37 @@ pub fn sample_family() -> Db {
     let _ = (claraj, niels, karen, samuel, ida, george, susan, linda, daniel, helen);
     fix_names(&mut db);
     db
+}
+
+#[cfg(test)]
+mod practice_tests {
+    use super::*;
+
+    #[test]
+    fn practice_keeps_its_files_out_of_the_real_media_folder() {
+        // sample_family takes the home lock itself, so this test does not hold it
+        let real = media_dir();
+        let mut app = App::for_test(Db::default());
+        app.start_practice();
+        let practice = media_dir();
+        assert_ne!(practice, real);
+        assert!(practice.join("sample-thomas.jpg").is_file());
+        std::fs::write(practice.join("added-while-practising.jpg"), b"x").unwrap();
+        app.end_practice();
+        assert_eq!(media_dir(), real);
+        assert!(!practice.exists(), "the practice folder goes when practice ends");
+        assert!(!real.join("added-while-practising.jpg").exists());
+    }
+
+    #[test]
+    fn old_sample_files_are_taken_out_of_the_real_media_folder() {
+        let _home = crate::home_lock();
+        let dir = media_dir();
+        std::fs::write(dir.join("sample-farm.jpg"), FILES[5].1).unwrap();
+        std::fs::write(dir.join("sample-walter.jpg"), b"someone else's picture").unwrap();
+        tidy_old_sample_files(&Db::default());
+        assert!(!dir.join("sample-farm.jpg").exists());
+        assert!(dir.join("sample-walter.jpg").exists(), "a file that is not exactly ours stays");
+        let _ = std::fs::remove_file(dir.join("sample-walter.jpg"));
+    }
 }

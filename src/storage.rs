@@ -259,8 +259,28 @@ pub(crate) fn backgrounds_dir() -> PathBuf {
     d
 }
 
+/// While the sample family is open for practice, its pictures and anything added to it live in a
+/// folder of their own, which goes away when practice ends, so nothing lands in the real media folder.
+pub(crate) static PRACTICE_MEDIA: Mutex<Option<PathBuf>> = Mutex::new(None);
+
+/// Starts (true) or ends (false) the practice media folder.
+pub(crate) fn set_practice_media(on: bool) {
+    let mut g = PRACTICE_MEDIA.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(old) = g.take() {
+        let _ = std::fs::remove_dir_all(&old);
+    }
+    if on {
+        let d = std::env::temp_dir().join(format!("gilded-roots-sample-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        *g = Some(d);
+    }
+    drop(g);
+    crate::mediafolders::forget_media_index();
+}
+
 pub(crate) fn media_dir() -> PathBuf {
-    let d = store_path().with_file_name("media");
+    let practice = PRACTICE_MEDIA.lock().ok().and_then(|g| g.clone());
+    let d = practice.unwrap_or_else(|| store_path().with_file_name("media"));
     let _ = std::fs::create_dir_all(&d);
     d
 }

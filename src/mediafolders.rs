@@ -355,6 +355,10 @@ impl App {
     /// New trees keep their media sorted by person from the start. An older tree that has files
     /// and was never sorted is asked once (Tools > Sort media into person folders stays for later).
     pub(crate) fn media_folders_check(&mut self) {
+        static TIDIED: std::sync::Once = std::sync::Once::new();
+        if self.x.practice.is_none() && !self.db.sample {
+            TIDIED.call_once(|| crate::sample::tidy_old_sample_files(&self.db));
+        }
         if self.db.media_folders || self.db.media_asked || self.db.sample || self.x.practice.is_some() || self.x.media_check == Some(self.x.data_ver) {
             return;
         }

@@ -432,6 +432,7 @@ impl App {
         if self.editing.is_some() {
             self.editing = None;
         }
+        crate::storage::set_practice_media(true);
         let real = std::mem::replace(&mut self.db, sample_family());
         self.x.practice = Some((real, self.sel, self.view));
         self.sel = self.db.people.iter().find(|(_, p)| p.name == "Emily Rose Harwood").map(|(k, _)| *k).or_else(|| self.db.people.keys().next().copied());
@@ -449,6 +450,7 @@ impl App {
 
     pub(crate) fn end_practice(&mut self) {
         if let Some((real, sel, view)) = self.x.practice.take() {
+            crate::storage::set_practice_media(false);
             self.db = real;
             self.sel = sel;
             self.view = view;

@@ -45,6 +45,9 @@ Major work so far, in the order it was done.
   NOTE. It can be turned off in Settings > Tree, backups and microphone.
 - **The Person page shows when and where** the person was born and died, under the years and sex beside the photo.
 - The **Parents** and **Other name** headings on the Person page are translated.
+- **The sample family no longer leaves files in your media folder.** Its pictures, and anything added while
+  exploring it, now live in a folder of their own that goes away when you go back to your tree; sample pictures left
+  in the media folder by older versions are taken out.
 - **Pedigree:** scrolling over the Spouse & children and Siblings panel under the main card no longer moves the
   chart, even when its list has come to the end.
 
