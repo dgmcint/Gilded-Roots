@@ -26,7 +26,7 @@ Major work so far, in the order it was done.
   person's ancestors as an Ahnentafel. A GEDCOM copy is written beside it. Readable in any text editor, so the
   family's history survives even if the program, the tree and its backups were all damaged. Also
   **File > Save a family record (plain text)...** at any time.
-- **Polish**, **Danish**, **Czech** and **Finnish** in View > Language.
+- **Polish**, **Danish**, **Czech**, **Finnish**, **Hungarian**, **Russian** and **Ukrainian** in View > Language.
 - **The branch tree** (DNA certificate, second page): the main branches of the Y-DNA or mtDNA tree from Y-chromosome
   Adam or Mitochondrial Eve, colored by where each branch is most common today, with the way down to your branch drawn
   strong and starred, and every step of that way listed beside it. **Path to my branch** on the DNA tab takes the
