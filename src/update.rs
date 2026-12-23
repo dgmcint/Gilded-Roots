@@ -454,6 +454,7 @@ impl App {
         self.wallchart_window(ctx);
         self.file_drop(ctx);
         self.new_version_window(ctx);
+        self.feedback_window(ctx);
         self.record_form_window(ctx);
         self.dna_certificate_window(ctx);
         self.clan_poster_window(ctx);

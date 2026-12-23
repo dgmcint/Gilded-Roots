@@ -258,6 +258,8 @@ pub(crate) struct Extra {
     pub(crate) slideshow: Option<crate::slideshow::Slideshow>,
     /// The People tab's cells can be typed in
     pub(crate) table_edit: bool,
+    /// Help > Send feedback, while it is open
+    pub(crate) feedback: Option<crate::feedback::Feedback>,
     pub(crate) calc_mode: u8,
     pub(crate) calc_a: String,
     pub(crate) calc_b: String,

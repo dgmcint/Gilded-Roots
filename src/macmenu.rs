@@ -46,6 +46,7 @@ pub(crate) fn run_command(app: &mut App, ctx: &egui::Context, id: &str, act: &mu
             app.x.jump_sel = 0;
         }
         "guide" => app.help_open = true,
+        "feedback" => app.x.feedback = Some(crate::feedback::Feedback::new()),
         "tour" => app.x.tour_list = true,
         "wiki" => ctx.open_url(egui::OpenUrl::new_tab("https://github.com/dgmcint/Gilded-Roots/wiki")),
         v if v.starts_with("view:") => {
@@ -175,7 +176,7 @@ mod mac {
         let help = Submenu::with_items(
             tr("Help"),
             true,
-            &[&item("guide", &tr("Gilded Roots User Guide"), None), &item("tour", &tr("Guided tour (step-by-step lessons)"), None), &sep(), &item("wiki", &tr("Gilded Roots on the web (wiki)"), None)],
+            &[&item("guide", &tr("Gilded Roots User Guide"), None), &item("tour", &tr("Guided tour (step-by-step lessons)"), None), &sep(), &item("feedback", &tr("Send feedback..."), None), &item("wiki", &tr("Gilded Roots on the web (wiki)"), None)],
         )?;
         // Gilded Roots has one window, so no "Show Tab Bar" or "Show All Tabs" in the View menu.
         if let Some(mtm) = objc2::MainThreadMarker::new() {

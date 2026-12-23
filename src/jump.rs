@@ -125,6 +125,7 @@ impl App {
             ("Saved versions (daily copies)", Jump::Window("versions")),
             ("Sources and repositories", Jump::Window("sources")),
             ("Data checker", Jump::Window("check")),
+            ("Send feedback", Jump::Window("feedback")),
             ("Find duplicates", Jump::Window("dups")),
             ("Relationship calculator", Jump::Window("rel")),
             ("Home person (choose)", Jump::Window("home")),
@@ -282,6 +283,7 @@ impl App {
                 }
                 "sources" => self.src_open = true,
                 "check" => self.check_open = true,
+                "feedback" => self.x.feedback = Some(crate::feedback::Feedback::new()),
                 "dups" => {
                     self.dups = self.db.duplicate_pairs().into_iter().filter(|x| !self.dup_ignore.contains(&(x.0, x.1))).collect();
                     self.dup_open = true;

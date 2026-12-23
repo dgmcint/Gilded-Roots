@@ -254,6 +254,10 @@ impl App {
                         self.check_for_new_version();
                         ui.close_menu();
                     }
+                    if ui.button(crate::i18n::tr("Send feedback...")).on_hover_text(crate::i18n::tr("Report a problem, suggest an idea or ask a question, with pictures")).clicked() {
+                        self.x.feedback = Some(crate::feedback::Feedback::new());
+                        ui.close_menu();
+                    }
                     ui.menu_button(crate::i18n::tr("Tutorials"), |ui| {
                         if ui.button(crate::i18n::tr("Guided tour (step-by-step lessons)")).clicked() {
                             self.x.tour_list = true;

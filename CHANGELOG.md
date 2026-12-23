@@ -31,6 +31,11 @@ Major work so far, in the order it was done.
   clan name, motto, crest picture and tartan you choose. A branch not yet proven is joined by a dotted line marked
   "believed, not proven". The DNA certificate's five styles, Letter or A4, and poster size.
 - A new **wall chart** starts as the traditional pedigree form.
+- **Help > Send feedback...**: a form for a bug report, a comment or idea, or a question, with pictures and a
+  button that takes a screenshot of Gilded Roots. It can add the version and system and the recent problem log,
+  shown first. Only opened by the user; the program sends nothing: the report opens as a new GitHub issue in the
+  web browser, and the pictures are saved in a folder to drag in. "Copy the report" for email instead.
+- CONTRIBUTING.md now explains how the program fits together and lists every source file.
 - **Slideshow** of a person's photos (from the photo viewer or their Memories) or of an album: over the whole
   window, moving on by itself every 3 to 12 seconds, with arrow keys, Space to pause and Esc to close.
 - **People tab: Edit cells** lets you type straight into names, dates and places, with Undo.
