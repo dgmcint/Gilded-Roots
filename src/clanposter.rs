@@ -593,12 +593,12 @@ mod tests {
     fn a_believed_branch_is_dotted_and_says_so_and_a_proven_one_is_not() {
         let (db, me) = family();
         let c = clan_of(&db, &db, me).unwrap();
-        let mut o = ClanOpts { clan: "Clan Mackintosh".into(), motto: "Touch not the cat bot a glove".into(), branch: "Strone branch".into(), ..Default::default() };
+        let mut o = ClanOpts { clan: "Clan Mackintosh".into(), motto: "Touch not the cat bot a glove".into(), branch: "Glen branch".into(), ..Default::default() };
         let sc = clan_scene(&c, &o, false, false, false);
         let w = words(&sc);
         assert!(w.iter().any(|s| s == "Clan Mackintosh"));
         assert!(w.iter().any(|s| s.contains("Touch not the cat")));
-        assert!(w.iter().any(|s| s == "Strone branch"));
+        assert!(w.iter().any(|s| s == "Glen branch"));
         assert!(w.iter().any(|s| s == "believed, not proven"));
         let dashed = sc.items.iter().filter(|i| matches!(i, Item::Path { dash: true, .. })).count();
         assert!(dashed >= 2, "the join and the branch's box are dotted");
