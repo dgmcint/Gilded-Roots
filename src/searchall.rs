@@ -46,6 +46,59 @@ pub(crate) fn snippet(text: &str, words: &[String]) -> String {
     s
 }
 
+/// Where the words are found in a text, as (start, end) character positions, any case, in order,
+/// without overlaps.
+pub(crate) fn match_spans(text: &str, words: &[String]) -> Vec<(usize, usize)> {
+    let low: Vec<char> = text.chars().map(|c| c.to_lowercase().next().unwrap_or(c)).collect();
+    let mut spans: Vec<(usize, usize)> = Vec::new();
+    for w in words {
+        let w: Vec<char> = w.chars().map(|c| c.to_lowercase().next().unwrap_or(c)).collect();
+        if w.is_empty() || w.len() > low.len() {
+            continue;
+        }
+        let mut i = 0;
+        while i + w.len() <= low.len() {
+            if low[i..i + w.len()] == w[..] {
+                spans.push((i, i + w.len()));
+                i += w.len();
+            } else {
+                i += 1;
+            }
+        }
+    }
+    spans.sort();
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    for (a, b) in spans {
+        match out.last_mut() {
+            Some(l) if a <= l.1 => l.1 = l.1.max(b),
+            _ => out.push((a, b)),
+        }
+    }
+    out
+}
+
+/// A found line with the words that matched picked out.
+fn marked(ui: &egui::Ui, text: &str, words: &[String]) -> egui::text::LayoutJob {
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let ink = ui.visuals().text_color();
+    let plain = egui::TextFormat { font_id: font.clone(), color: ink, ..Default::default() };
+    let hi = egui::TextFormat { font_id: font, color: ui.visuals().strong_text_color(), background: ui.visuals().selection.bg_fill.gamma_multiply(0.55), ..Default::default() };
+    let chars: Vec<char> = text.chars().collect();
+    let mut job = egui::text::LayoutJob::default();
+    let mut at = 0;
+    for (a, b) in match_spans(text, words) {
+        if a > at {
+            job.append(&chars[at..a].iter().collect::<String>(), 0.0, plain.clone());
+        }
+        job.append(&chars[a..b].iter().collect::<String>(), 0.0, hi.clone());
+        at = b;
+    }
+    if at < chars.len() {
+        job.append(&chars[at..].iter().collect::<String>(), 0.0, plain);
+    }
+    job
+}
+
 /// The name of the part a match was found in, in the chosen language.
 fn part_label(p: &str) -> String {
     let tr = crate::i18n::tr;
@@ -196,6 +249,7 @@ impl App {
             self.x.sall_found = search_everything(&self.db, &self.x.sall_q);
             self.x.sall_key = Some(key);
         }
+        let words: Vec<String> = self.x.sall_q.split_whitespace().map(|w| w.to_lowercase()).collect();
         let mut open = true;
         let mut go: Option<Hit> = None;
         crate::look::window(crate::look::wtitle(tr("Search everything"))).id(egui::Id::new("search_all")).open(&mut open).default_size([640.0, 560.0]).show(ctx, |ui| {
@@ -261,7 +315,8 @@ impl App {
                                 ui.horizontal(|ui| {
                                     ui.add_space(14.0);
                                     fixed_label(ui, 110.0, RichText::new(part_label(&f.part)).small().color(ui.visuals().hyperlink_color));
-                                    if ui.add(egui::Label::new(f.text.as_str()).truncate().sense(egui::Sense::click())).on_hover_text(tr("Go there")).clicked() {
+                                    let job = marked(ui, &f.text, &words);
+                                    if ui.add(egui::Label::new(job).truncate().sense(egui::Sense::click())).on_hover_text(tr("Go there")).clicked() {
                                         go = Some(f.at.clone());
                                     }
                                 });
@@ -320,6 +375,16 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_words_found_are_picked_out_in_any_case() {
+        let w = vec!["harwood".to_string(), "kent".to_string()];
+        assert_eq!(match_spans("John HARWOOD of Kent, a Harwood", &w), vec![(5, 12), (16, 20), (24, 31)]);
+        assert_eq!(match_spans("Éva", &["éva".to_string()]), vec![(0, 3)]);
+        assert!(match_spans("nothing here", &w).is_empty());
+        // overlapping words make one span
+        assert_eq!(match_spans("Harwoods", &["harwood".to_string(), "woods".to_string()]), vec![(0, 8)]);
+    }
 
     #[test]
     fn everything_is_searched_and_grouped() {

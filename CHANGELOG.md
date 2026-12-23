@@ -31,6 +31,15 @@ Major work so far, in the order it was done.
   clan name, motto, crest picture and tartan you choose. A branch not yet proven is joined by a dotted line marked
   "believed, not proven". The DNA certificate's five styles, Letter or A4, and poster size.
 - A new **wall chart** starts as the traditional pedigree form.
+- **Copy a summary for an AI chat** (right-click a person): what the tree says about them and their parents, with a
+  request for research help, ready to paste into any AI chat you choose. Gilded Roots sends nothing; files, contact
+  details and private note lines are left out.
+- **Research notepad**: web addresses on a page are listed as links to open, and **Print page...**.
+- **Ditto in notes**: Ctrl+D (Cmd+D on a Mac) in a note puts in the last line typed in a note.
+- **Search everything** picks out the words that matched in each result.
+- The **family record** written with each backup is in the language chosen in Settings.
+- Fan chart: hover notes follow the pointer instead of covering the key; X-DNA's greyed names are easier to read;
+  screen readers hear what the chart is and who is under the pointer.
 - Screen readers (VoiceOver, Narrator, Orca) hear names for more of the drawn buttons: colour schemes and accent colours,
   the "+ Add father/mother/child" spaces and arrows on the charts, the marks for second marriages and other parents,
   Memories and album cards, Research cards, the person's picture and the Settings tabs.

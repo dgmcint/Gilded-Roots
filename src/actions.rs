@@ -226,6 +226,7 @@ impl App {
                 }
             }
             Action::ClanPoster => self.open_clan_poster(),
+            Action::Copied => self.status = crate::i18n::tr("Copied. Paste it into the AI chat of your choice.").to_string(),
             Action::RecordForm(kind) => {
                 if let Some(r) = self.sel {
                     self.open_record_form(r, kind);

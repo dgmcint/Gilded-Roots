@@ -273,6 +273,8 @@ pub(crate) struct Extra {
     pub(crate) last_text_focus: Option<egui::Id>,
     pub(crate) pending_letter: Option<(String, egui::Id)>,
     pub(crate) ditto_place: String,
+    /// The last line typed in a note, for Ctrl/Cmd+D in another note.
+    pub(crate) ditto_note: String,
     pub(crate) find_id: String,
     pub(crate) find_a: String,
     pub(crate) find_b: String,
@@ -526,6 +528,8 @@ pub(crate) enum Action {
     /// Reports > DNA certificate, for the DNA test chosen on the DNA tab.
     DnaCertificate,
     ClanPoster,
+    /// Something was copied for the user to paste elsewhere.
+    Copied,
     ReportDescendantBook,
     ReportBook,
     /// Reports > Individual summary: one person on a page or two.

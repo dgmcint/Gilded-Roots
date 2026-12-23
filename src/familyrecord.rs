@@ -7,6 +7,7 @@
 //! their parents, spouses and children.
 
 use super::*;
+use crate::i18n::{tr, trf};
 
 const WIDTH: usize = 92;
 
@@ -83,27 +84,151 @@ fn parents(db: &Db, id: u32) -> (Option<u32>, Option<u32>) {
     }
 }
 
-/// The whole tree as plain text.
+/// One person's part of the record: names, events, parents, marriages and children, notes and
+/// sources. `full` adds what only belongs in the user's own backup: their files and contact details.
+fn person_text(db: &Db, id: u32, o: &mut String, full: bool) {
+    let Some(p) = db.people.get(&id) else { return };
+    let sex = match p.sex.as_str() {
+        "M" => format!(" ({})", tr("male")),
+        "F" => format!(" ({})", tr("female")),
+        _ => String::new(),
+    };
+    o.push_str(&format!("{}{}{}\n", name_of(db, id), sex, if p.living { format!(", {}", tr("living")) } else { String::new() }));
+    let mut also: Vec<String> = Vec::new();
+    if !p.maiden.trim().is_empty() {
+        also.push(trf("maiden name {}", &["maiden name ", ""], &[p.maiden.trim().to_string()]));
+    }
+    if !p.nick.trim().is_empty() {
+        also.push(trf("known as \"{}\"", &["known as \"", "\""], &[p.nick.trim().to_string()]));
+    }
+    for a in &p.alt_names {
+        let n = format!("{} {}", a.given.trim(), a.surname.trim()).trim().to_string();
+        if !n.is_empty() {
+            also.push(n);
+        }
+    }
+    if !also.is_empty() {
+        wrap_text(o, "  ", &trf("Also: {}", &["Also: ", ""], &[also.join("; ")]));
+    }
+    for (label, d, pl) in [(tr("Born"), &p.bd, &p.bp), (tr("Christened"), &p.chd, &p.chp), (tr("Died"), &p.dd, &p.dp), (tr("Buried"), &p.bud, &p.bup)] {
+        let w = when_where(d, pl);
+        if !w.is_empty() {
+            o.push_str(&format!("  {label}: {w}\n"));
+        }
+    }
+    for e in &p.events {
+        let mut s = if e.kind.trim().is_empty() { tr("Other").to_string() } else { crate::i18n::tr_dyn(e.kind.trim()) };
+        if !e.val.trim().is_empty() {
+            s.push_str(&format!(": {}", e.val.trim()));
+        }
+        let w = when_where(&e.date, &e.place);
+        if !w.is_empty() {
+            s.push_str(&format!(" ({w})"));
+        }
+        if !e.note.trim().is_empty() {
+            s.push_str(&format!(". {}", e.note.trim()));
+        }
+        wrap_text(o, "  ", &s);
+    }
+    let (f, m) = parents(db, id);
+    if f.is_some() || m.is_some() {
+        let who: Vec<String> = [f, m].iter().flatten().map(|x| name_years(db, *x)).collect();
+        wrap_text(o, "  ", &trf("Parents: {}", &["Parents: ", ""], &[who.join(&format!(" {} ", tr("and")))]));
+    }
+    // other sets of parents (adoptive, step...)
+    let main = db.famc(id);
+    for fid in db.parent_families(id) {
+        if Some(fid) == main {
+            continue;
+        }
+        if let Some(fam) = db.fams.get(&fid) {
+            let who: Vec<String> = [fam.h, fam.w].iter().flatten().map(|x| name_years(db, *x)).collect();
+            if !who.is_empty() {
+                let how = fam.pedi.get(&id).cloned().unwrap_or_default();
+                let who = who.join(&format!(" {} ", tr("and")));
+                wrap_text(o, "  ", &if how.is_empty() { trf("Other parents: {}", &["Other parents: ", ""], &[who]) } else { trf("Other parents ({}): {}", &["Other parents (", "): ", ""], &[crate::i18n::tr_dyn(&how).to_lowercase(), who]) });
+            }
+        }
+    }
+    for fid in db.fams_of(id) {
+        let Some(fam) = db.fams.get(&fid) else { continue };
+        let spouse = if fam.h == Some(id) { fam.w } else { fam.h };
+        let mut s = match spouse {
+            Some(sp) => trf("Married {}", &["Married ", ""], &[name_years(db, sp)]),
+            None => tr("Family with an unknown partner").to_string(),
+        };
+        let w = when_where(&fam.md, &fam.mp);
+        if !w.is_empty() {
+            s.push_str(&format!(", {w}"));
+        }
+        wrap_text(o, "  ", &s);
+        if !fam.kids.is_empty() {
+            let kids: Vec<String> = fam.kids.iter().map(|k| name_years(db, *k)).collect();
+            wrap_text(o, "      ", &trf("Children: {}", &["Children: ", ""], &[kids.join("; ")]));
+        }
+        if !fam.notes.trim().is_empty() {
+            wrap_text(o, "      ", &trf("Family note: {}", &["Family note: ", ""], &[fam.notes.trim().to_string()]));
+        }
+    }
+    let mut notes: Vec<String> = Vec::new();
+    if !p.notes.trim().is_empty() {
+        notes.push(p.notes.trim().to_string());
+    }
+    notes.extend(p.note_refs.iter().filter_map(|r| db.notes.get(r)).map(|n| n.text.trim().to_string()).filter(|t| !t.is_empty()));
+    if !notes.is_empty() {
+        o.push_str(&format!("  {}\n", tr("Notes:")));
+        for n in notes {
+            wrap_text(o, "    ", &n);
+        }
+    }
+    let mut src = sources_line(db, &p.sources);
+    for e in &p.events {
+        src.extend(sources_line(db, &e.cites));
+    }
+    src.sort();
+    src.dedup();
+    if !src.is_empty() {
+        wrap_text(o, "  ", &trf("Sources: {}", &["Sources: ", ""], &[src.join("; ")]));
+    }
+    if !full {
+        return;
+    }
+    let files: Vec<&str> = p.media.iter().map(|m| m.file.as_str()).filter(|f| !f.is_empty()).collect();
+    if !files.is_empty() {
+        wrap_text(o, "  ", &trf("Files: {}", &["Files: ", ""], &[files.join(", ")]));
+    }
+    let c = &p.contact;
+    let contact: Vec<&str> = [c.addr.as_str(), c.phone.as_str(), c.email.as_str()].into_iter().map(str::trim).filter(|s| !s.is_empty()).collect();
+    if !contact.is_empty() {
+        wrap_text(o, "  ", &trf("Contact: {}", &["Contact: ", ""], &[contact.join("; ")]));
+    }
+}
+
+/// The whole tree as plain text, in the language the program is set to.
 pub(crate) fn family_record(db: &Db) -> String {
     let mut o = String::new();
-    let title = if db.title.trim().is_empty() { "Family tree".to_string() } else { db.title.trim().to_string() };
-    o.push_str(&format!("FAMILY RECORD: {}\n", title.to_uppercase()));
-    o.push_str(&format!("Written by Gilded Roots on {}. {} people, {} families.\n\n", today(), db.people.len(), db.fams.len()));
-    wrap_text(&mut o, "", "A plain-text copy of the family tree, to read without any program. Each person has an ID number in [brackets]: look it up below to follow parents, spouses and children. The GEDCOM file written at the same time can be brought back into Gilded Roots or any other family history program. Photos, documents and recordings are not in this file; their file names are listed under each person, and the files are in the media folder, in a folder named after the person.");
+    let title = if db.title.trim().is_empty() { tr("Family tree").to_string() } else { db.title.trim().to_string() };
+    o.push_str(&format!("{}\n", trf("FAMILY RECORD: {}", &["FAMILY RECORD: ", ""], &[title.to_uppercase()])));
+    o.push_str(&trf("Written by Gilded Roots on {}. {} people, {} families.", &["Written by Gilded Roots on ", ". ", " people, ", " families."], &[today(), db.people.len().to_string(), db.fams.len().to_string()]));
+    o.push_str("\n\n");
+    wrap_text(&mut o, "", tr("A plain-text copy of the family tree, to read without any program. Each person has an ID number in [brackets]: look it up below to follow parents, spouses and children. The GEDCOM file written at the same time can be brought back into Gilded Roots or any other family history program. Photos, documents and recordings are not in this file; their file names are listed under each person, and the files are in the media folder, in a folder named after the person."));
     o.push('\n');
 
     // the home person's ancestors
     let home = db.home.filter(|h| db.people.contains_key(h)).or_else(|| db.people.keys().next().copied());
     if let Some(h) = home {
         o.push_str(&"=".repeat(WIDTH));
-        o.push_str("\nANCESTORS OF THE HOME PERSON (Ahnentafel: the father of no. n is 2n, the mother 2n+1)\n");
+        o.push('\n');
+        o.push_str(tr("ANCESTORS OF THE HOME PERSON (Ahnentafel: the father of no. n is 2n, the mother 2n+1)"));
+        o.push('\n');
         o.push_str(&"=".repeat(WIDTH));
         o.push_str("\n\n");
         let mut row: Vec<(u64, u32)> = vec![(1, h)];
         let mut seen = HashSet::new();
         let mut gen = 1;
         while !row.is_empty() && gen <= 40 {
-            o.push_str(&format!("Generation {gen}\n"));
+            o.push_str(&trf("Generation {}", &["Generation ", ""], &[gen.to_string()]));
+            o.push('\n');
             let mut next = Vec::new();
             for (n, id) in &row {
                 let p = &db.people[id];
@@ -111,13 +236,13 @@ pub(crate) fn family_record(db: &Db) -> String {
                 let b = when_where(&p.bd, &p.bp);
                 let d = when_where(&p.dd, &p.dp);
                 if !b.is_empty() {
-                    line.push_str(&format!("; b. {b}"));
+                    line.push_str(&format!("; {} {b}", tr("b.")));
                 }
                 if !d.is_empty() {
-                    line.push_str(&format!("; d. {d}"));
+                    line.push_str(&format!("; {} {d}", tr("d.")));
                 }
                 if !seen.insert(*id) {
-                    line.push_str(" (also above)");
+                    line.push_str(&format!(" ({})", tr("also above")));
                     o.push_str(&line);
                     o.push('\n');
                     continue;
@@ -141,7 +266,9 @@ pub(crate) fn family_record(db: &Db) -> String {
 
     // everyone
     o.push_str(&"=".repeat(WIDTH));
-    o.push_str("\nEVERYONE, BY SURNAME\n");
+    o.push('\n');
+    o.push_str(tr("EVERYONE, BY SURNAME"));
+    o.push('\n');
     o.push_str(&"=".repeat(WIDTH));
     o.push('\n');
     let mut ids: Vec<u32> = db.people.keys().copied().collect();
@@ -155,128 +282,20 @@ pub(crate) fn family_record(db: &Db) -> String {
         let p = &db.people[&id];
         let sur = p.surname.trim().to_uppercase();
         if last_surname.as_deref() != Some(sur.as_str()) {
-            o.push_str(&format!("\n---- {} ----\n", if sur.is_empty() { "(NO SURNAME)".to_string() } else { sur.clone() }));
+            o.push_str(&format!("\n---- {} ----\n", if sur.is_empty() { tr("(NO SURNAME)").to_string() } else { sur.clone() }));
             last_surname = Some(sur);
         }
         o.push('\n');
-        let sex = match p.sex.as_str() {
-            "M" => " (male)",
-            "F" => " (female)",
-            _ => "",
-        };
-        o.push_str(&format!("{}{}{}\n", name_of(db, id), sex, if p.living { ", living" } else { "" }));
-        let mut also: Vec<String> = Vec::new();
-        if !p.maiden.trim().is_empty() {
-            also.push(format!("maiden name {}", p.maiden.trim()));
-        }
-        if !p.nick.trim().is_empty() {
-            also.push(format!("known as \"{}\"", p.nick.trim()));
-        }
-        for a in &p.alt_names {
-            let n = format!("{} {}", a.given.trim(), a.surname.trim()).trim().to_string();
-            if !n.is_empty() {
-                also.push(n);
-            }
-        }
-        if !also.is_empty() {
-            wrap_text(&mut o, "  ", &format!("Also: {}", also.join("; ")));
-        }
-        for (label, d, pl) in [("Born", &p.bd, &p.bp), ("Christened", &p.chd, &p.chp), ("Died", &p.dd, &p.dp), ("Buried", &p.bud, &p.bup)] {
-            let w = when_where(d, pl);
-            if !w.is_empty() {
-                o.push_str(&format!("  {label}: {w}\n"));
-            }
-        }
-        for e in &p.events {
-            let mut s = e.kind.trim().to_string();
-            if !e.val.trim().is_empty() {
-                s.push_str(&format!(": {}", e.val.trim()));
-            }
-            let w = when_where(&e.date, &e.place);
-            if !w.is_empty() {
-                s.push_str(&format!(" ({w})"));
-            }
-            if !e.note.trim().is_empty() {
-                s.push_str(&format!(". {}", e.note.trim()));
-            }
-            wrap_text(&mut o, "  ", &s);
-        }
-        let (f, m) = parents(db, id);
-        if f.is_some() || m.is_some() {
-            let mut s = String::from("Parents: ");
-            s.push_str(&[f, m].iter().flatten().map(|x| name_years(db, *x)).collect::<Vec<_>>().join(" and "));
-            wrap_text(&mut o, "  ", &s);
-        }
-        // other sets of parents (adoptive, step...)
-        let main = db.famc(id);
-        for fid in db.parent_families(id) {
-            if Some(fid) == main {
-                continue;
-            }
-            if let Some(fam) = db.fams.get(&fid) {
-                let who: Vec<String> = [fam.h, fam.w].iter().flatten().map(|x| name_years(db, *x)).collect();
-                if !who.is_empty() {
-                    let how = fam.pedi.get(&id).cloned().unwrap_or_default();
-                    wrap_text(&mut o, "  ", &format!("Other parents{}: {}", if how.is_empty() { String::new() } else { format!(" ({})", how.to_lowercase()) }, who.join(" and ")));
-                }
-            }
-        }
-        for fid in db.fams_of(id) {
-            let Some(fam) = db.fams.get(&fid) else { continue };
-            let spouse = if fam.h == Some(id) { fam.w } else { fam.h };
-            let mut s = match spouse {
-                Some(sp) => format!("Married {}", name_years(db, sp)),
-                None => "Family with an unknown partner".to_string(),
-            };
-            let w = when_where(&fam.md, &fam.mp);
-            if !w.is_empty() {
-                s.push_str(&format!(", {w}"));
-            }
-            wrap_text(&mut o, "  ", &s);
-            if !fam.kids.is_empty() {
-                let kids: Vec<String> = fam.kids.iter().map(|k| name_years(db, *k)).collect();
-                wrap_text(&mut o, "      ", &format!("Children: {}", kids.join("; ")));
-            }
-            if !fam.notes.trim().is_empty() {
-                wrap_text(&mut o, "      ", &format!("Family note: {}", fam.notes.trim()));
-            }
-        }
-        let mut notes: Vec<String> = Vec::new();
-        if !p.notes.trim().is_empty() {
-            notes.push(p.notes.trim().to_string());
-        }
-        notes.extend(p.note_refs.iter().filter_map(|r| db.notes.get(r)).map(|n| n.text.trim().to_string()).filter(|t| !t.is_empty()));
-        if !notes.is_empty() {
-            o.push_str("  Notes:\n");
-            for n in notes {
-                wrap_text(&mut o, "    ", &n);
-            }
-        }
-        let mut src = sources_line(db, &p.sources);
-        for e in &p.events {
-            src.extend(sources_line(db, &e.cites));
-        }
-        src.sort();
-        src.dedup();
-        if !src.is_empty() {
-            wrap_text(&mut o, "  ", &format!("Sources: {}", src.join("; ")));
-        }
-        let files: Vec<&str> = p.media.iter().map(|m| m.file.as_str()).filter(|f| !f.is_empty()).collect();
-        if !files.is_empty() {
-            wrap_text(&mut o, "  ", &format!("Files: {}", files.join(", ")));
-        }
-        let c = &p.contact;
-        let contact: Vec<&str> = [c.addr.as_str(), c.phone.as_str(), c.email.as_str()].into_iter().map(str::trim).filter(|s| !s.is_empty()).collect();
-        if !contact.is_empty() {
-            wrap_text(&mut o, "  ", &format!("Contact: {}", contact.join("; ")));
-        }
+        person_text(db, id, &mut o, true);
     }
 
     // sources
     if !db.sources.is_empty() {
         o.push('\n');
         o.push_str(&"=".repeat(WIDTH));
-        o.push_str("\nSOURCES\n");
+        o.push('\n');
+        o.push_str(tr("SOURCES"));
+        o.push('\n');
         o.push_str(&"=".repeat(WIDTH));
         o.push('\n');
         for s in db.sources.values() {
@@ -291,8 +310,30 @@ pub(crate) fn family_record(db: &Db) -> String {
             }
         }
     }
-    o.push_str("\n(end of the family record)\n");
+    o.push('\n');
+    o.push_str(tr("(end of the family record)"));
+    o.push('\n');
     if cfg!(target_os = "windows") { o.replace('\n', "\r\n") } else { o }
+}
+
+/// A person, written out to paste into an AI chat of the user's own choosing: what the tree says
+/// about them, with a short request at the top. Gilded Roots itself sends nothing anywhere. Their
+/// files, contact details and private note lines (those starting with ~) are left out, and living
+/// people are left out as the printing settings say (`db` is the tree as it prints).
+pub(crate) fn ai_summary(db: &Db, id: u32) -> String {
+    let db = crate::notes::without_private_notes(db.clone());
+    let mut o = String::new();
+    let who = db.people.get(&id).map(display_name).unwrap_or_default();
+    wrap_text(&mut o, "", &trf("Here is what my family tree says about {}. Please help me with my research: which records might confirm or add to it, what else to look for, and whether anything looks unlikely or inconsistent. These are my notes and may contain mistakes. The numbers in [brackets] are IDs in my tree.", &["Here is what my family tree says about ", ". Please help me with my research: which records might confirm or add to it, what else to look for, and whether anything looks unlikely or inconsistent. These are my notes and may contain mistakes. The numbers in [brackets] are IDs in my tree."], &[who]));
+    o.push('\n');
+    person_text(&db, id, &mut o, false);
+    // the parents, so their dates and places are there too
+    let (f, m) = parents(&db, id);
+    for x in [f, m].into_iter().flatten() {
+        o.push('\n');
+        person_text(&db, x, &mut o, false);
+    }
+    o
 }
 
 /// Writes today's family record and a GEDCOM copy into a folder, keeping the newest few.
@@ -359,6 +400,28 @@ mod tests {
         assert_eq!(txt, 2);
         let _ = std::fs::remove_dir_all(&dir);
     }
+}
+
+#[cfg(test)]
+#[test]
+fn the_ai_summary_leaves_out_files_contacts_and_private_lines() {
+    let mut db = crate::genealogy::sample();
+    let id = *db.people.keys().find(|k| db.famc(**k).is_some()).unwrap();
+    {
+        let p = db.people.get_mut(&id).unwrap();
+        p.notes = "Worked at the mill.\n~ Ask Aunt Ruth about the quarrel".into();
+        p.contact.phone = "555-0199".into();
+        p.media.push(crate::model::Media { file: "letter-1890.jpg".into(), ..Default::default() });
+    }
+    let s = ai_summary(&db, id);
+    assert!(s.contains("Worked at the mill"));
+    assert!(!s.contains("Aunt Ruth"), "private lines stay out");
+    assert!(!s.contains("555-0199"), "contact details stay out");
+    assert!(!s.contains("letter-1890"), "file names stay out");
+    assert!(s.contains("Please help me with my research"));
+    // the backup record still has everything
+    let full = family_record(&db);
+    assert!(full.contains("555-0199") && full.contains("letter-1890"));
 }
 
 #[cfg(test)]

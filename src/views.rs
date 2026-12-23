@@ -404,6 +404,54 @@ pub(crate) fn ditto(ui: &mut egui::Ui, text: &mut String, style: impl FnOnce(egu
     r
 }
 
+/// Ditto for notes: Ctrl+D (Cmd+D on a Mac) in a note puts in the last line typed in any note,
+/// on a line of its own, where the cursor is. Otherwise remembers the line being typed. True when
+/// the note was changed by it.
+pub(crate) fn ditto_note(ui: &egui::Ui, out: &egui::text_edit::TextEditOutput, text: &mut String, last: &mut String) -> bool {
+    let r = &out.response;
+    let at = out.cursor_range.map(|c| c.primary.ccursor.index).unwrap_or_else(|| text.chars().count());
+    if r.has_focus() && !last.trim().is_empty() && ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::D)) {
+        let (new, end) = put_line(text, at, last.trim());
+        *text = new;
+        if let Some(mut st) = egui::TextEdit::load_state(ui.ctx(), r.id) {
+            st.cursor.set_char_range(Some(egui::text::CCursorRange::one(egui::text::CCursor::new(end))));
+            st.store(ui.ctx(), r.id);
+        }
+        return true;
+    }
+    if r.changed() {
+        let line = crate::notepad::line_at(text, Some((at, at)));
+        if !line.trim().is_empty() {
+            *last = line.trim().to_string();
+        }
+    }
+    if r.has_focus() && !last.trim().is_empty() {
+        r.clone().on_hover_text(crate::i18n::trf("Ctrl+D (Cmd+D on a Mac): same as last, \"{}\"", &["Ctrl+D (Cmd+D on a Mac): same as last, \"", "\""], &[last.trim().to_string()]));
+    }
+    false
+}
+
+/// `line` put into `text` at character `at`, on a line of its own; and where the cursor goes after it.
+pub(crate) fn put_line(text: &str, at: usize, line: &str) -> (String, usize) {
+    let chars: Vec<char> = text.chars().collect();
+    let at = at.min(chars.len());
+    let before: String = chars[..at].iter().collect();
+    let after: String = chars[at..].iter().collect();
+    let lead = if before.is_empty() || before.ends_with('\n') { "" } else { "\n" };
+    let tail = if after.is_empty() || after.starts_with('\n') { "" } else { "\n" };
+    let end = at + lead.chars().count() + line.chars().count();
+    (format!("{before}{lead}{line}{tail}{after}"), end)
+}
+
+#[cfg(test)]
+#[test]
+fn ditto_puts_the_line_on_a_line_of_its_own() {
+    assert_eq!(put_line("", 0, "Census 1880"), ("Census 1880".to_string(), 11));
+    assert_eq!(put_line("First", 5, "Census"), ("First\nCensus".to_string(), 12));
+    assert_eq!(put_line("First\nSecond", 6, "Census"), ("First\nCensus\nSecond".to_string(), 12));
+    assert_eq!(put_line("Éé", 1, "x"), ("É\nx\né".to_string(), 3));
+}
+
 impl App {
     /// The end of a chart's row: the zoom, only when neither the floating toolbar nor the tab
     /// toolbar has it, and Print, only when the main toolbar (which has it) is turned off.
@@ -921,6 +969,11 @@ impl App {
                     }
                 }
             });
+        }
+        if ui.button(crate::i18n::tr("Copy a summary for an AI chat")).on_hover_text(crate::i18n::tr("Copies what the tree says about this person, with a request for research help, to paste into any AI chat you choose. Gilded Roots sends nothing. Files, contact details and private note lines are left out.")).clicked() {
+            ui.ctx().copy_text(crate::familyrecord::ai_summary(&self.print_db(), id));
+            *act = Some(Action::Copied);
+            ui.close_menu();
         }
         ui.menu_button(crate::i18n::tr("Groups"), |ui| {
             for (i, g) in self.db.groups.iter().enumerate() {

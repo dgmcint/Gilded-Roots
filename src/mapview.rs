@@ -942,7 +942,7 @@ impl App {
                 });
             }
             if let Some(t) = hover_txt {
-                resp.clone().on_hover_text(t);
+                resp.clone().on_hover_text_at_pointer(t);
             }
             if let Some(setting) = self.x.map_setting.clone() {
                 painter.text(rect.min + vec2(10.0, 10.0), Align2::LEFT_TOP, format!("Click on the map where \"{}\" is (Esc to stop)", setting), FontId::proportional(14.0), if dark { Color32::WHITE } else { Color32::BLACK });

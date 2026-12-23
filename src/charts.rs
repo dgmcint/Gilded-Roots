@@ -388,7 +388,7 @@ impl App {
                 // label
                 let Some(id) = who else { continue };
                 let p = &self.db.people[&id];
-                let ink = if x_none { ink.gamma_multiply(0.45) } else { ink };
+                let ink = if x_none { ink.gamma_multiply(0.72) } else { ink };
                 let mid_a = (a0 + a1) / 2.0;
                 let mid_r = (ri + ro) / 2.0;
                 let arc_len = (a1 - a0).abs() * mid_r;
@@ -471,12 +471,12 @@ impl App {
                             crate::i18n::tr("X-DNA: none can come from here").to_string()
                         });
                     }
-                    resp.clone().on_hover_text(t);
+                    resp.clone().on_hover_text_at_pointer(t);
                 }
                 None if k > 1 => {
                     let child = anc.get(k / 2).copied().flatten();
                     if child.is_some() {
-                        resp.clone().on_hover_text(if k % 2 == 0 { crate::i18n::tr("Click to add a father") } else { crate::i18n::tr("Click to add a mother") });
+                        resp.clone().on_hover_text_at_pointer(if k % 2 == 0 { crate::i18n::tr("Click to add a father") } else { crate::i18n::tr("Click to add a mother") });
                     }
                 }
                 _ => {}
@@ -527,6 +527,12 @@ impl App {
         let found = anc.iter().skip(2).filter(|x| x.is_some()).count();
         let slots = anc.len() - 2;
         self.words_on_chart(ui, &painter, rect.min + vec2(6.0, 4.0), format!("{} of {} ancestors found in {} generations", found, slots, gens), 13.0, head_c);
+        // for screen readers: what the chart is, and who is under the pointer
+        let mut said = crate::i18n::trf("Fan chart of {}: {} of {} ancestors found", &["Fan chart of ", ": ", " of ", " ancestors found"], &[self.db.label(root), found.to_string(), slots.to_string()]);
+        if let Some((_, Some(id))) = who_at(hovered) {
+            said = format!("{said}. {}", self.db.label(id));
+        }
+        crate::views::speak(&resp, &said);
         });
         self.float_bar(ui, view, act);
     }

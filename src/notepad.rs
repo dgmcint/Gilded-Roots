@@ -39,6 +39,20 @@ pub(crate) fn nice_day(d: &str) -> String {
 }
 
 /// The text to send: what is selected, or else the whole line the cursor is on.
+/// The web addresses written on a page (http://, https:// or www.), each once, in order.
+pub(crate) fn web_links(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for w in text.split(|c: char| c.is_whitespace() || "<>\"'()[]{}".contains(c)) {
+        let w = w.trim_end_matches(|c: char| ".,;:!?".contains(c));
+        let low = w.to_ascii_lowercase();
+        let ok = ((low.starts_with("http://") || low.starts_with("https://")) && w.len() > 10) || (low.starts_with("www.") && w[4..].contains('.'));
+        if ok && !out.iter().any(|x| x == w) {
+            out.push(w.to_string());
+        }
+    }
+    out
+}
+
 pub(crate) fn line_at(text: &str, sel: Option<(usize, usize)>) -> String {
     let Some((a, b)) = sel else { return String::new() };
     let chars: Vec<char> = text.chars().collect();
@@ -66,6 +80,7 @@ impl App {
         }
         let mut open = true;
         let mut changed = false;
+        let mut print: Option<String> = None;
         let sel = self.sel.filter(|s| self.db.people.contains_key(s));
         crate::look::window(crate::look::wtitle(tr("Research notepad"))).id(egui::Id::new("notepad")).open(&mut open).default_size([520.0, 460.0]).min_width(360.0).show(ctx, |ui| {
             // the pages, as tabs
@@ -102,6 +117,20 @@ impl App {
                 self.x.notepad_cursor = Some((r.primary.ccursor.index, r.secondary.ccursor.index));
             }
             let text = self.db.notepad[ix].text.clone();
+            // web addresses on the page, to open with a click
+            let links = web_links(&text);
+            if !links.is_empty() {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new(tr("Links on this page:")).small().weak());
+                    for l in &links {
+                        let full = if l.to_ascii_lowercase().starts_with("http") { l.clone() } else { format!("https://{l}") };
+                        let shown: String = if l.chars().count() > 48 { l.chars().take(46).chain("\u{2026}".chars()).collect() } else { l.clone() };
+                        if ui.link(RichText::new(shown).small()).on_hover_text(&full).clicked() {
+                            ui.ctx().open_url(egui::OpenUrl::new_tab(full));
+                        }
+                    }
+                });
+            }
             let line = line_at(&text, self.x.notepad_cursor);
             ui.horizontal_wrapped(|ui| {
                 let who = sel.map(|s| self.db.label(s));
@@ -130,6 +159,13 @@ impl App {
             });
             ui.horizontal(|ui| {
                 ui.label(RichText::new(tr("Saved as you type, with your tree.")).small().weak());
+                if ui.small_button(tr("Print page...")).on_hover_text(tr("Opens the page ready to print or save as a PDF")).clicked() {
+                    let pg = &self.db.notepad[ix];
+                    let title = if pg.title.trim().is_empty() { nice_day(&pg.day) } else { pg.title.trim().to_string() };
+                    let started = crate::i18n::trf("Started {}", &["Started ", ""], &[nice_day(&pg.day)]);
+                    let body = format!("<h1>{}</h1><p><small>{}</small></p>{}", crate::reports::esc(&title), crate::reports::esc(&started), crate::richnote::to_html(&pg.text));
+                    print = Some(crate::reports::page(&title, &body, false));
+                }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if self.x.notepad_confirm {
                         if ui.small_button(tr("Cancel")).clicked() {
@@ -151,6 +187,9 @@ impl App {
         if changed {
             self.dirty = true;
         }
+        if let Some(h) = print {
+            self.open_print(h);
+        }
         if !open {
             self.x.notepad_open = false;
             // a page left empty is not kept
@@ -166,6 +205,12 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn web_addresses_are_found_once_without_their_punctuation() {
+        let t = "See https://www.familysearch.org/search, and www.findagrave.com.\nAgain (https://www.familysearch.org/search). Not a link: www. or http:";
+        assert_eq!(web_links(t), vec!["https://www.familysearch.org/search".to_string(), "www.findagrave.com".to_string()]);
+    }
 
     #[test]
     fn lines_and_days() {

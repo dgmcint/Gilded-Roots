@@ -170,7 +170,8 @@ impl App {
                                     ui.label(crate::i18n::tr("Description, or text of the whole source"));
                                     ui.add(egui::TextEdit::multiline(&mut s.text).desired_rows(3).desired_width(f32::INFINITY));
                                     ui.label(crate::i18n::tr("Your notes on this source (how reliable it is, where you found it)"));
-                                    crate::richnote::edit(ui, egui::Id::new(("source_notes", sel)), &mut s.notes, 3, "");
+                                    let out = crate::richnote::edit(ui, egui::Id::new(("source_notes", sel)), &mut s.notes, 3, "");
+                                    crate::views::ditto_note(ui, &out, &mut s.notes, &mut self.x.ditto_note);
                                 }
                                 ui.add_space(6.0);
                                 ui.separator();
