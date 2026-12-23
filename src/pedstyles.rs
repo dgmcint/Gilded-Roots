@@ -319,6 +319,7 @@ impl App {
                     };
                     if f.is_none() && m.is_none() {
                         let hit = ui.interact(r, egui::Id::new(("cc_add", col, i)), Sense::click());
+                        crate::views::speak(&hit, crate::i18n::tr("+ Add parents"));
                         painter.rect(r, 6.0, if hit.hovered() { hover_c } else { box_c.gamma_multiply(0.45) }, edge);
                         if hit.hovered() {
                             painter.text(r.center(), Align2::CENTER_CENTER, crate::i18n::tr("+ Add parents"), FontId::proportional(13.0), head);
@@ -354,6 +355,7 @@ impl App {
                                     if pf.is_some() || pm.is_some() {
                                         let zone = Rect::from_min_size(pos2(lr.max.x - 22.0, lr.min.y), vec2(20.0, half));
                                         let ra = ui.interact(zone, egui::Id::new(("cc_more", col, i, k)), Sense::click());
+                                        crate::views::speak(&ra, crate::i18n::tr("Show this person's ancestors"));
                                         let (cx, cyy) = (zone.center().x, zone.center().y);
                                         painter.add(egui::Shape::convex_polygon(vec![pos2(cx - 3.0, cyy - 5.0), pos2(cx - 3.0, cyy + 5.0), pos2(cx + 4.0, cyy)], if ra.hovered() { accent } else { head }, Stroke::NONE));
                                         if ra.on_hover_text(crate::i18n::tr("Show this person's ancestors")).clicked() {
@@ -364,6 +366,7 @@ impl App {
                             }
                             None => {
                                 let hit = ui.interact(lr, egui::Id::new(("cc_none", col, i, k)), Sense::click());
+                                crate::views::speak(&hit, if k == 0 { crate::i18n::tr("+ Add father") } else { crate::i18n::tr("+ Add mother") });
                                 if hit.hovered() {
                                     painter.text(lr.center(), Align2::CENTER_CENTER, if k == 0 { crate::i18n::tr("+ Add father") } else { crate::i18n::tr("+ Add mother") }, FontId::proportional(12.5), head);
                                 }
@@ -515,6 +518,7 @@ impl App {
                                 } else {
                                     crate::i18n::tr("+ Add mother")
                                 };
+                                crate::views::speak(&hit, label);
                                 painter.text(half.center(), Align2::CENTER_CENTER, label, FontId::proportional(12.0 * z), if hit.hovered() { ink } else { head });
                                 if hit.clicked() {
                                     *act = Some(match (k, h, child) {
@@ -553,6 +557,7 @@ impl App {
             }
             let r = Rect::from_min_size(pos2(x0 + kids.len() as f32 * (kid_w + 10.0), y0), vec2(kid_w, 46.0 * z));
             let hit = ui.interact(r, egui::Id::new("up_add_child"), Sense::click());
+            crate::views::speak(&hit, crate::i18n::tr("+ Add child"));
             painter.rect(r, 8.0, if hit.hovered() { hover_c } else { box_c.gamma_multiply(0.45) }, edge);
             painter.text(r.center(), Align2::CENTER_CENTER, crate::i18n::tr("+ Add child"), FontId::proportional(12.0 * z), if hit.hovered() { ink } else { head });
             if hit.clicked() {

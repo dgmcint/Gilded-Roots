@@ -723,6 +723,7 @@ impl App {
                 let top = r.min.y + 30.0 + i as f32 * row_h;
                 let lr = Rect::from_min_size(pos2(r.min.x, top), vec2(label_w - 10.0, row_h - 6.0));
                 let rr = ui.interact(Rect::from_min_size(pos2(r.min.x, top), vec2(r.width(), row_h - 4.0)), egui::Id::new(("ls", *id)), Sense::click());
+                crate::views::speak_person(&rr, &self.db, *id);
                 if rr.hovered() {
                     painter.rect_filled(rr.rect, 3.0_f32, hover_c);
                 }

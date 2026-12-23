@@ -37,6 +37,7 @@ impl App {
                         }
                     }
                     let resp = resp.on_hover_text(if has { crate::i18n::tr("Choose a different picture for this person") } else { crate::i18n::tr("Choose a picture of this person from your computer") });
+                    crate::views::speak(&resp, if has { crate::i18n::tr("Change picture") } else { crate::i18n::tr("+ Add a picture") });
                     if resp.clicked() {
                         pick = true;
                     }

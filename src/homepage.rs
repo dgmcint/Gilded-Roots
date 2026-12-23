@@ -200,6 +200,7 @@ impl App {
                                         .on_hover_text(if folded { tr("Click to open this card") } else { tr("Click to fold this card") });
                                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                         let (r, chev) = ui.allocate_exact_size(egui::vec2(18.0, 18.0), Sense::click());
+                                        crate::views::speak(&chev, if folded { tr("Open") } else { tr("Fold") });
                                         let chev = chev.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(if folded { tr("Open") } else { tr("Fold") });
                                         let c = if chev.hovered() { ui.visuals().strong_text_color() } else { crate::settings::soft_text(ui) };
                                         let (m, d) = (r.center(), if folded { 3.5 } else { -3.5 });

@@ -326,6 +326,7 @@ pub(crate) fn folder_tabs(ui: &mut egui::Ui, tabs: &[(&str, &str)], cur: &mut St
             let on = cur.as_str() == *key;
             let g = ui.painter().layout_no_wrap(label.to_string(), font.clone(), v.text_color());
             let (rect, resp) = ui.allocate_exact_size(vec2(g.size().x + 30.0, h), Sense::click());
+            resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::SelectableLabel, true, on, label.to_string()));
             // the tabs behind stand a little lower, as in a drawer
             let r = if on { rect } else { Rect::from_min_max(pos2(rect.min.x, rect.min.y + 4.0), rect.max) };
             let fill = if on {

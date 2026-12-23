@@ -601,6 +601,7 @@ pub(crate) fn scheme_list(ui: &mut egui::Ui, settings: &mut Settings, glass_extr
                         p.text(pos2(rect.max.x - 7.0, rect.min.y + 4.0), Align2::RIGHT_TOP, "\u{2713}", FontId::proportional(14.0), ink);
                     }
                     let name = crate::i18n::trv(s.name);
+                    resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::RadioButton, true, on, name));
                     ui.add(egui::Label::new(RichText::new(name).small()).wrap());
                     if resp.on_hover_text(name).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                         settings.use_scheme(s);
@@ -641,6 +642,7 @@ pub(crate) fn swatch_grid(ui: &mut egui::Ui, list: &[(&str, [u8; 3])], cur: &mut
                     ui.painter().text(rect.center(), Align2::CENTER_CENTER, "\u{2713}", FontId::proportional(15.0), on_accent(col));
                 }
                 ui.label(RichText::new(*name).small());
+                resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::RadioButton, true, *cur == *c, *name));
                 if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                     *cur = *c;
                     picked = true;

@@ -98,6 +98,7 @@ pub(crate) fn remove_media_items(db: &mut Db, sel: &HashSet<(u32, usize)>) -> us
 pub(crate) fn cross(ui: &egui::Ui, tile: Rect, id: egui::Id, hint: &str) -> bool {
     let c = pos2(tile.max.x - 15.0, tile.min.y + 15.0);
     let r = ui.interact(Rect::from_center_size(c, vec2(24.0, 24.0)), id, Sense::click()).on_hover_text(hint);
+    crate::views::speak(&r, hint);
     ui.painter().circle_filled(c, 12.0, if r.hovered() { Color32::from_rgb(200, 60, 60) } else { Color32::from_black_alpha(170) });
     let st = Stroke::new(2.0_f32, Color32::WHITE);
     ui.painter().line_segment([c + vec2(-4.5, -4.5), c + vec2(4.5, 4.5)], st);
@@ -109,6 +110,7 @@ pub(crate) fn cross(ui: &egui::Ui, tile: Rect, id: egui::Id, hint: &str) -> bool
 fn plus(ui: &egui::Ui, tile: Rect, id: egui::Id, in_by: f32) -> bool {
     let c = pos2(tile.max.x - in_by, tile.min.y + 15.0);
     let r = ui.interact(Rect::from_center_size(c, vec2(24.0, 24.0)), id, Sense::click()).on_hover_text(crate::i18n::tr("Add to an album..."));
+    crate::views::speak(&r, crate::i18n::tr("Add to an album..."));
     ui.painter().circle_filled(c, 12.0, if r.hovered() { Color32::from_rgb(60, 130, 70) } else { Color32::from_black_alpha(170) });
     let st = Stroke::new(2.0_f32, Color32::WHITE);
     ui.painter().line_segment([c - vec2(5.5, 0.0), c + vec2(5.5, 0.0)], st);
@@ -1416,6 +1418,7 @@ impl App {
                 if *i == NOTE_ITEM {
                     // a note: show its first lines on a card
                     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
+                    crate::views::speak(&resp, title);
                     ui.painter().rect(rect, 6.0_f32, ui.visuals().faint_bg_color, ui.visuals().widgets.noninteractive.bg_stroke);
                     let g = ui.painter().layout(title.clone(), FontId::proportional(12.0), ui.visuals().text_color(), rect.width() - 16.0);
                     ui.painter().with_clip_rect(rect.shrink(6.0)).galley(rect.min + vec2(8.0, 8.0), g, ui.visuals().text_color());
@@ -1488,6 +1491,7 @@ impl App {
                             _ => ("DOC", "Open"),
                         };
                         let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
+                        crate::views::speak(&resp, if title.is_empty() { name.as_str() } else { title.as_str() });
                         let hov = resp.hovered();
                         ui.painter().rect(rect, 6.0_f32, if hov { ui.visuals().widgets.hovered.bg_fill } else { ui.visuals().faint_bg_color }, ui.visuals().widgets.noninteractive.bg_stroke);
                         let online = m.file.is_empty() && is_url(&m.path);

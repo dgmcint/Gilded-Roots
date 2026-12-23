@@ -214,6 +214,7 @@ impl App {
                             ui.vertical(|ui| {
                                 ui.set_width(cw);
                                 let (rect, resp) = ui.allocate_exact_size(vec2(cw, h), Sense::click());
+                                crate::views::speak(&resp, &a.title);
                                 let v = ui.visuals();
                                 // (the edge of a page behind, so it reads as a pile and not one photo)
                                 ui.painter().rect(rect.translate(vec2(3.0, 3.0)).intersect(ui.clip_rect()), 6.0, v.faint_bg_color, v.widgets.noninteractive.bg_stroke);

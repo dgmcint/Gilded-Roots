@@ -303,6 +303,11 @@ impl App {
             let pill = Rect::from_min_size(pos2(x, rect.min.y - 8.0), vec2(28.0, 16.0));
             x += 32.0;
             let r = ui.interact(pill, egui::Id::new(("card_mark", id, k)), Sense::click());
+            if k == 0 {
+                speak(&r, &crate::i18n::trf("Married more than once ({} marriages)", &["Married more than once (", " marriages)"], &[n_sp.to_string()]));
+            } else {
+                speak(&r, crate::i18n::tr("Has other parents (adoptive, step...). Click to choose which the chart shows"));
+            }
             painter.rect(pill, 8.0, if r.hovered() { v.widgets.hovered.weak_bg_fill } else { fill }, edge);
             let c = pill.center();
             let st = Stroke::new(1.5_f32, ink);
@@ -438,6 +443,11 @@ pub(crate) fn speak_person(resp: &egui::Response, db: &Db, id: u32) {
         let text = format!("{} {}", display_name(p), life(p)).trim().to_string();
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, text.clone()));
     }
+}
+
+/// Tell screen readers what a drawn button does, in words (it has no text of its own to read).
+pub(crate) fn speak(resp: &egui::Response, label: &str) {
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, resp.enabled(), label));
 }
 
 /// A person's card on a chart: a soft shadow under it so it lifts off the backdrop, then the card.
@@ -1321,6 +1331,7 @@ impl App {
                                 if pf.is_some() || pm.is_some() {
                                     let zone = Rect::from_min_size(pos2(rect.max.x - 56.0, rect.min.y), vec2(24.0, bh));
                                     let ra = ui.interact(zone, egui::Id::new(("arrow", i)), Sense::click());
+                                    speak(&ra, crate::i18n::tr("Show this person's ancestors"));
                                     let c = if ra.hovered() { accent } else { head_c };
                                     let (cx, cyy) = (zone.center().x, zone.center().y);
                                     painter.add(egui::Shape::convex_polygon(
@@ -1336,6 +1347,7 @@ impl App {
                             if g == 0 && !kids.is_empty() {
                                 let zone = Rect::from_min_size(pos2(rect.max.x - 56.0, rect.min.y), vec2(24.0, bh));
                                 let ra = ui.interact(zone, egui::Id::new("arrow_down"), Sense::click());
+                                speak(&ra, if kids.len() == 1 { crate::i18n::tr("Go down to this person's child") } else { crate::i18n::tr("Go down to one of this person's children") });
                                 let c = if ra.hovered() { ink } else { on_accent(accent).gamma_multiply(0.75) };
                                 let (cx, cyy) = (zone.center().x, zone.center().y);
                                 painter.add(egui::Shape::convex_polygon(
@@ -1383,6 +1395,7 @@ impl App {
                             let child = if g > 0 { slots[g - 1][i / 2] } else { None };
                             if let Some(child) = child {
                                 let r2 = ui.interact(rect, egui::Id::new(("ped", g, i)), Sense::click());
+                                speak(&r2, if i % 2 == 0 { crate::i18n::tr("+ Add father") } else { crate::i18n::tr("+ Add mother") });
                                 let fill = if r2.hovered() { hover_c } else { box_c.gamma_multiply(0.45) };
                                 painter.rect(rect, 8.0_f32, fill, edge);
                                 if r2.hovered() {

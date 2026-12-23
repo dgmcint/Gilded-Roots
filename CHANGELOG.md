@@ -31,6 +31,10 @@ Major work so far, in the order it was done.
   clan name, motto, crest picture and tartan you choose. A branch not yet proven is joined by a dotted line marked
   "believed, not proven". The DNA certificate's five styles, Letter or A4, and poster size.
 - A new **wall chart** starts as the traditional pedigree form.
+- Screen readers (VoiceOver, Narrator, Orca) hear names for more of the drawn buttons: colour schemes and accent colours,
+  the "+ Add father/mother/child" spaces and arrows on the charts, the marks for second marriages and other parents,
+  Memories and album cards, Research cards, the person's picture and the Settings tabs.
+- Code: gedcom.rs split into gedcom.rs, gedmerge.rs (bringing trees together) and gedcheck.rs (checking nothing is lost).
 - The **DNA** tab's name is translated (ДНК, DNS, ADN).
 - DNA certificate: a long region name prints whole in slightly smaller type, or ends in "…", instead of being cut
   off ("Northern Wales & North West Englan").

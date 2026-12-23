@@ -1274,6 +1274,7 @@ impl App {
                 let (file, email) = (r.file.clone(), r.email.is_some());
                 ui.allocate_ui_with_layout(vec2(132.0, 190.0), egui::Layout::top_down(egui::Align::Center), |ui| {
                     let (rect, resp) = ui.allocate_exact_size(vec2(132.0, 140.0), egui::Sense::click());
+                    crate::views::speak(&resp, &t);
                     let v = ui.visuals();
                     ui.painter().rect(rect, 6.0, if resp.hovered() { v.widgets.hovered.bg_fill } else { v.faint_bg_color }, v.widgets.noninteractive.bg_stroke);
                     if email || file.is_empty() || !crate::docview::thumb(ui, rect.shrink(6.0), &file) {
