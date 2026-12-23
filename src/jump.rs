@@ -155,6 +155,7 @@ impl App {
             ("Report: portrait pedigree (PDF)", Jump::Act(Action::RecordForm(2))),
             ("Report: portrait family (PDF)", Jump::Act(Action::RecordForm(3))),
             ("Report: DNA certificate (PDF)", Jump::Act(Action::DnaCertificate)),
+            ("Report: clan heritage poster (PDF)", Jump::Act(Action::ClanPoster)),
             ("Report: wall chart", Jump::Act(Action::WallChart)),
             ("Report: ancestor book", Jump::Act(Action::ReportAncestorBook)),
             ("Report: descendant book", Jump::Act(Action::ReportDescendantBook)),

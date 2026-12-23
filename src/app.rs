@@ -351,6 +351,7 @@ pub(crate) struct Extra {
     pub(crate) newver: crate::newver::NewVer,
     pub(crate) forms: crate::wallchart::record::FormState,
     pub(crate) cert: crate::wallchart::cert::CertState,
+    pub(crate) clan: crate::wallchart::clan::ClanState,
     pub(crate) design: designer::Design,
     pub(crate) trees_open: bool,
     pub(crate) tree_new: String,
@@ -524,6 +525,7 @@ pub(crate) enum Action {
     RecordForm(u8),
     /// Reports > DNA certificate, for the DNA test chosen on the DNA tab.
     DnaCertificate,
+    ClanPoster,
     ReportDescendantBook,
     ReportBook,
     /// Reports > Individual summary: one person on a page or two.

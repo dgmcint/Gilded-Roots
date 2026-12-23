@@ -27,6 +27,10 @@ Major work so far, in the order it was done.
   family's history survives even if the program, the tree and its backups were all damaged. Also
   **File > Save a family record (plain text)...** at any time.
 - **Polish**, **Danish**, **Czech**, **Finnish**, **Hungarian**, **Russian** and **Ukrainian** in View > Language.
+- **Clan heritage poster** (Reports > Forms): the surname line from the earliest known ancestor down to you, under the
+  clan name, motto, crest picture and tartan you choose. A branch not yet proven is joined by a dotted line marked
+  "believed, not proven". The DNA certificate's five styles, Letter or A4, and poster size.
+- A new **wall chart** starts as the traditional pedigree form.
 - The **DNA** tab's name is translated (ДНК, DNS, ADN).
 - DNA certificate: a long region name prints whole in slightly smaller type, or ends in "…", instead of being cut
   off ("Northern Wales & North West Englan").

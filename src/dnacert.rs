@@ -10,7 +10,7 @@ use crate::dna::DnaTest;
 use crate::haplos::{self, Haplo};
 
 /// The poster size for Letter and for A4 paper.
-const POSTER: [&str; 2] = ["Poster (18 \u{d7} 24 in)", "Poster (A2)"];
+pub(crate) const POSTER: [&str; 2] = ["Poster (18 \u{d7} 24 in)", "Poster (A2)"];
 
 pub(crate) const STYLES: [&str; 5] = ["Parchment and gold", "Victorian", "Georgian", "Insular knotwork", "Plain"];
 
@@ -38,19 +38,19 @@ impl Default for CertOpts {
 }
 
 /// The colours of one style.
-struct Look {
-    paper: Rgb,
-    ink: Rgb,
-    accent: Rgb,
-    gold: Rgb,
-    soft: Rgb,
+pub(crate) struct Look {
+    pub(crate) paper: Rgb,
+    pub(crate) ink: Rgb,
+    pub(crate) accent: Rgb,
+    pub(crate) gold: Rgb,
+    pub(crate) soft: Rgb,
     sea: Rgb,
     land: Rgb,
     coast: Rgb,
     route: Rgb,
 }
 
-fn look(style: u8) -> Look {
+pub(crate) fn look(style: u8) -> Look {
     match style {
         1 => Look { paper: [250, 241, 222], ink: [52, 30, 30], accent: [118, 30, 44], gold: [170, 132, 66], soft: [140, 110, 100], sea: [238, 226, 204], land: [216, 198, 166], coast: [128, 96, 80], route: [118, 30, 44] },
         2 => Look { paper: [248, 242, 228], ink: [28, 24, 22], accent: [28, 24, 22], gold: [120, 100, 70], soft: [120, 112, 100], sea: [240, 234, 220], land: [218, 208, 186], coast: [90, 80, 66], route: [150, 40, 32] },
@@ -60,20 +60,20 @@ fn look(style: u8) -> Look {
     }
 }
 
-fn rect(x: f32, y: f32, w: f32, h: f32) -> Vec<Seg> {
+pub(crate) fn rect(x: f32, y: f32, w: f32, h: f32) -> Vec<Seg> {
     round_rect(x, y, w, h, 0.0)
 }
 
-fn circle(cx: f32, cy: f32, r: f32) -> Vec<Seg> {
+pub(crate) fn circle(cx: f32, cy: f32, r: f32) -> Vec<Seg> {
     pdfout::oval(cx - r, cy - r, 2.0 * r, 2.0 * r)
 }
 
-fn mix(a: Rgb, b: Rgb, t: f32) -> Rgb {
+pub(crate) fn mix(a: Rgb, b: Rgb, t: f32) -> Rgb {
     [0, 1, 2].map(|i| (a[i] as f32 + (b[i] as f32 - a[i] as f32) * t).round() as u8)
 }
 
 /// The frame around the sheet, in the style chosen.
-fn border(sc: &mut Scene, w: f32, h: f32, lk: &Look, style: u8) {
+pub(crate) fn border(sc: &mut Scene, w: f32, h: f32, lk: &Look, style: u8) {
     let m = 22.0;
     match style {
         1 => {
@@ -190,7 +190,7 @@ fn border(sc: &mut Scene, w: f32, h: f32, lk: &Look, style: u8) {
 }
 
 /// A round seal with a scalloped edge.
-fn seal(sc: &mut Scene, cx: f32, cy: f32, r: f32, lk: &Look, top: &str, mid: &str) {
+pub(crate) fn seal(sc: &mut Scene, cx: f32, cy: f32, r: f32, lk: &Look, top: &str, mid: &str) {
     let n = 40;
     let mut d = Vec::new();
     for i in 0..=n * 2 {
@@ -430,7 +430,7 @@ fn title_case_first(s: &str) -> String {
     }
 }
 
-fn today_words() -> String {
+pub(crate) fn today_words() -> String {
     const M: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     let t = today();
     match t.split('-').collect::<Vec<_>>()[..] {
@@ -804,7 +804,7 @@ fn region_label(name: &str, w: f32) -> (String, f32) {
     (fit_text(Face::Serif, size, name, w), size)
 }
 
-fn fit_text(face: Face, size: f32, s: &str, w: f32) -> String {
+pub(crate) fn fit_text(face: Face, size: f32, s: &str, w: f32) -> String {
     if text_w(face, size, s) <= w {
         return s.to_string();
     }
@@ -1501,7 +1501,7 @@ mod look_at {
         for name in ["Northern Wales & North West England", "Scottish Lowlands & Central Belt", "Southeastern England", "Germanic Europe and the Baltic States, with Scandinavia"] {
             for w in [60.0_f32, 90.0, 120.0, 150.0, 400.0] {
                 let (t, size) = region_label(name, w);
-                assert!(size >= 7.5 && size <= 9.0);
+                assert!((7.5..=9.0).contains(&size));
                 assert!(text_w(Face::Serif, size, &t) <= w + 0.01, "{name} at {w}: {t}");
                 assert!(t == name || t.ends_with('…'), "{name} at {w} became {t:?}");
             }

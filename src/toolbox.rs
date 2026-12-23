@@ -140,6 +140,10 @@ impl App {
                 *act = Some(Action::DnaCertificate);
                 ui.close_menu();
             }
+            if ui.button(crate::i18n::tr("Clan heritage poster (PDF)...")).on_hover_text(crate::i18n::tr("The surname line from the earliest known ancestor, under the clan name, motto and crest you enter")).clicked() {
+                *act = Some(Action::ClanPoster);
+                ui.close_menu();
+            }
             ui.separator();
             ui.label(RichText::new(crate::i18n::tr("Blank, to fill in by hand")).small().weak());
             if ui.button(crate::i18n::tr("Family group sheet")).clicked() {

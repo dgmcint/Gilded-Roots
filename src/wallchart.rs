@@ -34,6 +34,8 @@ mod more;
 pub(crate) mod record;
 #[path = "dnacert.rs"]
 pub(crate) mod cert;
+#[path = "clanposter.rs"]
+pub(crate) mod clan;
 
 /// Sheets to choose from: name, short and long side in inches.
 pub(crate) const SIZES: [(&str, f32, f32); 17] = [

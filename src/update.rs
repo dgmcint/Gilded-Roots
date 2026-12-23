@@ -455,6 +455,7 @@ impl App {
         self.new_version_window(ctx);
         self.record_form_window(ctx);
         self.dna_certificate_window(ctx);
+        self.clan_poster_window(ctx);
         self.media_info_window(ctx);
         self.story_window(ctx);
         self.media_folders_check();

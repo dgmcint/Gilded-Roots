@@ -225,6 +225,7 @@ impl App {
                     self.open_dna_certificate(self.x.dna.sel.min(self.db.dna.len() - 1));
                 }
             }
+            Action::ClanPoster => self.open_clan_poster(),
             Action::RecordForm(kind) => {
                 if let Some(r) = self.sel {
                     self.open_record_form(r, kind);
