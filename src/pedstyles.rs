@@ -237,6 +237,7 @@ impl App {
         } else if resp.clicked() {
             *act = Some(Action::Select(id));
         }
+        let resp = resp.on_hover_ui(|ui| crate::views::person_tip(ui, &self.db, id));
         resp.context_menu(|ui| self.person_menu(ui, id, act));
         resp
     }

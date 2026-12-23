@@ -3,6 +3,34 @@
 use super::*;
 use egui_extras::{Column, TableBuilder};
 
+/// Every column of the People tab: what it is, its title and its starting width.
+pub(crate) const ALL_COLS: [(Col, &str, f32); 10] = [
+    (Col::Id, "ID", 60.0),
+    (Col::Name, "Name", 220.0),
+    (Col::Sex, "Sex", 40.0),
+    (Col::Born, "Born", 110.0),
+    (Col::BornIn, "Birthplace", 200.0),
+    (Col::Died, "Died", 110.0),
+    (Col::DiedIn, "Place of death", 200.0),
+    (Col::Sources, "Sources", 64.0),
+    (Col::Photos, "Photos", 60.0),
+    (Col::Tasks, "Tasks", 50.0),
+];
+
+/// The columns to show, in order: the saved choice (numbers into ALL_COLS), or all of them.
+/// The name is always shown.
+pub(crate) fn shown_cols(saved: &[u8]) -> Vec<usize> {
+    let mut v: Vec<usize> = saved.iter().map(|i| *i as usize).filter(|i| *i < ALL_COLS.len()).collect();
+    v.dedup();
+    if v.is_empty() {
+        return (0..ALL_COLS.len()).collect();
+    }
+    if !v.contains(&1) {
+        v.insert(0, 1);
+    }
+    v
+}
+
 #[derive(Clone, Copy, PartialEq, Default)]
 pub enum Col {
     #[default]
@@ -76,7 +104,7 @@ impl App {
                 Only::Bookmarked => self.db.bookmarks.contains(id),
                 Only::Group => self.db.groups.get(self.x.table_group).is_some_and(|g| g.ids.contains(id)),
                 Only::Doubtful => {
-                    let weak = |c: &str| c == "uncertain" || c == "disputed";
+                    let weak = |c: &str| c == "uncertain" || c == "disputed" || c == "hypothesis";
                     p.fx.values().any(|e| weak(&e.conf)) || p.events.iter().any(|e| weak(&e.conf))
                 }
             };
@@ -186,6 +214,45 @@ impl App {
                         }
                     }
                 });
+            ui.menu_button(crate::i18n::tr("Columns..."), |ui| {
+                ui.label(RichText::new(crate::i18n::tr("Tick the columns to show; the arrows move them. Drag a column's edge to resize it.")).small().weak());
+                let mut order = shown_cols(&self.settings.table_cols);
+                let mut hidden: Vec<usize> = (0..ALL_COLS.len()).filter(|i| !order.contains(i)).collect();
+                let mut changed = false;
+                let list: Vec<usize> = order.iter().chain(hidden.iter()).copied().collect();
+                for i in list {
+                    ui.horizontal(|ui| {
+                        let mut on = order.contains(&i);
+                        if ui.add_enabled(i != 1, egui::Checkbox::new(&mut on, crate::i18n::trv(ALL_COLS[i].1))).changed() {
+                            if on {
+                                order.push(i);
+                                hidden.retain(|h| *h != i);
+                            } else {
+                                order.retain(|o| *o != i);
+                            }
+                            changed = true;
+                        }
+                        if let Some(at) = order.iter().position(|o| *o == i) {
+                            if ui.add_enabled(at > 0, egui::Button::new("^").small()).on_hover_text(crate::i18n::tr("Move left")).clicked() {
+                                order.swap(at, at - 1);
+                                changed = true;
+                            }
+                            if ui.add_enabled(at + 1 < order.len(), egui::Button::new("v").small()).on_hover_text(crate::i18n::tr("Move right")).clicked() {
+                                order.swap(at, at + 1);
+                                changed = true;
+                            }
+                        }
+                    });
+                }
+                if ui.button(crate::i18n::tr("Show all, in the usual order")).clicked() {
+                    order.clear();
+                    changed = true;
+                }
+                if changed {
+                    self.settings.table_cols = order.iter().map(|i| *i as u8).collect();
+                    save_settings(&self.settings);
+                }
+            });
             if ui.button(crate::i18n::tr("Save as spreadsheet (CSV)...")).on_hover_text(crate::i18n::tr("Opens in Excel, Numbers or Google Sheets")).clicked() {
                 export = true;
             }
@@ -193,18 +260,8 @@ impl App {
         ui.label(RichText::new(crate::i18n::tr("Click a column title to sort. Click a row to select, double-click to open the person.")).small().weak());
         ui.separator();
         let mut sort_click: Option<Col> = None;
-        let cols = [
-            (Col::Id, "ID", 60.0),
-            (Col::Name, "Name", 220.0),
-            (Col::Sex, "Sex", 40.0),
-            (Col::Born, "Born", 110.0),
-            (Col::BornIn, "Birthplace", 200.0),
-            (Col::Died, "Died", 110.0),
-            (Col::DiedIn, "Place of death", 200.0),
-            (Col::Sources, "Sources", 64.0),
-            (Col::Photos, "Photos", 60.0),
-            (Col::Tasks, "Tasks", 50.0),
-        ];
+        let shown = shown_cols(&self.settings.table_cols);
+        let cols: Vec<(Col, &str, f32)> = shown.iter().map(|i| (ALL_COLS[*i].0, crate::i18n::trv(ALL_COLS[*i].1), ALL_COLS[*i].2)).collect();
         let sel = self.sel;
         let mut tb = TableBuilder::new(ui).striped(true).resizable(true).sense(Sense::click()).cell_layout(egui::Layout::left_to_right(egui::Align::Center));
         for (_, _, w) in &cols {
@@ -224,29 +281,34 @@ impl App {
             body.rows(22.0, rows.len(), |mut row| {
                 let r = &rows[row.index()];
                 row.set_selected(sel == Some(r.id));
-                row.col(|ui| {
-                    ui.label(RichText::new(format!("#{}", r.id)).color(crate::settings::soft_text(ui)));
-                });
-                row.col(|ui| {
-                    ui.label(r.name.as_str());
-                });
-                row.col(|ui| {
-                    ui.label(crate::i18n::trv(r.sex));
-                });
-                row.col(|ui| {
-                    ui.label(r.born.as_str());
-                });
-                row.col(|ui| {
-                    ui.label(r.born_in.as_str());
-                });
-                row.col(|ui| {
-                    ui.label(r.died.as_str());
-                });
-                row.col(|ui| {
-                    ui.label(r.died_in.as_str());
-                });
-                for n in [r.sources, r.photos, r.tasks] {
+                for (c, _, _) in &cols {
                     row.col(|ui| {
+                        let text = match c {
+                            Col::Id => None,
+                            Col::Name => Some(r.name.as_str()),
+                            Col::Born => Some(r.born.as_str()),
+                            Col::BornIn => Some(r.born_in.as_str()),
+                            Col::Died => Some(r.died.as_str()),
+                            Col::DiedIn => Some(r.died_in.as_str()),
+                            _ => None,
+                        };
+                        let n = match c {
+                            Col::Id => {
+                                ui.label(RichText::new(format!("#{}", r.id)).color(crate::settings::soft_text(ui)));
+                                return;
+                            }
+                            Col::Sex => {
+                                ui.label(crate::i18n::trv(r.sex));
+                                return;
+                            }
+                            Col::Sources => r.sources,
+                            Col::Photos => r.photos,
+                            Col::Tasks => r.tasks,
+                            _ => {
+                                ui.label(text.unwrap_or(""));
+                                return;
+                            }
+                        };
                         ui.label(if n == 0 { RichText::new("-").color(crate::settings::soft_text(ui)) } else { RichText::new(n.to_string()) });
                     });
                 }
@@ -283,5 +345,17 @@ impl App {
                 };
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chosen_columns_keep_their_order_and_the_name() {
+        assert_eq!(shown_cols(&[]).len(), 10);
+        assert_eq!(shown_cols(&[3, 1, 0]), vec![3, 1, 0]);
+        assert_eq!(shown_cols(&[5, 99]), vec![1, 5]);
     }
 }

@@ -170,8 +170,11 @@ impl App {
         let nid = self.db.alloc();
         let full = d.name.trim().to_string();
         let (gn, sn) = split_name(&full);
-        self.db.people.insert(nid, Person { name: full, given: gn, surname: sn, sex: d.sex.clone(), bd: d.bd.trim().to_string(), bp: d.bp.trim().to_string(), dd: d.dd.trim().to_string(), dp: d.dp.trim().to_string(), bud: d.bud.trim().to_string(), bup: d.bup.trim().to_string(), living: d.living && d.dd.trim().is_empty(), notes: d.notes.trim().to_string(), ..Default::default() });
+        self.db.people.insert(nid, Person { name: full.clone(), given: gn, surname: sn, sex: d.sex.clone(), bd: d.bd.trim().to_string(), bp: d.bp.trim().to_string(), dd: d.dd.trim().to_string(), dp: d.dp.trim().to_string(), bud: d.bud.trim().to_string(), bup: d.bup.trim().to_string(), living: d.living && d.dd.trim().is_empty(), notes: d.notes.trim().to_string(), ..Default::default() });
         let me = d.target.or(self.sel);
+        if !full.is_empty() {
+            self.log_research(&format!("Added {full}"), Some(nid));
+        }
         match d.kind {
             Kind::Person => {
                 self.sel = Some(nid);
@@ -196,6 +199,14 @@ impl App {
             Kind::ParentIn(f, father) => {
                 let Some(me) = me else { return };
                 self.db.add_parent(me, Some(f), father, nid);
+            }
+            Kind::PartnerIn(f, husband) => {
+                if let Some(fm) = self.db.fams.get_mut(&f) {
+                    let slot = if husband { &mut fm.h } else { &mut fm.w };
+                    if slot.is_none() {
+                        *slot = Some(nid);
+                    }
+                }
             }
             Kind::NewParent(father) => {
                 let Some(me) = me else { return };

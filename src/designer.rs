@@ -134,12 +134,12 @@ impl App {
             "confidence" => {
                 let mut v: Vec<String> = Vec::new();
                 for (t, l) in [("BIRT", "birth"), ("CHR", "christening"), ("DEAT", "death"), ("BURI", "burial")] {
-                    if let Some(c) = p.fx.get(t).map(|e| e.conf.as_str()).filter(|c| *c == "uncertain" || *c == "disputed") {
+                    if let Some(c) = p.fx.get(t).map(|e| e.conf.as_str()).filter(|c| *c == "uncertain" || *c == "disputed" || *c == "hypothesis") {
                         v.push(format!("{} {}", l, c));
                     }
                 }
                 for e in &p.events {
-                    if e.conf == "uncertain" || e.conf == "disputed" {
+                    if e.conf == "uncertain" || e.conf == "disputed" || e.conf == "hypothesis" {
                         v.push(format!("{} {}", e.kind.to_lowercase(), e.conf));
                     }
                 }

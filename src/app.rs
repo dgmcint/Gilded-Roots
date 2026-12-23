@@ -58,6 +58,8 @@ pub(crate) enum Kind {
     ParentIn(u32, bool),
     NewParent(bool),
     Sibling,
+    /// The missing husband (true) or wife of a family that has only one partner.
+    PartnerIn(u32, bool),
 }
 
 pub(crate) struct Recorder {
@@ -248,6 +250,10 @@ pub(crate) struct Extra {
     pub(crate) nfr_names: bool,
     pub(crate) nfr_places: bool,
     pub(crate) nfr_facts: bool,
+    /// Names in capitals left as they are (unticked)
+    pub(crate) caps_skip: HashSet<u32>,
+    /// The data checker's look for broken links: what repairing would do (None before looking)
+    pub(crate) broken: Option<Vec<String>>,
     pub(crate) calc_mode: u8,
     pub(crate) calc_a: String,
     pub(crate) calc_b: String,

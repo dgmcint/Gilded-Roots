@@ -31,6 +31,19 @@ Major work so far, in the order it was done.
   clan name, motto, crest picture and tartan you choose. A branch not yet proven is joined by a dotted line marked
   "believed, not proven". The DNA certificate's five styles, Letter or A4, and poster size.
 - A new **wall chart** starts as the traditional pedigree form.
+- **Names typed in CAPITALS** (Find and replace): HARWOOD becomes Harwood, McINTOSH becomes McIntosh, each one
+  shown first with a tick, with Undo.
+- **Repair broken links** (Data checker): finds links to people, families, sources, repositories or shared notes
+  that are no longer in the tree, says what it found, and takes them out, with Undo.
+- **People tab columns**: choose which columns to show and their order (Columns...).
+- A family with one partner shows **Add husband... / Add wife...** in the empty place, keeping the children.
+- Resting the pointer on a person in the **pedigree** shows a summary: dates and places, partners, children, sources.
+- **Research notepad**: type @ and a name to link a person ("People on this page" opens them); send a line to a
+  new source or to the research journal.
+- **Hypothesis**, a new level for how sure a fact is: a working idea, not yet proven.
+- **Theories** have a Next step, which "Make it a to-do" puts on each person's research to-do list.
+- The automatic research log also notes each person added and each source cited.
+- Sorting media into person folders puts files nothing uses yet into a **Family** folder.
 - **Copy a summary for an AI chat** (right-click a person): what the tree says about them and their parents, with a
   request for research help, ready to paste into any AI chat you choose. Gilded Roots sends nothing; files, contact
   details and private note lines are left out.

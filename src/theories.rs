@@ -44,6 +44,32 @@ pub(crate) struct Theory {
     pub(crate) conclusion: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub(crate) added: String,
+    /// What to look at next to settle it ("Order Thomas's 1903 marriage record").
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub(crate) next: String,
+}
+
+/// Puts a theory's next step on the to-do list of each person it is about (or of `fallback`
+/// when it is about no one). Returns how many lists it went on.
+pub(crate) fn next_step_to_todos(db: &mut Db, t: &Theory, fallback: Option<u32>) -> usize {
+    let step = t.next.trim();
+    if step.is_empty() {
+        return 0;
+    }
+    let mut who: Vec<u32> = t.people.iter().copied().filter(|p| db.people.contains_key(p)).collect();
+    if who.is_empty() {
+        who.extend(fallback.filter(|p| db.people.contains_key(p)));
+    }
+    let note = crate::i18n::trf("From the theory \"{}\"", &["From the theory \"", "\""], std::slice::from_ref(&t.title));
+    let mut n = 0;
+    for p in who {
+        let p = db.people.get_mut(&p).unwrap();
+        if !p.todos.iter().any(|d| d.text == step && !d.done) {
+            p.todos.push(Todo { text: step.to_string(), added: today(), note: note.clone(), ..Default::default() });
+            n += 1;
+        }
+    }
+    n
 }
 
 /// A letter or email sent or received while researching.
@@ -167,6 +193,7 @@ impl App {
         }
         let avail = ui.available_size();
         let mut changed = false;
+        let mut todo_for: Option<Theory> = None;
         ui.horizontal_top(|ui| {
             ui.allocate_ui_with_layout(vec2((avail.x * 0.34).clamp(240.0, 420.0), avail.y), egui::Layout::top_down_justified(egui::Align::LEFT), |ui| {
                 egui::ScrollArea::vertical().id_salt("theory_list").auto_shrink([false, false]).show(ui, |ui| {
@@ -256,6 +283,14 @@ impl App {
                         }
                         ui.add_space(4.0);
                     }
+                    ui.label(RichText::new(tr("Next step")).strong());
+                    ui.horizontal(|ui| {
+                        changed |= ui.add(egui::TextEdit::singleline(&mut t.next).hint_text(tr("What to look at next to settle it")).desired_width((ui.available_width() - 150.0).max(200.0))).changed();
+                        if ui.add_enabled(!t.next.trim().is_empty(), egui::Button::new(tr("Make it a to-do"))).on_hover_text(tr("Puts it on the research to-do list of each person this theory is about")).clicked() {
+                            todo_for = Some(t.clone());
+                        }
+                    });
+                    ui.add_space(4.0);
                     ui.label(RichText::new(tr("Conclusion")).strong());
                     ui.label(RichText::new(tr("What you decided, and why. This is what someone reading your research later will want.")).small().weak());
                     changed |= ui.add(egui::TextEdit::multiline(&mut t.conclusion).desired_rows(3).desired_width(f32::INFINITY)).changed();
@@ -286,6 +321,11 @@ impl App {
                 });
             });
         });
+        if let Some(t) = todo_for {
+            let n = next_step_to_todos(&mut self.db, &t, sel);
+            self.status = if n == 0 { tr("It is already on the to-do list (or the theory is about no one yet).").to_string() } else { crate::i18n::trf("Added to {} research to-do lists.", &["Added to ", " research to-do lists."], &[n.to_string()]) };
+            changed |= n > 0;
+        }
         if changed {
             self.dirty = true;
         }
@@ -437,6 +477,19 @@ mod tests {
         assert!(l.overdue("2026-12-01"));
         assert!(!Letter { status: 1, ..l.clone() }.overdue("2027-01-01"));
         assert!(!Letter { follow_up: "next spring".into(), ..l }.overdue("2027-01-01"));
+    }
+
+    #[test]
+    fn a_next_step_goes_on_the_to_do_lists_once() {
+        let mut db = Db::default();
+        db.people.insert(1, Person { name: "Ann".into(), ..Default::default() });
+        db.people.insert(2, Person { name: "Tom".into(), ..Default::default() });
+        let t = Theory { title: "Leeds".into(), people: vec![1, 2, 9], next: "Order the 1903 marriage record".into(), ..Default::default() };
+        assert_eq!(next_step_to_todos(&mut db, &t, None), 2);
+        assert_eq!(next_step_to_todos(&mut db, &t, None), 0);
+        assert!(db.people[&1].todos[0].note.contains("Leeds"));
+        let lone = Theory { next: "Look".into(), ..Default::default() };
+        assert_eq!(next_step_to_todos(&mut db, &lone, Some(2)), 1);
     }
 
     #[test]

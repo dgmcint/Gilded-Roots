@@ -1,6 +1,7 @@
 //! Media folders sorted by person. Each file in the tree's media folder can sit in a folder
 //! named after the person it belongs to ("Harwood, Thomas James (9)"), in "Shared" when it
-//! belongs to several people, or in "Sources" when only a source uses it. Inside each of those,
+//! belongs to several people, in "Sources" when only a source uses it, or in "Family" when
+//! nothing in the tree uses it yet. Inside each of those,
 //! files are kept by kind: "Photos", "Documents", "Audio", "Video" and "Research" (files kept on
 //! the Research tab). A folder is written "Harwood, Thomas James (9)/Photos" in the index.
 //!
@@ -241,6 +242,26 @@ pub(crate) fn media_plan(db: &Db) -> Vec<MediaMove> {
     plan
 }
 
+/// Everything to move when sorting: the files the tree uses (media_plan), and files loose at
+/// the top of the media folder that nothing uses yet, into "Family", by kind.
+pub(crate) fn media_plan_with_family(db: &Db) -> Vec<MediaMove> {
+    let dir = media_dir();
+    let mut plan = media_plan(db);
+    // files nothing in the tree uses yet, loose at the top: into "Family", by kind
+    let homes = media_homes(db);
+    for (file, _, _) in all_media_files(&dir) {
+        if homes.contains_key(&file) || safe_media_path(&file).is_none() || media_folder_of(&dir, &file).is_some() || !dir.join(&file).is_file() {
+            continue;
+        }
+        let to = format!("{FAMILY}/{}", kind_folder(&file, false));
+        plan.push(MediaMove { file, from: None, to });
+    }
+    plan
+}
+
+/// The folder for files that are in the media folder but not yet on anyone.
+pub(crate) const FAMILY: &str = "Family";
+
 /// Moves one file from one place to another in the same folder tree: renamed when possible,
 /// otherwise copied, checked and then the old copy removed.
 fn move_file(src: &Path, dst: &Path) -> Result<(), String> {
@@ -338,7 +359,7 @@ impl App {
             return;
         }
         self.x.tidy_pending = false;
-        let plan = media_plan(&self.db);
+        let plan = media_plan_with_family(&self.db);
         if plan.is_empty() {
             return;
         }
@@ -404,7 +425,7 @@ impl App {
         self.dirty = true;
         match a {
             0 if self.media_job.is_none() => {
-                let plan = media_plan(&self.db);
+                let plan = media_plan_with_family(&self.db);
                 self.db.media_folders = true;
                 let (moved, problems) = apply_media_plan(&plan);
                 self.x.unlinked = None;
@@ -429,7 +450,7 @@ impl App {
         let mut stop = false;
         if self.x.folders_plan.is_none() {
             forget_media_index();
-            self.x.folders_plan = Some(media_plan(&self.db));
+            self.x.folders_plan = Some(media_plan_with_family(&self.db));
         }
         let plan = self.x.folders_plan.clone().unwrap_or_default();
         let on = self.db.media_folders;
@@ -437,6 +458,7 @@ impl App {
             ui.label(crate::i18n::tr("Puts each photo, document and recording in a folder named after the person it belongs to, inside the media folder, so you can find a person's files on your computer."));
             ui.add_space(4.0);
             ui.label(RichText::new(crate::i18n::tr("- One person's files go in a folder like \"Harwood, Thomas James (9)\" (the ID number keeps two people with the same name apart).\n- A file on several people, or on a couple, goes in \"Shared\".\n- A file only a source uses goes in \"Sources\".\n- Inside each, files are kept in Photos, Documents, Audio, Video and Research.\n- After this, it stays sorted: new files go to their folder, a person's folder follows their name, and a file added to a second person moves to Shared.")).small());
+            ui.label(RichText::new(crate::i18n::tr("- A file that is in the media folder but not yet on anyone goes in \"Family\".")).small());
             ui.label(RichText::new(crate::i18n::tr("Nothing is deleted and your tree is not changed: files are only moved, and the backup copy of the media folder is sorted the same way. Undo does not need to move anything back.")).small().weak());
             ui.separator();
             if plan.is_empty() {

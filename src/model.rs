@@ -115,11 +115,12 @@ pub(crate) struct Event {
 }
 
 /// The research confidence scale, strongest first: (stored word, label, colour).
-pub(crate) const CONFIDENCE: [(&str, &str, [u8; 3]); 5] = [
+pub(crate) const CONFIDENCE: [(&str, &str, [u8; 3]); 6] = [
     ("confirmed", "Confirmed by original records", [56, 142, 60]),
     ("supported", "Supported by several sources", [40, 120, 170]),
     ("probable", "Probable", [196, 152, 40]),
     ("uncertain", "Uncertain", [220, 120, 40]),
+    ("hypothesis", "Hypothesis (a working idea, not yet proven)", [140, 96, 190]),
     ("disputed", "Disputed", [200, 60, 60]),
 ];
 

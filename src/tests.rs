@@ -59,6 +59,10 @@ mod tests {
         assert_eq!(std::fs::read(mfile("2-letter.pdf")).unwrap(), b"2-letter.pdf", "still found in its new folder");
         assert_eq!(serde_json::to_string(&db).unwrap(), before, "the tree itself is not changed");
         assert!(media_plan(&db).is_empty(), "nothing left to move");
+        // a full sort puts a file nobody uses in Family
+        let rest = media_plan_with_family(&db);
+        assert_eq!(rest.len(), 1, "{rest:?}");
+        assert_eq!(rest[0].to, "Family/Photos");
         // found again after the program starts afresh
         forget_media_index();
         assert!(mfile("1-ann.jpg").is_file());

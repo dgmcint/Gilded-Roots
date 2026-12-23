@@ -50,6 +50,7 @@ use review::{ImportMerge, PersonReview};
 
 // The main program, split by topic. Each file can see everything here.
 mod model;
+mod repair;
 mod genealogy;
 mod settings;
 mod soundlook;

@@ -6,7 +6,17 @@ use crate::person_lds::LdsRow;
 impl App {
     pub(crate) fn person_section(&mut self, ui: &mut egui::Ui, act: &mut Option<Action>, id: u32, sec: &str) {
         let mut pdf_req: Option<(PathBuf, String)> = None;
+        let before = self.db.people.get(&id).map(cited_sources).unwrap_or_default();
         self.person_section_inner(ui, act, id, sec, &mut pdf_req);
+        // a source newly cited for this person goes in the research journal (when that is on)
+        let after = self.db.people.get(&id).map(cited_sources).unwrap_or_default();
+        for sid in after.difference(&before) {
+            let title = self.db.sources.get(sid).map(source_title).unwrap_or_default();
+            if !title.trim().is_empty() {
+                let who = self.db.label(id);
+                self.log_research(&format!("Cited \"{title}\" for {who}"), Some(id));
+            }
+        }
         if pdf_req.is_some() {
             self.x.pdf_req = pdf_req;
         }
@@ -318,4 +328,9 @@ impl App {
             _ => {}
         }
     }
+}
+
+/// The sources a person's facts and events cite.
+pub(crate) fn cited_sources(p: &Person) -> BTreeSet<u32> {
+    p.sources.iter().chain(p.fx.values().chain(p.events.iter()).flat_map(|e| e.cites.iter())).chain(p.alt_names.iter().flat_map(|a| a.cites.iter())).filter_map(|c| c.sid).collect()
 }

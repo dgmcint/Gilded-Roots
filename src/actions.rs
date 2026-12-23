@@ -311,8 +311,8 @@ impl App {
             Action::AddFor(target, k) => {
                 let t_f = self.db.people.get(&target).map(|p| p.sex == "F").unwrap_or(false);
                 let sex = match k {
-                    Kind::Father | Kind::ParentIn(_, true) | Kind::NewParent(true) => "M",
-                    Kind::Mother | Kind::ParentIn(_, false) | Kind::NewParent(false) => "F",
+                    Kind::Father | Kind::ParentIn(_, true) | Kind::NewParent(true) | Kind::PartnerIn(_, true) => "M",
+                    Kind::Mother | Kind::ParentIn(_, false) | Kind::NewParent(false) | Kind::PartnerIn(_, false) => "F",
                     Kind::Spouse => {
                         if t_f { "M" } else { "F" }
                     }
@@ -348,8 +348,8 @@ impl App {
             Action::Add(k) => {
                 let me_f = self.sel.and_then(|i| self.db.people.get(&i)).map(|p| p.sex == "F").unwrap_or(false);
                 let sex = match k {
-                    Kind::Father | Kind::ParentIn(_, true) | Kind::NewParent(true) => "M",
-                    Kind::Mother | Kind::ParentIn(_, false) | Kind::NewParent(false) => "F",
+                    Kind::Father | Kind::ParentIn(_, true) | Kind::NewParent(true) | Kind::PartnerIn(_, true) => "M",
+                    Kind::Mother | Kind::ParentIn(_, false) | Kind::NewParent(false) | Kind::PartnerIn(_, false) => "F",
                     Kind::Spouse => {
                         if me_f { "M" } else { "F" }
                     }

@@ -18,6 +18,8 @@ impl App {
                 Kind::NewParent(true) => "Add another father (new set of parents)",
                 Kind::NewParent(false) => "Add another mother (new set of parents)",
                 Kind::Sibling => "Add brother or sister",
+                Kind::PartnerIn(_, true) => "Add husband to this family",
+                Kind::PartnerIn(_, false) => "Add wife to this family",
             };
             let lock = matches!(d.kind, Kind::Father | Kind::Mother | Kind::Spouse);
             crate::look::window(crate::look::wtitle(crate::i18n::trv(title)))

@@ -259,6 +259,47 @@ fn context(text: &str, s: usize, e: usize) -> (String, String, String) {
     (pre, text[s..e].to_string(), post)
 }
 
+/// True for a name typed all in capitals ("HARWOOD"), with at least two letters.
+pub(crate) fn shouting(s: &str) -> bool {
+    s.chars().filter(|c| c.is_alphabetic()).count() >= 2 && s.chars().any(|c| c.is_uppercase()) && !s.chars().any(|c| c.is_lowercase())
+}
+
+/// A name in capitals turned to mixed case: "MCINTOSH" -> "McIntosh", "O'BRIEN" -> "O'Brien",
+/// "SMITH-JONES" -> "Smith-Jones", "VAN BUREN" -> "Van Buren". Other names are left as they are.
+pub(crate) fn mixed_case(s: &str) -> String {
+    if !shouting(s) {
+        return s.to_string();
+    }
+    let mut out = String::new();
+    let mut start = true;
+    let mut word = String::new();
+    for c in s.chars() {
+        if c.is_alphabetic() {
+            out.extend(if start { c.to_uppercase().collect::<Vec<_>>() } else { c.to_lowercase().collect() });
+            word.push(c);
+            start = false;
+            // "Mc" is followed by a capital
+            if word == "MC" {
+                start = true;
+            }
+        } else {
+            out.push(c);
+            word.clear();
+            start = true;
+        }
+    }
+    out
+}
+
+/// People with a given name or surname typed all in capitals, with the names they would get.
+pub(crate) fn names_in_capitals(db: &Db) -> Vec<(u32, String, String)> {
+    db.people
+        .iter()
+        .filter(|(_, p)| shouting(&p.given) || shouting(&p.surname))
+        .map(|(id, p)| (*id, crate::genealogy::compose_name(&p.given, &p.surname), crate::genealogy::compose_name(&mixed_case(&p.given), &mixed_case(&p.surname))))
+        .collect()
+}
+
 impl App {
     pub(crate) fn notes_replace_window(&mut self, ctx: &egui::Context, act: &mut Option<Action>) {
         if !self.x.nfr_open {
@@ -266,6 +307,7 @@ impl App {
         }
         let mut open = true;
         let mut apply = false;
+        let mut caps_apply = false;
         crate::look::window(crate::look::wtitle(crate::i18n::tr("Find and replace"))).open(&mut open).default_size([640.0, 520.0]).show(ctx, |ui| {
             egui::Grid::new("nfr").num_columns(2).show(ui, |ui| {
                 ui.label(crate::i18n::tr("Find"));
@@ -301,6 +343,36 @@ impl App {
                     self.x.nfr_skip.clear();
                 }
             });
+            let caps = names_in_capitals(&self.db);
+            if !caps.is_empty() {
+                egui::CollapsingHeader::new(crate::i18n::trf("Names typed in CAPITALS ({})", &["Names typed in CAPITALS (", ")"], &[caps.len().to_string()])).id_salt("nfr_caps").show(ui, |ui| {
+                    ui.weak(crate::i18n::tr("Turns names like HARWOOD into Harwood. Untick any to leave as it is."));
+                    let ticked = caps.iter().filter(|c| !self.x.caps_skip.contains(&c.0)).count();
+                    if ui.add_enabled(ticked > 0, egui::Button::new(crate::i18n::trf("Change {} ticked to mixed case", &["Change ", " ticked to mixed case"], &[ticked.to_string()]))).clicked() {
+                        caps_apply = true;
+                    }
+                    egui::ScrollArea::vertical().id_salt("nfr_caps_list").max_height(180.0).show(ui, |ui| {
+                        for (id, was, now) in &caps {
+                            ui.horizontal(|ui| {
+                                let mut on = !self.x.caps_skip.contains(id);
+                                if ui.checkbox(&mut on, "").changed() {
+                                    if on {
+                                        self.x.caps_skip.remove(id);
+                                    } else {
+                                        self.x.caps_skip.insert(*id);
+                                    }
+                                }
+                                ui.label(RichText::new(was).weak());
+                                ui.label("->");
+                                if ui.link(RichText::new(now).strong()).clicked() {
+                                    *act = Some(Action::Select(*id));
+                                }
+                            });
+                        }
+                    });
+                });
+                ui.separator();
+            }
             let look = LookIn { notes: !self.x.nfr_no_notes, names: self.x.nfr_names, places: self.x.nfr_places, facts: self.x.nfr_facts };
             ui.separator();
             let hits: Vec<(NoteAt, usize, (String, String, String))> = all_text(&self.db, look)
@@ -374,6 +446,24 @@ impl App {
                 }
             });
         });
+        if caps_apply {
+            let mut n = 0;
+            for (id, _, _) in names_in_capitals(&self.db) {
+                if self.x.caps_skip.contains(&id) {
+                    continue;
+                }
+                if let Some(p) = self.db.people.get_mut(&id) {
+                    p.given = mixed_case(&p.given);
+                    p.surname = mixed_case(&p.surname);
+                    p.name = crate::genealogy::compose_name(&p.given, &p.surname);
+                    n += 1;
+                }
+            }
+            self.x.caps_skip.clear();
+            self.x.next_label = Some(format!("Names in capitals to mixed case ({n})"));
+            self.dirty = true;
+            self.status = crate::i18n::trf("{} names changed to mixed case.", &["", " names changed to mixed case."], &[n.to_string()]);
+        }
         if apply {
             let targets: Vec<NoteAt> = {
                 let mut v: Vec<NoteAt> = all_text(&self.db, LookIn { notes: !self.x.nfr_no_notes, names: self.x.nfr_names, places: self.x.nfr_places, facts: self.x.nfr_facts })
@@ -446,6 +536,18 @@ pub(crate) fn note_tag_menu(ui: &mut egui::Ui, text: &mut String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn names_in_capitals_turn_to_mixed_case() {
+        assert_eq!(mixed_case("MCINTOSH"), "McIntosh");
+        assert_eq!(mixed_case("O'BRIEN"), "O'Brien");
+        assert_eq!(mixed_case("SMITH-JONES"), "Smith-Jones");
+        assert_eq!(mixed_case("VAN BUREN"), "Van Buren");
+        assert_eq!(mixed_case("ÅSTRÖM"), "Åström");
+        assert_eq!(mixed_case("MacDonald"), "MacDonald");
+        assert_eq!(mixed_case("J"), "J");
+        assert!(!shouting("Harwood") && shouting("HARWOOD") && !shouting("J."));
+    }
 
     #[test]
     fn finding_and_replacing_words() {

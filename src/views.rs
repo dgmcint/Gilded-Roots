@@ -1429,6 +1429,7 @@ impl App {
                             if is_hl {
                                 painter.rect_stroke(rect, 5.0_f32, Stroke::new(3.0_f32, accent));
                             }
+                            let r2 = r2.on_hover_ui(|ui| person_tip(ui, &self.db, id));
                             r2.context_menu(|ui| self.person_menu(ui, id, act));
                             if is_sel {
                                 let w = rect.width().min(230.0);
@@ -1615,6 +1616,10 @@ impl App {
                             ui.set_width(ui.available_width());
                             ui.label(RichText::new(crate::i18n::trv(tag)).small().weak());
                             ui.weak(crate::i18n::tr("not recorded"));
+                            let label = if n == 0 { crate::i18n::tr("Add husband...") } else { crate::i18n::tr("Add wife...") };
+                            if ui.small_button(label).on_hover_text(crate::i18n::tr("Adds the missing partner to this family, keeping its children")).clicked() {
+                                *act = Some(Action::AddFor(id, Kind::PartnerIn(fid, n == 0)));
+                            }
                         });
                     }
                 }
@@ -1930,4 +1935,24 @@ mod picture_tests {
         i.put_pixel(1, 0, image::Rgb([100, 100, 50]));
         assert_eq!(average(&i), Color32::from_rgb(150, 100, 25));
     }
+}
+
+/// The summary shown when the pointer rests on a person in a chart: name and dates, where they
+/// were born and died, their partners, and how many children and sources they have.
+pub(crate) fn person_tip(ui: &mut egui::Ui, db: &Db, id: u32) {
+    let Some(p) = db.people.get(&id) else { return };
+    let (a, b) = desc_lines(db, id);
+    ui.label(RichText::new(a).strong());
+    for (k, d, pl) in [("b.", &p.bd, &p.bp), ("d.", &p.dd, &p.dp)] {
+        let t = [d.trim(), pl.trim()].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(", ");
+        if !t.is_empty() {
+            ui.label(format!("{} {}", crate::i18n::tr(k), t));
+        }
+    }
+    if let Some(b) = b {
+        ui.label(b);
+    }
+    let kids = db.children_of(id).len();
+    let cites = crate::person_edit::cited_sources(p).len() + p.sources.iter().filter(|c| c.sid.is_none()).count();
+    ui.label(RichText::new(crate::i18n::trf("{} children, {} sources  #{}", &["", " children, ", " sources  #", ""], &[kids.to_string(), cites.to_string(), id.to_string()])).small().weak());
 }

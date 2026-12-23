@@ -9,7 +9,27 @@ impl App {
             let mut open = true;
             let issues = self.db.check();
             let mut go_to: Option<u32> = None;
+            let mut look = false;
+            let mut fix = false;
             crate::look::window(crate::look::wtitle(crate::i18n::tr("Data checker"))).open(&mut open).default_size([560.0, 420.0]).show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    if ui.button(crate::i18n::tr("Look for broken links")).on_hover_text(crate::i18n::tr("Links to people, families, sources, repositories or shared notes that are no longer in the tree, often left by an old file")).clicked() {
+                        look = true;
+                    }
+                    if let Some(b) = &self.x.broken {
+                        if b.is_empty() {
+                            ui.label(crate::i18n::tr("No broken links."));
+                        } else if ui.button(crate::i18n::tr("Repair them")).on_hover_text(crate::i18n::tr("Takes the broken links out. Undo (Ctrl+Z) puts them back.")).clicked() {
+                            fix = true;
+                        }
+                    }
+                });
+                if let Some(b) = &self.x.broken {
+                    for line in b {
+                        ui.label(format!("  - {line}"));
+                    }
+                }
+                ui.separator();
                 ui.label(crate::i18n::trf("{} thing(s) worth a look. Click a name to open that person.", &["", " thing(s) worth a look. Click a name to open that person."], &[(issues.len()).to_string()]));
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     for (id, msg) in &issues {
@@ -22,6 +42,19 @@ impl App {
                     }
                 });
             });
+            if look {
+                self.x.broken = Some(crate::repair::repair_links(&mut self.db.clone()));
+            }
+            if fix {
+                let said = crate::repair::repair_links(&mut self.db);
+                self.x.next_label = Some("Repair broken links".into());
+                self.dirty = true;
+                self.status = crate::i18n::trf("Repaired: {}.", &["Repaired: ", "."], &[said.join("; ")]);
+                self.x.broken = Some(Vec::new());
+            }
+            if !open {
+                self.x.broken = None;
+            }
             self.check_open = open;
             if let Some(id) = go_to {
                 *act = Some(Action::Open(id));
