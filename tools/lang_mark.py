@@ -131,7 +131,7 @@ def split_args(src, ct, k, end):
 def is_texty(lit):
     """A literal worth translating: has letters, and is not a code word like "BIRT" or "_TODO"."""
     body = lit[1:-1]
-    if body in ("OK",):
+    if body in ("OK", "DNA"):
         return True
     if not re.search(r"[A-Za-z]", body):
         return False

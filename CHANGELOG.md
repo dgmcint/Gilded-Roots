@@ -27,6 +27,9 @@ Major work so far, in the order it was done.
   family's history survives even if the program, the tree and its backups were all damaged. Also
   **File > Save a family record (plain text)...** at any time.
 - **Polish**, **Danish**, **Czech**, **Finnish**, **Hungarian**, **Russian** and **Ukrainian** in View > Language.
+- The **DNA** tab's name is translated (ДНК, DNS, ADN).
+- DNA certificate: a long region name prints whole in slightly smaller type, or ends in "…", instead of being cut
+  off ("Northern Wales & North West Englan").
 - **Automatic** (and pressing Light or Dark when it is already on) keeps the colour scheme; before, it fell back to
   plain charcoal, and Light afterwards to plain white.
 - Code review: Clippy clean, safer versions of the JSON and web-address libraries (serde_json 1.0.157, url 2.5.9),

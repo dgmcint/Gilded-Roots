@@ -570,16 +570,8 @@ pub(crate) fn cert_scene(c: &Cert, o: &CertOpts, a4: bool) -> Scene {
         for (i, r) in rs.iter().take(n).enumerate() {
             let (x, yy) = if two_cols && i >= n.div_ceil(2) { (col2.0, col2.1 + 17.0 + (i - n.div_ceil(2)) as f32 * row) } else { (text_x, ty + i as f32 * row) };
             let label_w = col_w * 0.52;
-            let mut name = r.name.clone();
-            while name.len() > 4 && text_w(Face::Serif, 9.0, &name) > label_w - 4.0 {
-                name.pop();
-                name = name.trim_end().to_string();
-                if text_w(Face::Serif, 9.0, &(name.clone() + "…")) <= label_w - 4.0 {
-                    name.push('…');
-                    break;
-                }
-            }
-            sc.text(x, yy, 9.0, Face::Serif, lk.ink, name);
+            let (name, size) = region_label(&r.name, label_w - 4.0);
+            sc.text(x, yy, size, Face::Serif, lk.ink, name);
             let bx = x + label_w;
             let bw = col_w - label_w - 34.0;
             sc.path(rect(bx, yy - 7.0, bw, 7.0), Some(mix(lk.paper, lk.soft, 0.18)), None);
@@ -800,6 +792,16 @@ fn star(sc: &mut Scene, cx: f32, cy: f32, r: f32, fill: Rgb, edge: Rgb) {
     }
     d.push(Seg::Z);
     sc.path(d, Some(fill), Some((edge, 0.7)));
+}
+
+/// A region's name for the list beside its bar: whole if it fits, a little smaller if that is
+/// enough (down to 7.5 pt), otherwise shortened with "…", never just cut off.
+fn region_label(name: &str, w: f32) -> (String, f32) {
+    let mut size = 9.0_f32;
+    while size > 7.5 && text_w(Face::Serif, size, name) > w {
+        size -= 0.25;
+    }
+    (fit_text(Face::Serif, size, name, w), size)
 }
 
 fn fit_text(face: Face, size: f32, s: &str, w: f32) -> String {
@@ -1491,5 +1493,20 @@ mod look_at {
         c.test.line.haplogroup = "Q-M3".into();
         c.branch = haplos::find("Q-M3", true);
         std::fs::write("/tmp/certs/q.pdf", cert_pdf(&c, &CertOpts::default(), false).unwrap()).unwrap();
+    }
+
+    /// On Doyle's Mac, 22 Dec: "Northern Wales & North West England" came out as "...Englan".
+    #[test]
+    fn long_region_names_are_never_cut_short() {
+        for name in ["Northern Wales & North West England", "Scottish Lowlands & Central Belt", "Southeastern England", "Germanic Europe and the Baltic States, with Scandinavia"] {
+            for w in [60.0_f32, 90.0, 120.0, 150.0, 400.0] {
+                let (t, size) = region_label(name, w);
+                assert!(size >= 7.5 && size <= 9.0);
+                assert!(text_w(Face::Serif, size, &t) <= w + 0.01, "{name} at {w}: {t}");
+                assert!(t == name || t.ends_with('…'), "{name} at {w} became {t:?}");
+            }
+        }
+        // the name from the certificate fits whole in the landscape column, just a little smaller
+        assert_eq!(region_label("Northern Wales & North West England", 150.0).0, "Northern Wales & North West England");
     }
 }
