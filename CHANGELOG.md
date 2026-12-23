@@ -31,6 +31,17 @@ Major work so far, in the order it was done.
   clan name, motto, crest picture and tartan you choose. A branch not yet proven is joined by a dotted line marked
   "believed, not proven". The DNA certificate's five styles, Letter or A4, and poster size.
 - A new **wall chart** starts as the traditional pedigree form.
+- **Slideshow** of a person's photos (from the photo viewer or their Memories) or of an album: over the whole
+  window, moving on by itself every 3 to 12 seconds, with arrow keys, Space to pause and Esc to close.
+- **People tab: Edit cells** lets you type straight into names, dates and places, with Undo.
+- **Family calendar** (Reports): month-by-month calendar pages of living relatives' birthdays (with ages) and
+  wedding anniversaries (with years married), ready to print.
+- **Scrapbook pages** (Reports): a person's photos with captions, dates and places, one, two, four or six to a page.
+- **Type for reports**: Book (Georgia), Classic (Palatino), Plain (Helvetica or Arial) or Easy to read (Verdana),
+  chosen in the print window or Settings.
+- **Names in Latin letters and as they sound** (for Chinese, Japanese, Korean and other names): two extra boxes
+  under the name, with the system used (pinyin, romaji, kana...), kept in GEDCOM as ROMN and FONE.
+- wallchart.rs and dna.rs split into smaller files (wallfan.rs, wallwindow.rs, dnaview.rs); nothing changes on screen.
 - **Names typed in CAPITALS** (Find and replace): HARWOOD becomes Harwood, McINTOSH becomes McIntosh, each one
   shown first with a tick, with Undo.
 - **Repair broken links** (Data checker): finds links to people, families, sources, repositories or shared notes

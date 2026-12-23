@@ -195,6 +195,7 @@ impl App {
             ("Descendant list...", Action::ReportDescendants),
             ("Descendant chart...", Action::PrintDescendants),
             ("Birthdays and anniversaries...", Action::ReportBirthdays),
+            ("Family calendar (month by month)...", Action::ReportCalendar),
             ("Individual summary...", Action::ReportIndividual),
             ("Family book...", Action::ReportBook),
             ("Photo book...", Action::PhotoBook),
@@ -210,6 +211,17 @@ impl App {
                 ui.close_menu();
             }
         }
+        ui.add_enabled_ui(has, |ui| {
+            ui.menu_button(crate::i18n::tr("Scrapbook pages"), |ui| {
+                ui.label(RichText::new(crate::i18n::tr("The selected person's photos, with captions, ready to print")).small().weak());
+                for (n, label) in [(1, crate::i18n::tr("One large photo to a page")), (2, crate::i18n::tr("Two photos to a page")), (4, crate::i18n::tr("Four photos to a page")), (6, crate::i18n::tr("Six photos to a page"))] {
+                    if ui.button(label).clicked() {
+                        *act = Some(Action::ReportScrapbook(n));
+                        ui.close_menu();
+                    }
+                }
+            });
+        });
         if ui.button(crate::i18n::tr("Kinship list...")).on_hover_text(crate::i18n::tr("Everyone related to the home person, and exactly how: grandparents, cousins, in-laws and so on")).clicked() {
             let html = self.list_html(7);
             self.open_print(html);

@@ -254,6 +254,10 @@ pub(crate) struct Extra {
     pub(crate) caps_skip: HashSet<u32>,
     /// The data checker's look for broken links: what repairing would do (None before looking)
     pub(crate) broken: Option<Vec<String>>,
+    /// The slideshow playing over the window, if any
+    pub(crate) slideshow: Option<crate::slideshow::Slideshow>,
+    /// The People tab's cells can be typed in
+    pub(crate) table_edit: bool,
     pub(crate) calc_mode: u8,
     pub(crate) calc_a: String,
     pub(crate) calc_b: String,
@@ -524,6 +528,9 @@ pub(crate) enum Action {
     ReportAncestors,
     ReportDescendants,
     ReportBirthdays,
+    ReportCalendar,
+    /// Scrapbook pages of the selected person, with this many photos to a page
+    ReportScrapbook(usize),
     ReportSources,
     ReportAncestorBook,
     PhotoBook,

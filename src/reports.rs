@@ -476,6 +476,8 @@ pub(crate) fn page_with_css(title: &str, body: &str, landscape: bool, extra: &st
         @media print{.noprint{display:none}body{padding:0}svg{max-height:150mm}.foot{display:none}}\
         @media print{body.port{width:7.25in}body.land{width:9.75in}body.port.a4{width:180mm}body.land.a4{width:265mm}}\
         .safari{display:none;background:#fff6d6;border:1px solid #e0c97a;padding:6px 10px;margin:8px 0;font-size:13px}";
+    let font = REPORT_FONTS[(REPORT_FONT.load(Ordering::Relaxed) as usize).min(REPORT_FONTS.len() - 1)].1;
+    let css = css.replace("Georgia,'Times New Roman',serif", font);
     let a4 = PAPER_A4.load(Ordering::Relaxed);
     let heading = if show_title { format!("<h1>{}</h1><hr class=\"rule\">", esc(title)) } else { String::new() };
     format!(
@@ -563,6 +565,9 @@ impl App {
                 }
             });
             ui.label(RichText::new(tr("Choose the same paper in your browser's print window.")).small().weak());
+            if report_font_choice(ui, &mut self.settings.report_font) {
+                save_settings(&self.settings);
+            }
             ui.add_space(8.0);
             ui.separator();
             ui.label(RichText::new(tr("Opens in your web browser, ready to print. To make a PDF, choose Save as PDF there.")).small().weak());
@@ -954,6 +959,105 @@ impl App {
         page("Sources", &b, false)
     }
 
+    /// Month-by-month calendar pages for a year: each month a grid of weeks, with the birthdays
+    /// and wedding anniversaries of living relatives on their days (ages and years married shown).
+    pub(crate) fn calendar_html(&self, year: i32) -> String {
+        let db = self.print_db();
+        let days = calendar_days(&db, year);
+        let tr = crate::i18n::tr;
+        let names = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        let heads = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+        let mut body = String::new();
+        for m in 1..=12u32 {
+            body.push_str(&format!("<div class=\"cal\"><h2>{} {}</h2><table class=\"grid\"><tr>", esc(crate::i18n::trv(names[m as usize - 1])), year));
+            for h in heads {
+                body.push_str(&format!("<th>{}</th>", esc(crate::i18n::trv(h))));
+            }
+            body.push_str("</tr><tr>");
+            // 1 March 2000 was a Wednesday (3 days after Sunday)
+            let first = (crate::tools::day_number(year, m, 1) - crate::tools::day_number(2000, 3, 1) + 3).rem_euclid(7) as u32;
+            for _ in 0..first {
+                body.push_str("<td class=\"no\"></td>");
+            }
+            let n = crate::tools::days_in_month(year, m);
+            for d in 1..=n {
+                let col = (first + d - 1) % 7;
+                if col == 0 && d > 1 {
+                    body.push_str("</tr><tr>");
+                }
+                body.push_str(&format!("<td><div class=\"d\">{d}</div>"));
+                for t in days.get(&(m, d)).into_iter().flatten() {
+                    body.push_str(&format!("<div class=\"e\">{}</div>", esc(t)));
+                }
+                body.push_str("</td>");
+            }
+            let used = (first + n) % 7;
+            if used != 0 {
+                for _ in used..7 {
+                    body.push_str("<td class=\"no\"></td>");
+                }
+            }
+            body.push_str("</tr></table></div>");
+        }
+        if days.is_empty() {
+            body.push_str(&format!("<p>{}</p>", esc(tr("No birthdays or anniversaries of living relatives with a full day and month yet."))));
+        }
+        let css = ".cal{page-break-after:always;break-after:page}.cal:last-child{page-break-after:auto}\
+            table.grid{width:100%;border-collapse:collapse;table-layout:fixed}\
+            table.grid th{font-size:9pt;padding:2px;border:1px solid #999;background:#eee}\
+            table.grid td{height:21mm;vertical-align:top;border:1px solid #999;padding:2px 3px;overflow:hidden}\
+            td.no{background:#f6f6f6}.d{font-weight:bold;font-size:10pt}.e{font-size:7.5pt;line-height:1.2}";
+        page_with_css(&crate::i18n::trf("Family calendar {}", &["Family calendar ", ""], &[year.to_string()]), &body, true, css, true)
+    }
+
+    /// Scrapbook pages: a person's photos laid out `per` to a page (1, 2, 4 or 6), each with its
+    /// caption, date and place, and the person's name and dates at the top of the first page.
+    pub(crate) fn scrapbook_html(&self, id: u32, per: usize) -> String {
+        let db = self.print_db();
+        let tr = crate::i18n::tr;
+        let Some(p) = db.people.get(&id) else { return page(tr("Scrapbook"), "", false) };
+        let mut photos: Vec<Media> = p.media.iter().filter(|m| is_image(&m.file)).cloned().collect();
+        // the couple's photos from their families too
+        for f in db.fams_of(id) {
+            for m in db.fams[&f].media.iter().filter(|m| is_image(&m.file)) {
+                if !photos.iter().any(|x| x.file == m.file) {
+                    photos.push(m.clone());
+                }
+            }
+        }
+        let per = per.clamp(1, 6);
+        let (cols, h) = match per {
+            1 => (1, 205),
+            2 => (1, 100),
+            4 => (2, 100),
+            _ => (2, 64),
+        };
+        let mut body = format!("<div class=\"top\"><h1>{}</h1><p>{}</p></div>", esc(&display_name(p)), esc(&life(p)));
+        if photos.is_empty() {
+            body.push_str(&format!("<p>{}</p>", esc(tr("No photos for this person yet."))));
+        }
+        for (n, chunk) in photos.chunks(per).enumerate() {
+            body.push_str(&format!("<div class=\"pg{}\"><div class=\"g\" style=\"grid-template-columns:repeat({cols},1fr)\">", if n + 1 < photos.len().div_ceil(per) { " br" } else { "" }));
+            for m in chunk {
+                let cap = if m.caption.trim().is_empty() { m.name.trim() } else { m.caption.trim() };
+                let when: Vec<&str> = [m.date.trim(), m.place.trim()].into_iter().filter(|x| !x.is_empty()).collect();
+                body.push_str(&format!(
+                    "<figure><div class=\"ph\" style=\"height:{h}mm\"><img src=\"{}\"></div><figcaption><b>{}</b>{}</figcaption></figure>",
+                    file_uri(&mfile(&m.file)),
+                    esc(cap),
+                    if when.is_empty() { String::new() } else { format!("<br><small>{}</small>", esc(&when.join(", "))) }
+                ));
+            }
+            body.push_str("</div></div>");
+        }
+        let css = ".top h1{margin:0 0 2px}.top p{margin:0 0 8px;color:#555}\
+            .br{page-break-after:always;break-after:page}\
+            .g{display:grid;gap:8mm}figure{margin:0;break-inside:avoid;border:1px solid #ccc;padding:3mm;border-radius:2mm}\
+            .ph{display:flex;align-items:center;justify-content:center}.ph img{max-width:100%;max-height:100%;object-fit:contain}\
+            figcaption{text-align:center;font-size:10pt;margin-top:2mm}";
+        page_with_css(&crate::i18n::trf("Scrapbook: {}", &["Scrapbook: ", ""], &[display_name(p)]), &body, false, css, false)
+    }
+
     pub(crate) fn birthdays_html(&self) -> String {
         let db = self.print_db();
         let mut items: Vec<(u32, u32, String)> = Vec::new();
@@ -1223,4 +1327,53 @@ impl App {
         }
         page(&format!("Individual summary: {}", styled_name(p)), &b, false)
     }
+}
+
+/// What goes on each day of a year's calendar: birthdays of living people ("Ann Lee, 54") and
+/// anniversaries of couples who are both living ("Ann and Tom Lee, 30 years"). Keyed (month, day).
+pub(crate) fn calendar_days(db: &Db, year: i32) -> BTreeMap<(u32, u32), Vec<String>> {
+    let mut out: BTreeMap<(u32, u32), Vec<String>> = BTreeMap::new();
+    let alive = |p: &Person| p.living || crate::importopts::probably_living(p);
+    for p in db.people.values().filter(|p| alive(p)) {
+        if let Some((m, d)) = parse_md(&p.bd) {
+            let age = parse_date(&p.bd).0.filter(|y| *y < year).map(|y| format!(", {}", year - y)).unwrap_or_default();
+            out.entry((m, d)).or_default().push(format!("{}{}", display_name(p), age));
+        }
+    }
+    for f in db.fams.values() {
+        let (Some(h), Some(w)) = (f.h.and_then(|i| db.people.get(&i)), f.w.and_then(|i| db.people.get(&i))) else { continue };
+        if !alive(h) || !alive(w) {
+            continue;
+        }
+        if let Some((m, d)) = parse_md(&f.md) {
+            let years = parse_date(&f.md).0.filter(|y| *y < year).map(|y| crate::i18n::trf(", {} years", &[", ", " years"], &[(year - y).to_string()])).unwrap_or_default();
+            out.entry((m, d)).or_default().push(format!("\u{2665} {} & {}{}", display_name(h), display_name(w), years));
+        }
+    }
+    // 29 February moves to the 28th in other years
+    if crate::tools::days_in_month(year, 2) == 28 {
+        if let Some(v) = out.remove(&(2, 29)) {
+            out.entry((2, 28)).or_default().extend(v);
+        }
+    }
+    out
+}
+
+/// A drop-down to choose the type printed reports use. Returns true when it changed.
+pub(crate) fn report_font_choice(ui: &mut egui::Ui, v: &mut u8) -> bool {
+    let mut changed = false;
+    ui.horizontal(|ui| {
+        ui.label(crate::i18n::tr("Type"));
+        let cur = (*v as usize).min(REPORT_FONTS.len() - 1);
+        egui::ComboBox::from_id_salt("report_font").selected_text(crate::i18n::trv(REPORT_FONTS[cur].0)).width(220.0).show_ui(ui, |ui| {
+            for (i, (name, _)) in REPORT_FONTS.iter().enumerate() {
+                if ui.selectable_label(cur == i, crate::i18n::trv(name)).clicked() {
+                    *v = i as u8;
+                    REPORT_FONT.store(*v, Ordering::Relaxed);
+                    changed = true;
+                }
+            }
+        });
+    });
+    changed
 }

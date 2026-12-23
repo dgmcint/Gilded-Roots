@@ -162,6 +162,7 @@ impl App {
             ("Report: Register book (numbered descendants)", Jump::Act(Action::ReportRegister(false))),
             ("Report: NGSQ book (numbered descendants)", Jump::Act(Action::ReportRegister(true))),
             ("Report: birthdays and anniversaries", Jump::Act(Action::ReportBirthdays)),
+            ("Report: family calendar", Jump::Act(Action::ReportCalendar)),
             ("Report: sources", Jump::Act(Action::ReportSources)),
             ("User guide / help", Jump::Window("help")),
             ("Fit chart to window", Jump::Act(Action::Fit)),

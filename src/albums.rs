@@ -274,6 +274,10 @@ impl App {
             ui.label(RichText::new(crate::i18n::trf("{} item(s)", &["", " item(s)"], &[n.to_string()])).small().weak());
             ui.separator();
             add = ui.button(RichText::new(tr("+ Add files...")).strong()).clicked();
+            if ui.add_enabled(n > 0, egui::Button::new(tr("Slideshow"))).on_hover_text(tr("Shows the album's photos one at a time over the whole window")).clicked() {
+                let items = self.db.album(id).map(|a| a.items.clone()).unwrap_or_default();
+                self.start_slideshow(crate::slideshow::slides_from(&items), 0);
+            }
             delete = ui.button(tr("Delete album...")).clicked();
             ui.separator();
             self.size_choice(ui);

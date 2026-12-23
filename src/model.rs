@@ -1150,3 +1150,51 @@ impl Fams {
         ix
     }
 }
+
+/// Other ways the main name is written, kept the GEDCOM way (under the name): ROMN, the name in
+/// Latin letters (pinyin, romaji, Hepburn, Revised Romanization...), and FONE, how it sounds
+/// (kana, hangul, bopomofo...). Each has its own TYPE, the system used.
+pub(crate) const NAME_FORMS: [(&str, &str, &str); 2] = [
+    ("ROMN", "In Latin letters", "e.g. pinyin, romaji, Revised Romanization"),
+    ("FONE", "How it sounds", "e.g. kana, hangul, bopomofo"),
+];
+
+/// A person's main name written another way (ROMN or FONE): the name and the system used.
+pub(crate) fn name_form(p: &Person, tag: &str) -> (String, String) {
+    let Some(r) = p.fx.get("NAME").and_then(|e| e.extra.iter().find(|r| r.at.is_empty() && name_form_tag(&r.text) == Some(tag))) else { return (String::new(), String::new()) };
+    let mut lines = r.text.lines();
+    let first = lines.next().unwrap_or("");
+    let val = first.splitn(3, ' ').nth(2).unwrap_or("").to_string();
+    let typ = lines.find_map(|l| l.strip_prefix("1 TYPE ")).unwrap_or("").to_string();
+    (val, typ)
+}
+
+fn name_form_tag(text: &str) -> Option<&str> {
+    let first = text.lines().next()?;
+    let mut w = first.split(' ');
+    (w.next()? == "0").then_some(())?;
+    w.next()
+}
+
+/// Sets (or, with an empty name, removes) a person's main name written another way.
+pub(crate) fn set_name_form(p: &mut Person, tag: &str, val: &str, typ: &str) {
+    let ev = p.fx.entry("NAME".to_string()).or_default();
+    let at = ev.extra.iter().position(|r| r.at.is_empty() && name_form_tag(&r.text) == Some(tag));
+    let val = val.replace(['\n', '\r'], " ");
+    let typ = typ.replace(['\n', '\r'], " ");
+    if val.trim().is_empty() {
+        if let Some(i) = at {
+            ev.extra.remove(i);
+        }
+        return;
+    }
+    let mut text = format!("0 {tag} {}\n", val.trim());
+    if !typ.trim().is_empty() {
+        text.push_str(&format!("1 TYPE {}\n", typ.trim()));
+    }
+    let raw = Raw { at: String::new(), text };
+    match at {
+        Some(i) => ev.extra[i] = raw,
+        None => ev.extra.push(raw),
+    }
+}

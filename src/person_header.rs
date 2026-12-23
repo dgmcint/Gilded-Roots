@@ -103,6 +103,10 @@ impl App {
                         if !p.nick.trim().is_empty() {
                             ui.label(RichText::new(crate::i18n::trf("Known as \"{}\"", &["Known as \"", "\""], &[(p.nick.trim()).to_string()])).size(15.0).italics());
                         }
+                        let forms: Vec<String> = NAME_FORMS.iter().map(|f| name_form(&p, f.0)).filter(|(v, _)| !v.trim().is_empty()).map(|(v, t)| if t.trim().is_empty() { v } else { format!("{v} ({t})") }).collect();
+                        if !forms.is_empty() {
+                            ui.label(RichText::new(forms.join("  ·  ")).size(15.0));
+                        }
                         ui.add_space(4.0);
                         ui.horizontal(|ui| {
                             ui.label(RichText::new(crate::i18n::trf("Person ID #{}", &["Person ID #", ""], &[(id).to_string()])).small().weak());

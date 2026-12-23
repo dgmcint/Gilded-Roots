@@ -205,6 +205,19 @@ impl App {
                     self.open_print(h);
                 }
             }
+            Action::ReportScrapbook(per) => {
+                if let Some(r) = self.sel {
+                    let h = self.scrapbook_html(r, per);
+                    self.open_print(h);
+                }
+            }
+            Action::ReportCalendar => {
+                let y = today().get(..4).and_then(|y| y.parse::<i32>().ok()).unwrap_or(2027);
+                // late in the year, next year's calendar is the useful one
+                let m = today().get(5..7).and_then(|m| m.parse::<u32>().ok()).unwrap_or(1);
+                let h = self.calendar_html(if m >= 11 { y + 1 } else { y });
+                self.open_print(h);
+            }
             Action::ReportBirthdays => {
                 let h = self.birthdays_html();
                 self.open_print(h);

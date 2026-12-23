@@ -851,6 +851,7 @@ impl App {
                             changed = true;
                         }
                     }
+                    changed |= crate::reports::report_font_choice(ui, &mut self.settings.report_font);
                 });
             }
             _ => {

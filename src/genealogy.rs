@@ -244,6 +244,16 @@ pub(crate) static NAME_STYLE: std::sync::atomic::AtomicU8 = std::sync::atomic::A
 pub(crate) static DATE_STYLE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 /// Printouts on A4 paper (from the settings, read when a page is made)
 pub(crate) static PAPER_A4: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The type printed reports use: an index into REPORT_FONTS.
+pub(crate) static REPORT_FONT: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+/// Type for printed reports: its name and the fonts the browser tries, in order (each list ends
+/// in a kind every computer has).
+pub(crate) const REPORT_FONTS: [(&str, &str); 4] = [
+    ("Book (Georgia)", "Georgia,'Times New Roman',serif"),
+    ("Classic (Palatino)", "'Palatino Linotype',Palatino,'Book Antiqua','URW Palladio L',serif"),
+    ("Plain (Helvetica or Arial)", "'Helvetica Neue',Helvetica,Arial,'Liberation Sans',sans-serif"),
+    ("Easy to read (Verdana)", "Verdana,'DejaVu Sans',sans-serif"),
+];
 /// The map colours chosen under Map style (see mapview::MAP_STYLES).
 pub(crate) static MAP_STYLE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 /// The app's background and accent colours (0xRRGGBB), so "Match the app" maps follow them.

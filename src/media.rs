@@ -410,6 +410,7 @@ impl App {
         let mut nav: Option<usize> = None;
         let mut remove = false;
         let mut details = false;
+        let mut slides = false;
         let mut portrait: Option<String> = None;
         let (mut tag_cancel, mut tag_pick, mut face_remove, mut face_portrait, mut face_go): (bool, Option<u32>, Option<usize>, Option<usize>, Option<usize>) = (false, None, None, None, None);
         let mut crop_pick: Option<[f32; 4]> = None;
@@ -554,6 +555,9 @@ impl App {
                     self.x.tag_box = None;
                     self.x.tag_drag = None;
                 }
+                if ui.button(crate::i18n::tr("Slideshow")).on_hover_text(crate::i18n::tr("Shows this person's photos one at a time over the whole window")).clicked() {
+                    slides = true;
+                }
                 if ui.button(crate::i18n::tr("Remove photo")).clicked() {
                     remove = true;
                 }
@@ -677,6 +681,14 @@ impl App {
         }
         if details {
             self.x.media_info = Some(crate::mediainfo::MediaInfo::new(pid, vec![idx]));
+        }
+        if slides {
+            let media = self.db.people.get(&pid).map(|p| p.media.clone()).unwrap_or_default();
+            let cur = media.get(idx).map(|m| m.file.clone()).unwrap_or_default();
+            let list = crate::slideshow::slides_from(&media);
+            let start = list.iter().position(|s| s.0 == cur).unwrap_or(0);
+            self.viewing = None;
+            self.start_slideshow(list, start);
         }
         if remove {
             if let Some(p) = self.db.people.get_mut(&pid) {

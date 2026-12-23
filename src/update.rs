@@ -86,6 +86,7 @@ impl App {
         NAME_STYLE.store(self.settings.name_style, Ordering::Relaxed);
         DATE_STYLE.store(self.settings.date_style, Ordering::Relaxed);
         PAPER_A4.store(self.settings.paper_a4, Ordering::Relaxed);
+        REPORT_FONT.store(self.settings.report_font, Ordering::Relaxed);
         MAP_STYLE.store(self.settings.map_style, Ordering::Relaxed);
         let rgb = |c: [u8; 3]| (c[0] as u32) << 16 | (c[1] as u32) << 8 | c[2] as u32;
         APP_BG.store(rgb(self.settings.bg), Ordering::Relaxed);
@@ -494,6 +495,7 @@ impl App {
             ctx.request_repaint();
         }
         self.viewer(ctx);
+        self.slideshow_window(ctx);
 
         self.check_windows(ctx, &mut act);
 

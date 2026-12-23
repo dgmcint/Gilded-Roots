@@ -214,6 +214,7 @@ impl App {
                         }
                     }
                 });
+            ui.toggle_value(&mut self.x.table_edit, crate::i18n::tr("Edit cells")).on_hover_text(crate::i18n::tr("Type straight into names, dates and places. Undo (Ctrl+Z) puts a change back. The list sorts again when you stop typing."));
             ui.menu_button(crate::i18n::tr("Columns..."), |ui| {
                 ui.label(RichText::new(crate::i18n::tr("Tick the columns to show; the arrows move them. Drag a column's edge to resize it.")).small().weak());
                 let mut order = shown_cols(&self.settings.table_cols);
@@ -257,12 +258,17 @@ impl App {
                 export = true;
             }
         });
-        ui.label(RichText::new(crate::i18n::tr("Click a column title to sort. Click a row to select, double-click to open the person.")).small().weak());
+        if !self.x.table_edit {
+            ui.label(RichText::new(crate::i18n::tr("Click a column title to sort. Click a row to select, double-click to open the person.")).small().weak());
+        }
         ui.separator();
         let mut sort_click: Option<Col> = None;
         let shown = shown_cols(&self.settings.table_cols);
         let cols: Vec<(Col, &str, f32)> = shown.iter().map(|i| (ALL_COLS[*i].0, crate::i18n::trv(ALL_COLS[*i].1), ALL_COLS[*i].2)).collect();
         let sel = self.sel;
+        let editing = self.x.table_edit;
+        let mut edited = false;
+        let db = &mut self.db;
         let mut tb = TableBuilder::new(ui).striped(true).resizable(true).sense(Sense::click()).cell_layout(egui::Layout::left_to_right(egui::Align::Center));
         for (_, _, w) in &cols {
             tb = tb.column(Column::initial(*w).at_least(30.0).clip(true));
@@ -305,6 +311,26 @@ impl App {
                             Col::Photos => r.photos,
                             Col::Tasks => r.tasks,
                             _ => {
+                                if editing {
+                                    if let Some(p) = db.people.get_mut(&r.id) {
+                                        let field = match c {
+                                            Col::Name => &mut p.name,
+                                            Col::Born => &mut p.bd,
+                                            Col::BornIn => &mut p.bp,
+                                            Col::Died => &mut p.dd,
+                                            _ => &mut p.dp,
+                                        };
+                                        if ui.add(egui::TextEdit::singleline(field).desired_width(f32::INFINITY)).changed() {
+                                            if *c == Col::Name {
+                                                let (g, sn) = split_name(&p.name);
+                                                p.given = g;
+                                                p.surname = sn;
+                                            }
+                                            edited = true;
+                                        }
+                                        return;
+                                    }
+                                }
                                 ui.label(text.unwrap_or(""));
                                 return;
                             }
@@ -320,6 +346,9 @@ impl App {
                 }
             });
         });
+        if edited {
+            self.dirty = true;
+        }
         if let Some(c) = sort_click {
             if self.x.table_col == c {
                 self.x.table_desc = !self.x.table_desc;

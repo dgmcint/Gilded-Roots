@@ -275,6 +275,10 @@ impl App {
                 self.album_go(a);
             }
         }
+        let photos = self.db.people.get(&id).map(|p| crate::slideshow::slides_from(&p.media)).unwrap_or_default();
+        if photos.len() > 1 && ui.small_button(crate::i18n::tr("Slideshow")).on_hover_text(crate::i18n::tr("Shows this person's photos one at a time over the whole window")).clicked() {
+            self.start_slideshow(photos, 0);
+        }
         // the same cards as the Memories tab, each with a remove button
         let _ = pdf_req;
         let mut items = self.person_memory_items(id, kind);

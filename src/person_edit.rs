@@ -42,6 +42,19 @@ impl App {
                     ui.label(crate::i18n::tr("Maiden name"));
                     ui.add(egui::TextEdit::singleline(&mut p.maiden).hint_text(crate::i18n::tr("if different from surname")).desired_width(320.0));
                     ui.end_row();
+                    // the name in Latin letters and as it sounds (Chinese, Japanese, Korean names...)
+                    for (tag, label, hint) in NAME_FORMS {
+                        let (mut v, mut t) = name_form(p, tag);
+                        ui.label(crate::i18n::trv(label));
+                        ui.horizontal(|ui| {
+                            let a = ui.add(egui::TextEdit::singleline(&mut v).desired_width(200.0));
+                            let b = ui.add(egui::TextEdit::singleline(&mut t).hint_text(crate::i18n::trv(hint)).desired_width(112.0)).on_hover_text(crate::i18n::tr("The writing system used"));
+                            if a.changed() || b.changed() {
+                                set_name_form(p, tag, &v, &t);
+                            }
+                        });
+                        ui.end_row();
+                    }
                     ui.label(crate::i18n::tr("Title / suffix / nickname"));
                     ui.horizontal(|ui| {
                         ui.add(egui::TextEdit::singleline(&mut p.prefix).hint_text(crate::i18n::tr("Dr., Rev.")).desired_width(90.0));
@@ -333,4 +346,27 @@ impl App {
 /// The sources a person's facts and events cite.
 pub(crate) fn cited_sources(p: &Person) -> BTreeSet<u32> {
     p.sources.iter().chain(p.fx.values().chain(p.events.iter()).flat_map(|e| e.cites.iter())).chain(p.alt_names.iter().flat_map(|a| a.cites.iter())).filter_map(|c| c.sid).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_name_in_latin_letters_and_as_it_sounds_round_trips() {
+        let mut db = parse_ged("0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME 张 /伟/\n2 ROMN Zhang /Wei/\n3 TYPE pinyin\n0 TRLR\n");
+        let p = db.people.values_mut().next().unwrap();
+        assert_eq!(name_form(p, "ROMN"), ("Zhang /Wei/".to_string(), "pinyin".to_string()));
+        set_name_form(p, "FONE", "ㄓㄤ ㄨㄟ", "bopomofo");
+        set_name_form(p, "ROMN", "Zhang Wei", "pinyin");
+        let out = to_ged(&db);
+        assert!(out.contains("2 ROMN Zhang Wei\n3 TYPE pinyin\n"), "{out}");
+        assert!(out.contains("2 FONE ㄓㄤ ㄨㄟ\n3 TYPE bopomofo\n"), "{out}");
+        let back = parse_ged(&out);
+        let q = back.people.values().next().unwrap();
+        assert_eq!(name_form(q, "FONE").1, "bopomofo");
+        let p = db.people.values_mut().next().unwrap();
+        set_name_form(p, "FONE", "", "");
+        assert_eq!(name_form(p, "FONE").0, "");
+    }
 }
