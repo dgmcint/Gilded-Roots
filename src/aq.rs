@@ -13,6 +13,14 @@
 //! * Words (names, place parts, captions, date phrases) are kept once each in "NAMZ" nodes, and records
 //!   point to them by file offset. Long texts (notes, a citation's page) are "QNTZ" records.
 //!
+//! * LDS ordinances: on the person record, baptism (+0x140), confirmation (+0x164), initiatory (+0x188)
+//!   and endowment (+0x1ac), each a 6-byte date and then a link to the temple code word; a status such as
+//!   COMPLETED takes the date's place (year 0, code in the month byte). A baptism or confirmation done in
+//!   life has its place as word links at +0x1d0 / +0x1e8. The sealing to parents is on the child's link to
+//!   the family (+0x14 date, +0x1a temple).
+//! * Repositories (0x40 bytes): name, address (marked <line>...</line>), phone at +0x14; a source's
+//!   repository is the number at its +0x08.
+//!
 //! The reader turns the file into GEDCOM text, and the normal GEDCOM import reads that, so an .aq goes
 //! through the same checks, report and import options as a .ged file.
 
@@ -32,6 +40,11 @@ const T_EVENT: u8 = 0x0c;
 const T_EVTYPES: u8 = 0x0d;
 const T_EVCITE: u8 = 0x10;
 const T_MEDIA: u8 = 0x11;
+const T_REPO: u8 = 0x08;
+
+/// Ordinance statuses kept in place of a date: the code in the date's month byte, and its GEDCOM word.
+/// Only those seen in a real file are listed; any other code is counted as not understood.
+const ORD_STATUS: [(u8, &str); 1] = [(0x88, "COMPLETED")];
 
 fn size_of(t: u8) -> usize {
     match t {
@@ -44,6 +57,7 @@ fn size_of(t: u8) -> usize {
         T_EVTYPES => 0x38,
         T_EVCITE => 0x2c,
         T_MEDIA => 0x40,
+        T_REPO => 0x40,
         _ => 0,
     }
 }
@@ -192,6 +206,37 @@ impl AqFile {
         (0..n).filter_map(|i| self.word(u32_at(&self.b, o + i * 4))).filter(|s| !s.trim().is_empty()).collect::<Vec<_>>().join(", ")
     }
 
+    /// An LDS ordinance kept as a date (6 bytes) and a link to its temple code, with a place in life
+    /// for baptism and confirmation. A status (COMPLETED...) takes the date's place. Writes the GEDCOM
+    /// lines under the ordinance and says whether there was anything.
+    fn ordinance(&self, g: &mut String, o: usize, place: Option<usize>, notes: &mut Notes) -> bool {
+        let b = &self.b;
+        let start = g.len();
+        if u16_at(b, o) == 0 && b[o + 2] != 0 {
+            // no date, but a status
+            match ORD_STATUS.iter().find(|(c, _)| *c == b[o + 2]) {
+                Some((_, st)) => { let _ = writeln!(g, "2 STAT {st}"); }
+                None => notes.odd_dates += 1,
+            }
+        } else {
+            match self.date(o) {
+                Some(d) if !d.is_empty() => { let _ = writeln!(g, "2 DATE {d}"); }
+                None => notes.odd_dates += 1,
+                _ => {}
+            }
+        }
+        if let Some(t) = self.word(u32_at(b, o + 6)).filter(|t| !t.trim().is_empty()) {
+            let _ = writeln!(g, "2 TEMP {}", t.trim());
+        }
+        if let Some(p) = place {
+            let pl = self.place(p, 6);
+            if !pl.is_empty() {
+                let _ = writeln!(g, "2 PLAC {pl}");
+            }
+        }
+        g.len() > start
+    }
+
     /// A date kept in 6 bytes. None when it is in a form not understood yet.
     fn date(&self, o: usize) -> Option<String> {
         let y = u16_at(&self.b, o);
@@ -230,6 +275,27 @@ impl AqFile {
             _ => None,
         }
     }
+}
+
+/// An address as Ancestral Quest keeps it: each line between <line> and </line> (an empty address is
+/// "<line />"); plain text when there are no marks.
+fn address_lines(a: &str) -> Vec<String> {
+    let unescape = |s: &str| s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&");
+    if !a.contains("<line") {
+        return a.lines().map(|l| unescape(l.trim())).filter(|l| !l.is_empty()).collect();
+    }
+    let mut out = Vec::new();
+    let mut rest = a;
+    while let Some(i) = rest.find("<line>") {
+        rest = &rest[i + 6..];
+        let end = rest.find("</line>").unwrap_or(rest.len());
+        let l = unescape(rest[..end].trim());
+        if !l.is_empty() {
+            out.push(l);
+        }
+        rest = &rest[end..];
+    }
+    out
 }
 
 fn find(h: &[u8], n: &[u8], from: usize) -> Option<usize> {
@@ -282,6 +348,24 @@ pub fn to_gedcom(bytes: &[u8]) -> Result<(String, Notes), String> {
         i = p + 4;
     }
 
+    // repositories, by position: name, address (lines marked <line>...</line>), phone
+    let mut repos: BTreeMap<usize, String> = BTreeMap::new();
+    for (n, o) in f.records(T_REPO) {
+        let Some(name) = f.word(u32_at(b, o)).filter(|v| !v.trim().is_empty()) else { continue };
+        let mut g = String::new();
+        let _ = writeln!(g, "0 @R{n}@ REPO");
+        put_text(&mut g, 1, "NAME", name.trim());
+        if let Some(a) = f.word(u32_at(b, o + 4)) {
+            let lines = address_lines(a);
+            if !lines.is_empty() {
+                put_text(&mut g, 1, "ADDR", &lines.join("\n"));
+            }
+        }
+        if let Some(p) = f.word(u32_at(b, o + 0x14)).filter(|v| !v.trim().is_empty()) {
+            put_text(&mut g, 1, "PHON", p.trim());
+        }
+        repos.insert(n, g);
+    }
     // sources, by their own number
     let mut sources: BTreeMap<u32, String> = BTreeMap::new();
     for (_, o) in f.records(T_SOUR) {
@@ -297,6 +381,10 @@ pub fn to_gedcom(bytes: &[u8]) -> Result<(String, Notes), String> {
             if let Some(v) = f.word(u32_at(b, o + off)).filter(|v| !v.trim().is_empty() && (tag != "ABBR" || *v != title)) {
                 put_text(&mut g, 1, tag, v);
             }
+        }
+        let repo = u32_at(b, o + 8) as usize;
+        if repos.contains_key(&repo) {
+            let _ = writeln!(g, "1 REPO @R{repo}@");
         }
         sources.insert(id, g);
     }
@@ -344,10 +432,18 @@ pub fn to_gedcom(bytes: &[u8]) -> Result<(String, Notes), String> {
     }
     // child links: family -> (link number, next link, child)
     let mut links: BTreeMap<u32, Vec<(u32, u32, u32)>> = BTreeMap::new();
+    // sealing to parents, kept on the child's link to the family: child -> lines
+    let mut sealed: BTreeMap<u32, String> = BTreeMap::new();
     for (_, o) in f.records(T_CHILD) {
         if &b[o..o + 4] == b"bbV\0" {
             let (fam, next, me, child) = (u32_at(b, o + 4), u32_at(b, o + 8), u32_at(b, o + 12), u32_at(b, o + 16));
             links.entry(fam).or_default().push((me, next, child));
+            let mut lines = String::new();
+            if f.ordinance(&mut lines, o + 0x14, None, &mut notes) {
+                let g = sealed.entry(child).or_default();
+                let _ = writeln!(g, "1 SLGC\n2 FAMC @F{fam}@");
+                g.push_str(&lines);
+            }
         }
     }
     let kids_of = |fam: u32, head: u32| -> Vec<u32> {
@@ -485,6 +581,17 @@ pub fn to_gedcom(bytes: &[u8]) -> Result<(String, Notes), String> {
                 cite_lines(&mut g, 2, link);
             }
         }
+        // LDS ordinances: baptism and confirmation (with a place when done in life), initiatory, endowment
+        for (off, tag, place) in [(0x140, "BAPL", Some(0x1d0)), (0x164, "CONL", Some(0x1e8)), (0x188, "WAC", None), (0x1ac, "ENDL", None)] {
+            let mut lines = String::new();
+            if f.ordinance(&mut lines, o + off, place.map(|p| o + p), &mut notes) {
+                let _ = writeln!(g, "1 {tag}");
+                g.push_str(&lines);
+            }
+        }
+        if let Some(x) = sealed.get(&rin) {
+            g.push_str(x);
+        }
         if let Some(x) = extra.get(&(b'I', rin)) {
             g.push_str(x);
         }
@@ -544,6 +651,9 @@ pub fn to_gedcom(bytes: &[u8]) -> Result<(String, Notes), String> {
     }
     for s in sources.values() {
         g.push_str(s);
+    }
+    for r in repos.values() {
+        g.push_str(r);
     }
     g.push_str("0 TRLR\n");
     Ok((g, notes))
@@ -614,5 +724,52 @@ mod tests {
         assert_eq!(f.date(0x920).unwrap(), "DEC 1920");
         assert!(is_aq(&b));
         assert!(!is_aq(b"not a database"));
+    }
+
+    #[test]
+    fn repository_addresses_lose_their_marks() {
+        assert_eq!(address_lines("<line>230 East Waters St.</line><line>Lock Haven, PA 17745</line>"), ["230 East Waters St.", "Lock Haven, PA 17745"]);
+        assert!(address_lines("<line />").is_empty());
+        assert_eq!(address_lines("<line>Smith &amp; Sons</line>"), ["Smith & Sons"]);
+        assert_eq!(address_lines("12 Main St"), ["12 Main St"]);
+    }
+
+    /// LDS ordinances as Ancestral Quest 16 keeps them, laid out as in a real database (checked against
+    /// the GEDCOM Ancestral Quest exported from it): a date, a link to the temple code, a status in the
+    /// date's place, and a place for a baptism done in life.
+    #[test]
+    fn ordinances_are_read() {
+        let mut b = vec![0u8; 0x4000];
+        b[..4].copy_from_slice(b"AQ\0\0");
+        let word = |b: &mut Vec<u8>, at: usize, w: &str| {
+            b[at..at + 4].copy_from_slice(b"NAMZ");
+            b[at + 17..at + 19].copy_from_slice(&(w.len() as u16).to_le_bytes());
+            b[at + 19..at + 19 + w.len()].copy_from_slice(w.as_bytes());
+        };
+        word(&mut b, 0x3000, "DENVE");
+        word(&mut b, 0x3100, "North Platte");
+        // 26 JUN 1993 at the Denver temple
+        b[0x900..0x906].copy_from_slice(&[0x48, 0x3e, 0x30, 0xd0, 0, 0]);
+        b[0x906..0x90a].copy_from_slice(&0x3000u32.to_le_bytes());
+        // COMPLETED, no date, Denver
+        b[0x940..0x946].copy_from_slice(&[0, 0, 0x88, 0, 0, 0]);
+        b[0x946..0x94a].copy_from_slice(&0x3000u32.to_le_bytes());
+        // 16 SEP 1962, no temple, in North Platte
+        b[0x980..0x986].copy_from_slice(&[0x50, 0x3d, 0x48, 0x80, 0, 0]);
+        b[0x9a0..0x9a4].copy_from_slice(&0x3100u32.to_le_bytes());
+        let f = AqFile::open(&b).unwrap();
+        let mut notes = Notes::default();
+        let mut g = String::new();
+        assert!(f.ordinance(&mut g, 0x900, None, &mut notes));
+        assert_eq!(g, "2 DATE 26 JUN 1993\n2 TEMP DENVE\n");
+        g.clear();
+        assert!(f.ordinance(&mut g, 0x940, None, &mut notes));
+        assert_eq!(g, "2 STAT COMPLETED\n2 TEMP DENVE\n");
+        g.clear();
+        assert!(f.ordinance(&mut g, 0x980, Some(0x9a0), &mut notes));
+        assert_eq!(g, "2 DATE 16 SEP 1962\n2 PLAC North Platte\n");
+        g.clear();
+        assert!(!f.ordinance(&mut g, 0xa00, Some(0xa20), &mut notes));
+        assert_eq!(notes.odd_dates, 0);
     }
 }

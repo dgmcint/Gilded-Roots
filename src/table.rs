@@ -221,8 +221,9 @@ impl App {
                 let mut hidden: Vec<usize> = (0..ALL_COLS.len()).filter(|i| !order.contains(i)).collect();
                 let mut changed = false;
                 let list: Vec<usize> = order.iter().chain(hidden.iter()).copied().collect();
-                for i in list {
-                    ui.horizontal(|ui| {
+                // a grid, so the tick boxes and the arrows line up
+                egui::Grid::new("table_cols").num_columns(3).spacing([6.0, 2.0]).show(ui, |ui| {
+                    for i in list {
                         let mut on = order.contains(&i);
                         if ui.add_enabled(i != 1, egui::Checkbox::new(&mut on, crate::i18n::trv(ALL_COLS[i].1))).changed() {
                             if on {
@@ -233,18 +234,25 @@ impl App {
                             }
                             changed = true;
                         }
-                        if let Some(at) = order.iter().position(|o| *o == i) {
-                            if ui.add_enabled(at > 0, egui::Button::new("^").small()).on_hover_text(crate::i18n::tr("Move left")).clicked() {
-                                order.swap(at, at - 1);
-                                changed = true;
+                        match order.iter().position(|o| *o == i) {
+                            Some(at) => {
+                                if ui.add_enabled(at > 0, egui::Button::new("\u{2191}").small()).on_hover_text(crate::i18n::tr("Move left")).clicked() {
+                                    order.swap(at, at - 1);
+                                    changed = true;
+                                }
+                                if ui.add_enabled(at + 1 < order.len(), egui::Button::new("\u{2193}").small()).on_hover_text(crate::i18n::tr("Move right")).clicked() {
+                                    order.swap(at, at + 1);
+                                    changed = true;
+                                }
                             }
-                            if ui.add_enabled(at + 1 < order.len(), egui::Button::new("v").small()).on_hover_text(crate::i18n::tr("Move right")).clicked() {
-                                order.swap(at, at + 1);
-                                changed = true;
+                            None => {
+                                ui.label("");
+                                ui.label("");
                             }
                         }
-                    });
-                }
+                        ui.end_row();
+                    }
+                });
                 if ui.button(crate::i18n::tr("Show all, in the usual order")).clicked() {
                     order.clear();
                     changed = true;

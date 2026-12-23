@@ -122,13 +122,18 @@ fn save_report(f: &Feedback, body: &str) -> Result<PathBuf, String> {
 }
 
 /// Keeps a screenshot of the window as a PNG file, for the report.
-fn save_screenshot(img: &egui::ColorImage) -> Option<PathBuf> {
+fn save_screenshot(img: &egui::ColorImage, ppp: f32) -> Option<PathBuf> {
     let dir = base_dir().join("feedback");
     std::fs::create_dir_all(&dir).ok()?;
     let path = dir.join(format!("Screenshot {}-{}.png", today(), unix_secs() % 100000));
     let [w, h] = img.size;
     let bytes: Vec<u8> = img.pixels.iter().flat_map(|c| c.to_array()).collect();
-    let buf = image::RgbaImage::from_raw(w as u32, h as u32, bytes)?;
+    let mut buf = image::RgbaImage::from_raw(w as u32, h as u32, bytes)?;
+    // a Retina screen gives twice the pixels: kept at the window's own size, which is plenty to read
+    if ppp > 1.2 {
+        let (nw, nh) = ((w as f32 / ppp).round() as u32, (h as f32 / ppp).round() as u32);
+        buf = image::imageops::resize(&buf, nw.max(1), nh.max(1), image::imageops::FilterType::Triangle);
+    }
     buf.save(&path).ok()?;
     Some(path)
 }
@@ -141,7 +146,7 @@ impl App {
         if f.shot > 0 {
             let got = ctx.input(|i| i.events.iter().find_map(|e| if let egui::Event::Screenshot { image, .. } = e { Some(image.clone()) } else { None }));
             if let Some(img) = got {
-                match save_screenshot(&img) {
+                match save_screenshot(&img, ctx.pixels_per_point()) {
                     Some(p) => f.pictures.push(p),
                     None => self.status = tr("The screenshot could not be kept.").to_string(),
                 }
@@ -202,7 +207,7 @@ impl App {
             ui.horizontal_wrapped(|ui| {
                 for (i, p) in f.pictures.iter().enumerate() {
                     ui.vertical(|ui| {
-                        ui.add(egui::Image::new(img_uri(p)).max_size(vec2(120.0, 90.0)));
+                        ui.add(egui::Image::new(img_uri(p)).fit_to_exact_size(vec2(120.0, 90.0)).maintain_aspect_ratio(true));
                         ui.horizontal(|ui| {
                             let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
                             ui.label(RichText::new(name.chars().take(18).collect::<String>()).small().weak());

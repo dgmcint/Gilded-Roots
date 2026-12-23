@@ -31,6 +31,11 @@ Major work so far, in the order it was done.
   clan name, motto, crest picture and tartan you choose. A branch not yet proven is joined by a dotted line marked
   "believed, not proven". The DNA certificate's five styles, Letter or A4, and poster size.
 - A new **wall chart** starts as the traditional pedigree form.
+- **Ancestral Quest** files now bring in LDS ordinances (baptism, confirmation, initiatory, endowment and sealing to
+  parents, with dates, temples, statuses and the place of a baptism done in life) and repositories (name, address,
+  phone, and which sources are kept there).
+- Feedback screenshots are kept at the window's own size and show properly in the form; slideshow captions show a
+  photo's name without ".png"; the People tab's Columns list lines up.
 - **Help > Send feedback...**: a form for a bug report, a comment or idea, or a question, with pictures and a
   button that takes a screenshot of Gilded Roots. It can add the version and system and the recent problem log,
   shown first. Only opened by the user; the program sends nothing: the report opens as a new GitHub issue in the

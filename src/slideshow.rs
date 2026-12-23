@@ -21,8 +21,19 @@ pub(crate) fn slides_from(media: &[Media]) -> Vec<(String, String)> {
     media
         .iter()
         .filter(|m| !m.file.is_empty() && is_image(&m.file) && seen.insert(m.file.clone()))
-        .map(|m| (m.file.clone(), if m.caption.trim().is_empty() { m.name.trim().to_string() } else { m.caption.trim().to_string() }))
+        .map(|m| (m.file.clone(), if m.caption.trim().is_empty() { plain_name(&m.name) } else { m.caption.trim().to_string() }))
         .collect()
+}
+
+/// A file name as a caption: without its ending, and with _ shown as spaces ("1980_Christmas_08.png"
+/// becomes "1980 Christmas 08").
+fn plain_name(n: &str) -> String {
+    let n = n.trim();
+    let stem = match n.rsplit_once('.') {
+        Some((a, e)) if !a.is_empty() && e.len() <= 4 && e.chars().all(|c| c.is_ascii_alphanumeric()) => a,
+        _ => n,
+    };
+    stem.replace('_', " ")
 }
 
 impl Slideshow {
@@ -152,5 +163,7 @@ mod tests {
         s.step(-1, 2.0);
         assert_eq!(s.at, 1);
         assert!(Slideshow::new(Vec::new(), 0).is_none());
+        assert_eq!(plain_name("1980_Christmas_08.png"), "1980 Christmas 08");
+        assert_eq!(plain_name("Mr. Smith"), "Mr. Smith");
     }
 }
