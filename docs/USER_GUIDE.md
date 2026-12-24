@@ -1240,10 +1240,11 @@ saved. Each day you use it, a checked backup is made, and the last 14 days are k
   from it. It shows how many people and families it found, and brings them in as a new tree, so your open tree is not
   touched. People keep their ID numbers, and their names, events, dates and places, parents, partners, children,
   notes, sources and contact details come back; photos are joined up again when their files are still in the media
-  folder. Each source goes back with the facts it is about, and profile photos, bookmarks, groups and research
-  files come back too. Picture details, DNA results, the notepad, the journal, to-dos and albums are not in the text, so
-  they don't come back. A GEDCOM file of the rebuilt tree is saved beside the record. Records from version
-  1.5 can be read too (they don't say which fact a source is about, or hold divorces and other family events), and in any language Gilded Roots offers.
+  folder. Everything typed into the tree is in the text and comes back: sources with the facts they are about,
+  names, notes, to-dos, the notepad and journal, theories and letters, DNA results, albums and research files. Anything
+  new you add is in the record from the next backup on. The photos, documents and recordings themselves are not in the
+  text: keep the media folder too. A GEDCOM file of the rebuilt tree is saved beside the record. Records from version
+  1.5 can be read too (they hold less: not which fact a source is about, family events such as divorces, DNA results or the notepad), and in any language Gilded Roots offers.
 - **If this drive is lost.** **File → Your contact details (if this drive is lost)...** takes your name, phone,
   email and a note. They are written as "IF FOUND - please contact the owner.txt" beside Gilded Roots on a portable
   copy and in your second backup folder, so whoever finds a lost USB drive can reach you without opening the program.

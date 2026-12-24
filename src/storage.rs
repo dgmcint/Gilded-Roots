@@ -453,12 +453,12 @@ pub(crate) fn load_import(path: &Path) -> Result<ImportSource, String> {
     if b.len() > 500 && !b.iter().take(4096).any(|c| *c == 0) {
         let text = String::from_utf8_lossy(&b);
         if crate::recordread::is_record(&text) {
-            let (db, _) = crate::recordread::to_db(&text)?;
+            let (db, notes) = crate::recordread::to_db(&text)?;
             src.json = Some(db);
             src.rebuilt = true;
             src.program = crate::recordread::made_by().to_string();
             src.charset = "UTF-8".to_string();
-            src.warnings.push(crate::recordread::left_behind().to_string());
+            src.warnings.extend(crate::recordread::left_behind(notes.whole));
             return Ok(src);
         }
     }

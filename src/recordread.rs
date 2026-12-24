@@ -2,8 +2,8 @@
 //! (familyrecord.rs). It is the last resort, for when the tree, its backups and the GEDCOM copy
 //! beside them are all lost or damaged. People come back with their ID numbers, names, sex,
 //! events, parents, partners, children, notes, sources, file names and contact details. What the
-//! text does not hold (picture details, DNA results, the notepad and journal, settings; and in
-//! records before 1.6 which fact a source backs up and a family's own events) cannot come back.
+//! text does not hold (the pictures themselves; and in records before 1.6 which fact a source backs
+//! up, a family's own events, and all that `recordrest.rs` now adds) cannot come back.
 //!
 //! A record is read in the language it was written in, whatever the program is set to.
 //!
@@ -23,6 +23,8 @@ const WIDTH: usize = 92;
 pub(crate) struct Notes {
     pub(crate) people: usize,
     pub(crate) skipped_lines: usize,
+    /// Written by 1.6 or later: it holds everything.
+    pub(crate) whole: bool,
 }
 
 /// The language a family record is written in, or None if the text is not a family record.
@@ -415,6 +417,7 @@ fn split_person_name(name: &str, heading: &str) -> (String, String, String, Stri
 /// A family as one partner's record tells it.
 #[derive(Clone, Default)]
 struct Told {
+    fid: Option<u32>,
     spouse: Option<u32>,
     when: String,
     kids: Vec<u32>,
@@ -431,7 +434,7 @@ pub(crate) fn to_db(text: &str) -> Result<(Db, Notes), String> {
 }
 
 /// Reads the record; `tr` gives the words of the language it is written in.
-fn read(text: &str) -> Option<(Db, Notes)> {
+pub(crate) fn read(text: &str) -> Option<(Db, Notes)> {
     let text = text.trim_start_matches('\u{feff}').replace("\r\n", "\n");
     let lines: Vec<&str> = text.lines().collect();
     let mut notes = Notes::default();
@@ -467,15 +470,22 @@ fn read(text: &str) -> Option<(Db, Notes)> {
         }
     }
     let body = &lines[everyone.0..everyone.1];
-    let hang = is_hanging(body);
+    // (records since 1.6 tell of the curly brackets near the top)
+    notes.whole = lines.iter().take(20).any(|l| l.contains("{ }"));
+    let hang = notes.whole || is_hanging(body);
     let kinds = Kinds::new(body);
     // the sources at the end
     let mut titles: HashMap<String, u32> = HashMap::new();
     if let Some((s, e)) = blocks.iter().copied().rfind(|(s, _)| *s > everyone.0 && lines[*s - 2].trim() == tr("SOURCES")) {
         let end = tr("(end of the family record)");
         let src_lines: Vec<&str> = lines[s..e].iter().copied().filter(|l| indent_of(l) > 0 && l.trim() != end).collect();
-        for r in source_list(&src_lines, hang, body) {
-            let id = db.sources.len() as u32 + 1;
+        for mut r in source_list(&src_lines, hang, body) {
+            // "S12. 1880 census": its own number
+            let own = r.title.strip_prefix('S').and_then(|t| t.split_once(". ")).and_then(|(n, t)| Some((n.parse::<u32>().ok()?, t.to_string()))).filter(|_| hang);
+            let id = own.as_ref().map(|x| x.0).unwrap_or(db.sources.len() as u32 + 1);
+            if let Some((_, t)) = own {
+                r.title = if t == "-" { String::new() } else { t };
+            }
             titles.entry(r.title.clone()).or_insert(id);
             db.sources.insert(id, r);
         }
@@ -636,12 +646,14 @@ fn read(text: &str) -> Option<(Db, Notes)> {
                 if rest.starts_with(" (") {
                     rest = rest.find(')').map(|i| &rest[i + 1..]).unwrap_or("");
                 }
-                fams.push(Told { spouse: sp, when: rest.strip_prefix(", ").unwrap_or(rest).trim().to_string(), ..Default::default() });
+                let (fid, rest) = family_number(rest);
+                fams.push(Told { fid, spouse: sp, when: rest.strip_prefix(", ").unwrap_or(rest).trim().to_string(), ..Default::default() });
                 continue;
             }
             for un in ["Family with an unknown partner", tr("Family with an unknown partner")] {
                 if let Some(r) = t.strip_prefix(un) {
-                    fams.push(Told { spouse: None, when: r.strip_prefix(", ").unwrap_or(r).trim().to_string(), ..Default::default() });
+                    let (fid, r) = family_number(r);
+                    fams.push(Told { fid, spouse: None, when: r.strip_prefix(", ").unwrap_or(r).trim().to_string(), ..Default::default() });
                     fixed = true;
                     break;
                 }
@@ -694,13 +706,14 @@ fn read(text: &str) -> Option<(Db, Notes)> {
     // families: each couple told by both partners becomes one family
     let sex = |db: &Db, id: u32| db.people.get(&id).map(|p| p.sex.clone()).unwrap_or_default();
     let mut by_pair: BTreeMap<(u32, u32, usize), u32> = BTreeMap::new();
-    let mut next_fam = 1u32;
+    let mut next_fam = told.values().flatten().filter_map(|t| t.fid).max().unwrap_or(0) + 1;
     let ids: Vec<u32> = told.keys().copied().collect();
     for pid in ids {
         let list = told[&pid].clone();
         let mut seen: HashMap<u32, usize> = HashMap::new();
         for t in list {
             let fid = match t.spouse {
+                _ if t.fid.is_some() => t.fid.unwrap_or(0),
                 Some(sp) => {
                     let n = seen.entry(sp).or_insert(0);
                     let key = (pid.min(sp), pid.max(sp), *n);
@@ -790,7 +803,19 @@ fn read(text: &str) -> Option<(Db, Notes)> {
             read_research(&mut db, entries(&part, true, &Kinds(BTreeMap::new())));
         }
     }
-    db.next = db.people.keys().max().copied().unwrap_or(0) + 1;
+    if let Some((s, e)) = blocks.iter().copied().find(|(s, _)| *s > everyone.0 && lines[*s - 2].trim() == tr("OTHER DETAILS")) {
+        let part: Vec<&str> = lines[s..e].iter().copied().filter(|l| indent_of(l) > 0).collect();
+        notes.skipped_lines += crate::recordrest::put_back(&mut db, entries(&part, true, &Kinds(BTreeMap::new())).into_iter().map(|e| e.text));
+    }
+    // each citation shows its source's title
+    let titles: HashMap<u32, String> = db.sources.iter().map(|(k, s)| (*k, if s.title.is_empty() { "(untitled source)".to_string() } else { s.title.clone() })).collect();
+    db.each_cite_mut(&mut |c| {
+        if let Some(t) = c.sid.and_then(|s| titles.get(&s)) {
+            c.text = t.clone();
+        }
+    });
+    let top = [db.people.keys().max(), db.fams.keys().max(), db.sources.keys().max(), db.repos.keys().max()].into_iter().flatten().max().copied();
+    db.next = top.unwrap_or(0) + 1;
     Some((db, notes))
 }
 
@@ -1071,14 +1096,28 @@ fn event(t: &str, kinds: &Kinds) -> Event {
     Event { kind, val: val.trim_start_matches(':').trim().to_string(), date, place, note, ..Default::default() }
 }
 
+/// " [F12], 1 May 1901, Leeds": the family's own number, and the rest.
+fn family_number(t: &str) -> (Option<u32>, &str) {
+    match t.trim_start().strip_prefix("[F").and_then(|x| x.split_once(']')) {
+        Some((n, rest)) if n.parse::<u32>().is_ok() => (n.parse().ok(), rest),
+        _ => (None, t),
+    }
+}
+
 /// The source whose title a text starts with (the longest such title), and where the title ends.
-fn title_at(s: &str, titles: &HashMap<String, u32>) -> Option<(u32, usize)> {
+fn title_at(s: &str, titles: &HashMap<String, u32>, db: &Db) -> Option<(u32, usize)> {
+    // since 1.6 the source's number follows its title: "1880 census [S12], page 4"
+    if let Some((i, (n, _))) = s.find("[S").and_then(|i| Some((i, s[i + 2..].split_once(']')?))) {
+        if let Some(id) = n.parse::<u32>().ok().filter(|n| db.sources.contains_key(n)) {
+            return Some((id, i + n.len() + 3));
+        }
+    }
     s.char_indices().filter(|(i, c)| matches!(c, ',' | ';') && s[i + 1..].starts_with(' ')).map(|(i, _)| i).take_while(|i| *i < 600).chain([s.len()]).filter_map(|i| titles.get(&s[..i]).map(|id| (*id, i))).last()
 }
 
 /// "Title, page" as a citation.
 fn citation(s: &str, titles: &HashMap<String, u32>, db: &Db) -> Source {
-    match title_at(s, titles) {
+    match title_at(s, titles, db) {
         Some((id, n)) => Source { sid: Some(id), text: db.sources[&id].title.clone(), page: s[n..].trim_start_matches([',', ';', ' ']).to_string(), ..Default::default() },
         None => Source { text: s.to_string(), ..Default::default() },
     }
@@ -1091,7 +1130,7 @@ fn citations(s: &str, titles: &HashMap<String, u32>, db: &Db) -> Vec<Source> {
     for (i, _) in s.match_indices("; ") {
         let at = i + 2;
         let from = *starts.last().unwrap();
-        if title_at(&s[at..], titles).is_some() && s[at..] >= s[from..i] {
+        if title_at(&s[at..], titles, db).is_some() && s[at..] >= s[from..i] {
             starts.push(at);
         }
     }
@@ -1104,46 +1143,42 @@ pub(crate) fn made_by() -> &'static str {
     tr("a family record in plain text, written by Gilded Roots")
 }
 
-/// What a family record cannot give back, for the import report.
-pub(crate) fn left_behind() -> &'static str {
-    tr("This tree was rebuilt from a plain-text family record. Names, events, families, notes, sources and file names came back. A record from version 1.5 does not say which fact each source is about, and leaves out divorces and other family events. Picture details, DNA results, the notepad, the journal, to-dos and albums are never in a record. If a backup or the GEDCOM file saved with the record still opens, use that instead.")
+/// What a family record cannot give back, for the import report. `whole`: it is from 1.6 or later.
+pub(crate) fn left_behind(whole: bool) -> Vec<String> {
+    let mut v = vec![tr("This tree was rebuilt from a plain-text family record. The photos, documents and recordings themselves are not in the text; those still in the media folder were joined up again.").to_string()];
+    if !whole {
+        v.push(tr("This record was written by version 1.5, which left out which fact each source is about, divorces and other family events, DNA results, the notepad, the journal, to-dos and albums. If a backup or the GEDCOM file saved with the record still opens, use that instead.").to_string());
+    }
+    v
 }
 
-/// Where the files a rebuilt tree names can be found: in the open tree's media folder, or in the
-/// one beside the backups folder the record was in.
+/// Where the files a rebuilt tree names can be found, everyone's own and those of families,
+/// sources, albums and research: in the open tree's media folder, in the backup copy beside the
+/// record, or in the media folder beside the backups folder the record is in.
 pub(crate) fn find_files(db: &Db, record: &Path) -> Vec<(String, PathBuf)> {
-    let near = record.parent().and_then(Path::parent).map(|d| d.join("media")).filter(|d| d.is_dir());
-    let mut names: Vec<&str> = db.people.values().flat_map(|p| p.media.iter()).map(|m| m.file.as_str()).filter(|f| is_media_name(f)).collect();
+    let dirs: Vec<PathBuf> = record.ancestors().skip(1).take(2).map(|d| d.join("media")).filter(|d| d.is_dir()).collect();
+    let mut names: Vec<String> = crate::media::media_in_use(db).into_iter().filter(|f| is_media_name(f)).collect();
     names.sort();
-    names.dedup();
     names
         .into_iter()
         .filter_map(|f| {
-            let here = crate::storage::safe_media_path(f)?;
-            let there = near.as_ref().map(|d| match crate::mediafolders::media_folder_of(d, f) {
-                Some(folder) => crate::mediafolders::sub_dir(d, &folder).join(f),
-                None => d.join(f),
+            let here = crate::storage::safe_media_path(&f)?;
+            let there = dirs.iter().map(|d| match crate::mediafolders::media_folder_of(d, &f) {
+                Some(folder) => crate::mediafolders::sub_dir(d, &folder).join(&f),
+                None => d.join(&f),
             });
-            [Some(here), there].into_iter().flatten().find(|p| p.is_file()).map(|p| (f.to_string(), p))
+            let at = [here].into_iter().chain(there).find(|p| p.is_file())?;
+            Some((f, at))
         })
         .collect()
 }
 
 /// Copies those files into the media folder of the tree now open, where they aren't there already.
+/// (The program then puts each in the folder of the person it belongs to.)
 pub(crate) fn bring_files(db: &Db, found: &[(String, PathBuf)], rep: &mut ImportReport) {
-    let mut have: HashSet<&str> = HashSet::new();
-    for (f, from) in found {
-        if mfile(f).is_file() || std::fs::copy(from, media_dir().join(f)).is_ok() {
-            have.insert(f);
-        }
-    }
-    for m in db.people.values().flat_map(|p| p.media.iter()) {
-        if have.contains(m.file.as_str()) {
-            rep.media_found += 1;
-        } else {
-            rep.media_missing += 1;
-        }
-    }
+    rep.media_found = found.iter().filter(|(f, from)| mfile(f).is_file() || std::fs::copy(from, media_dir().join(f)).is_ok()).count();
+    rep.media = crate::media::media_in_use(db).len();
+    rep.media_missing = rep.media.saturating_sub(rep.media_found);
 }
 
 /// Saves the rebuilt tree as "Rebuilt from Family record 2026-12-23.ged" beside the record (never
@@ -1274,12 +1309,25 @@ pub(crate) fn compare(a: &Db, b: &Db, tags: bool) -> String {
         }
         // sources with their pages, as the record lists them
         let st = |d: &Db, p: &Person| {
-            let mut v: Vec<String> = crate::familyrecord::sources_line(d, &p.sources).into_iter().chain(p.events.iter().flat_map(|e| crate::familyrecord::sources_line(d, &e.cites))).map(|t| norm(&t)).collect();
+            let mut v: Vec<String> = crate::familyrecord::sources_line(d, &p.sources, false).into_iter().chain(p.events.iter().flat_map(|e| crate::familyrecord::sources_line(d, &e.cites, false))).map(|t| norm(&t)).collect();
             v.sort();
             v.dedup();
             v
         };
-        let (x, y) = if tags { (crate::familyrecord::sources_with_facts(a, *id).iter().map(|t| norm(t)).collect(), crate::familyrecord::sources_with_facts(b, *id).iter().map(|t| norm(t)).collect()) } else { (st(a, p), st(b, q)) };
+        // (the facts in one order)
+        let facts = |d: &Db| {
+            let mut v: Vec<String> = crate::familyrecord::sources_with_facts(d, *id, false)
+                .iter()
+                .map(|t| {
+                    let (s, mut about) = facts_of(t);
+                    about.sort();
+                    norm(&format!("{s} {about:?}"))
+                })
+                .collect();
+            v.sort();
+            v
+        };
+        let (x, y) = if tags { (facts(a), facts(b)) } else { (st(a, p), st(b, q)) };
         if tags {
             let fe = |d: &Db| {
                 let mut v: Vec<String> = d.fams_of(*id).iter().filter_map(|f| d.fams.get(f)).flat_map(|f| f.events.iter()).map(|e| norm(&format!("{}|{}|{}|{}|{}", e.kind, e.val, show_date(&e.date), e.place, e.note))).collect();
@@ -1303,6 +1351,10 @@ pub(crate) fn compare(a: &Db, b: &Db, tags: bool) -> String {
         }
     }
     if tags {
+        // and nothing at all left over
+        for l in crate::recordrest::other_details(a, b) {
+            miss("left over", l);
+        }
         if a.bookmarks != b.bookmarks {
             miss("bookmarks", format!("{:?} / {:?}", a.bookmarks, b.bookmarks));
         }
@@ -1358,6 +1410,28 @@ mod tests {
         ] {
             assert_eq!(when_where(t), (d.to_string(), p.to_string()), "{t}");
         }
+    }
+
+    /// The photos named in a record are found in the backup copy or the media folder, in whichever
+    /// person's folder they are, for people, families, albums and research alike.
+    #[test]
+    fn files_are_found_beside_the_record() {
+        let dir = std::env::temp_dir().join(format!("gr-find-{}", std::process::id()));
+        let own = dir.join("media/Lee, Ann (1)/Photos");
+        std::fs::create_dir_all(&own).unwrap();
+        std::fs::create_dir_all(dir.join("backups/media")).unwrap();
+        std::fs::write(own.join("9797482695292-1-ann.jpg"), "a").unwrap();
+        std::fs::write(dir.join("backups/media/9797482695292-2-wedding.jpg"), "b").unwrap();
+        std::fs::write(dir.join("media/9797482695292-3-will.pdf"), "c").unwrap();
+        let m = |f: &str| Media { file: f.into(), ..Default::default() };
+        let mut db = Db::default();
+        db.people.insert(1, Person { media: vec![m("9797482695292-1-ann.jpg"), m("9797482695292-9-lost.jpg")], ..Default::default() });
+        db.fams.insert(1, Family { h: Some(1), media: vec![m("9797482695292-2-wedding.jpg")], ..Default::default() });
+        db.research.push(crate::research::ResearchItem { file: "9797482695292-3-will.pdf".into(), ..Default::default() });
+        let found = find_files(&db, &dir.join("backups/Family record 2026-12-22.txt"));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(found.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(), ["9797482695292-1-ann.jpg", "9797482695292-2-wedding.jpg", "9797482695292-3-will.pdf"]);
+        assert!(found[0].1.ends_with("Lee, Ann (1)/Photos/9797482695292-1-ann.jpg"));
     }
 
     #[test]
@@ -1462,7 +1536,7 @@ Karl Miller [7] (male)\n\
         let src = load_import(&f).unwrap();
         assert!(src.rebuilt);
         let (db, rep) = parse_import(&src, &ImportChoices::default(), false);
-        assert_eq!((rep.people, rep.families, rep.warnings.len()), (3, 1, 1));
+        assert_eq!((rep.people, rep.families, rep.warnings.len()), (3, 1, 2));
         let a = save_ged_beside(&f, &db).unwrap();
         let b = save_ged_beside(&f, &db).unwrap();
         assert!(a != b && a.ends_with("Rebuilt from Family record 2026-12-22.ged"));
@@ -1507,6 +1581,9 @@ Karl Miller [7] (male)\n\
         let t0 = std::time::Instant::now();
         let (back, n) = to_db(&text).unwrap();
         println!("read {} people in {:?}, {} lines skipped", n.people, t0.elapsed(), n.skipped_lines);
+        if let Some(p) = std::env::var_os("GR_BACK") {
+            std::fs::write(p, serde_json::to_vec(&back).unwrap()).unwrap();
+        }
         println!("{}", compare(&db, &back, std::env::var_os("GR_RECORD_TXT").is_none()));
     }
 }

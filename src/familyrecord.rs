@@ -80,12 +80,16 @@ fn name_years(db: &Db, id: u32) -> String {
     if b.is_empty() && d.is_empty() { name_of(db, id) } else { format!("{} ({b}-{d})", name_of(db, id)) }
 }
 
-pub(crate) fn sources_line(db: &Db, cites: &[Source]) -> Vec<String> {
+/// `numbers` puts each source's own number after its title ("[S12]"), as the list at the end has it.
+pub(crate) fn sources_line(db: &Db, cites: &[Source], numbers: bool) -> Vec<String> {
     cites
         .iter()
         .filter_map(|c| {
             let title = c.sid.and_then(|s| db.sources.get(&s)).map(|s| s.title.trim().to_string()).filter(|t| !t.is_empty()).unwrap_or_else(|| c.text.lines().next().unwrap_or("").trim().to_string());
-            let mut s = title;
+            let mut s = match c.sid.filter(|x| numbers && db.sources.contains_key(x)) {
+                Some(x) => format!("{title} [S{x}]").trim().to_string(),
+                None => title,
+            };
             if !c.page.trim().is_empty() {
                 s = if s.is_empty() { c.page.trim().to_string() } else { format!("{s}, {}", c.page.trim()) };
             }
@@ -120,12 +124,12 @@ pub(crate) const VITALS: [(&str, &str); 5] = [("NAME", "Name"), ("BIRT", "Birth"
 
 /// A person's sources, each once, with the facts it is about in {curly brackets}: their own
 /// facts, and their marriages and family events, which carry the partner's ID ("Marriage [3]").
-pub(crate) fn sources_with_facts(db: &Db, id: u32) -> Vec<String> {
+pub(crate) fn sources_with_facts(db: &Db, id: u32, numbers: bool) -> Vec<String> {
     let Some(p) = db.people.get(&id) else { return Vec::new() };
     let mut all: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut add = |cites: &[Source], label: Option<&str>| {
         for c in cites {
-            for s in sources_line(db, std::slice::from_ref(c)) {
+            for s in sources_line(db, std::slice::from_ref(c), numbers) {
                 let about = label.map(str::to_string).unwrap_or_else(|| crate::i18n::tr_dyn(if c.about.trim().is_empty() { "General" } else { c.about.trim() }));
                 let v = all.entry(s).or_default();
                 if !v.contains(&about) {
@@ -256,6 +260,9 @@ fn person_text(db: &Db, id: u32, o: &mut String, full: bool) {
             Some(sp) => trf("Married {}", &["Married ", ""], &[name_years(db, sp)]),
             None => tr("Family with an unknown partner").to_string(),
         };
+        if full {
+            s.push_str(&format!(" [F{fid}]"));
+        }
         let w = when_where(&fam.md, &fam.mp);
         if !w.is_empty() {
             s.push_str(&format!(", {w}"));
@@ -283,7 +290,7 @@ fn person_text(db: &Db, id: u32, o: &mut String, full: bool) {
             wrap_note(o, "    ", &n);
         }
     }
-    let src = sources_with_facts(db, id);
+    let src = sources_with_facts(db, id, full);
     if !src.is_empty() {
         // one to a line: titles and pages are full of commas and semicolons themselves
         o.push_str(&format!("  {}\n", trf("Sources: {}", &["Sources: ", ""], &[String::new()]).trim_end()));
@@ -440,11 +447,22 @@ pub(crate) fn family_record(db: &Db) -> String {
             // the title, then its author and publication facts as paragraphs under it
             let mut parts: Vec<&str> = [&s.title, &s.author, &s.publ].into_iter().map(|x| x.trim()).filter(|x| !x.is_empty()).collect();
             let who = used.get(sid).map(|u| ids_of(&mut u.iter().copied())).unwrap_or_default();
-            if !parts.is_empty() && !who.is_empty() {
+            if parts.is_empty() {
+                parts.push("-");
+            }
+            if !who.is_empty() {
                 parts.push(&who);
             }
-            if !parts.is_empty() {
-                wrap_hang(&mut o, "  ", &parts.join("\n"));
+            wrap_hang(&mut o, "  ", &format!("S{sid}. {}", parts.join("\n")));
+        }
+    }
+    // whatever is not in the text so far: read it back and see
+    if let Some((back, _)) = crate::recordread::read(&o) {
+        let more = crate::recordrest::other_details(db, &back);
+        if !more.is_empty() {
+            heading(&mut o, tr("OTHER DETAILS"));
+            for l in more {
+                wrap_hang(&mut o, "  ", &l);
             }
         }
     }

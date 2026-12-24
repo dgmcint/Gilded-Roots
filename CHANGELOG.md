@@ -10,7 +10,10 @@ Major work so far, in the order it was done.
   GEDCOM file of the rebuilt tree beside the record.
 - **Clearer family records:** lines that run on are set further in, each source has a line of its own, and the list of
   sources shows the author and publication under each title, and the ID numbers of the people it is used for.
-- **Family records hold more:** the facts each source is about ({Birth | Residence 1900}), divorces and other family
+- **Family records hold the whole tree.** As each one is written it is read back and compared with the tree, and
+  anything missing is added under "Other details", so whatever is added to the tree later is in it too: to-dos, the
+  notepad, the journal, theories, letters, DNA results, albums, captions and the rest.
+- **Family records hold more in their readable part:** the facts each source is about ({Birth | Residence 1900}), divorces and other family
   events, the sources of names and marriages, notes on births and deaths, which photo is the profile photo, bookmarks,
   groups and research files. All of it comes back when a tree is rebuilt.
 - **Each tree keeps its own size:** zooming the descendants no longer zooms the pedigree too.
