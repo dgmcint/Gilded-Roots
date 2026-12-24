@@ -2,8 +2,8 @@
 //! (familyrecord.rs). It is the last resort, for when the tree, its backups and the GEDCOM copy
 //! beside them are all lost or damaged. People come back with their ID numbers, names, sex,
 //! events, parents, partners, children, notes, sources, file names and contact details. What the
-//! text does not hold (which fact a source backs up, the page of each citation when the text
-//! runs together, groups, bookmarks, settings) cannot come back.
+//! text does not hold (picture details, DNA results, the notepad and journal, settings; and in
+//! records before 1.6 which fact a source backs up and a family's own events) cannot come back.
 //!
 //! A record is read in the language it was written in, whatever the program is set to.
 //!
@@ -418,6 +418,7 @@ struct Told {
     spouse: Option<u32>,
     when: String,
     kids: Vec<u32>,
+    events: Vec<Event>,
     note: String,
 }
 
@@ -470,7 +471,7 @@ fn read(text: &str) -> Option<(Db, Notes)> {
     let kinds = Kinds::new(body);
     // the sources at the end
     let mut titles: HashMap<String, u32> = HashMap::new();
-    if let Some((s, e)) = blocks.iter().copied().rfind(|(s, _)| *s > everyone.0) {
+    if let Some((s, e)) = blocks.iter().copied().rfind(|(s, _)| *s > everyone.0 && lines[*s - 2].trim() == tr("SOURCES")) {
         let end = tr("(end of the family record)");
         let src_lines: Vec<&str> = lines[s..e].iter().copied().filter(|l| indent_of(l) > 0 && l.trim() != end).collect();
         for r in source_list(&src_lines, hang, body) {
@@ -485,6 +486,8 @@ fn read(text: &str) -> Option<(Db, Notes)> {
     let mut told: BTreeMap<u32, Vec<Told>> = BTreeMap::new();
     let mut parents_of: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
     let mut other_parents: Vec<(u32, Vec<u32>, String)> = Vec::new();
+    // sources said to be about certain facts: (person, fact, source)
+    let mut tagged: Vec<(u32, String, Source)> = Vec::new();
     let mut k = 0;
     while k < body.len() {
         let l = body[k];
@@ -548,7 +551,13 @@ fn read(text: &str) -> Option<(Db, Notes)> {
                 continue;
             }
             if en.indent >= 6 && in_sources {
-                p.sources.push(citation(t, &titles, &db));
+                let (t, about) = facts_of(t);
+                let c = citation(t, &titles, &db);
+                if about.is_empty() {
+                    p.sources.push(c);
+                } else {
+                    tagged.extend(about.into_iter().map(|a| (id, a, c.clone())));
+                }
                 continue;
             }
             if en.indent >= 6 {
@@ -560,6 +569,8 @@ fn read(text: &str) -> Option<(Db, Notes)> {
                     if let Some(f) = fams.last_mut() {
                         f.note = r.to_string();
                     }
+                } else if let Some(f) = fams.last_mut() {
+                    f.events.push(event(t, &kinds));
                 }
                 continue;
             }
@@ -585,7 +596,12 @@ fn read(text: &str) -> Option<(Db, Notes)> {
             for (en_label, which) in [("Born", 0), ("Christened", 1), ("Died", 2), ("Buried", 3)] {
                 let r = t.strip_prefix(&format!("{en_label}: ")).or_else(|| t.strip_prefix(&format!("{}: ", tr_any(en_label))));
                 if let Some(r) = r {
-                    let (d, pl) = when_where(r);
+                    let (mut d, mut pl) = when_where(r.lines().next().unwrap_or(""));
+                    if let Some((r, note)) = r.split_once('\n') {
+                        // the note under it
+                        (d, pl) = when_where(r.trim());
+                        p.fx.entry(["BIRT", "CHR", "DEAT", "BURI"][which].to_string()).or_default().note = note.trim().to_string();
+                    }
                     match which {
                         0 => (p.bd, p.bp) = (d, pl),
                         1 => (p.chd, p.chp) = (d, pl),
@@ -638,7 +654,11 @@ fn read(text: &str) -> Option<(Db, Notes)> {
                 continue;
             }
             if let Some(r) = after(t, "Files: {}") {
-                p.media = r.split(", ").filter(|f| !f.trim().is_empty()).map(|f| Media { file: f.trim().to_string(), name: plain_file_name(f.trim()), ..Default::default() }).collect();
+                let chosen = format!(" ({})", tr("profile photo"));
+                if let Some(f) = r.split(", ").find_map(|f| f.trim().strip_suffix(chosen.as_str())) {
+                    p.portrait = f.to_string();
+                }
+                p.media = r.split(", ").map(|f| f.trim().strip_suffix(chosen.as_str()).unwrap_or(f)).filter(|f| !f.trim().is_empty()).map(|f| Media { file: f.trim().to_string(), name: plain_file_name(f.trim()), ..Default::default() }).collect();
                 continue;
             }
             if let Some(r) = after(t, "Contact: {}") {
@@ -709,6 +729,9 @@ fn read(text: &str) -> Option<(Db, Notes)> {
             if fam.notes.is_empty() {
                 fam.notes = t.note.clone();
             }
+            if fam.events.is_empty() {
+                fam.events = t.events.clone();
+            }
             // who is husband and who wife: as a child's "Parents:" line has them, else by sex
             let pair: Vec<u32> = [Some(pid), t.spouse].into_iter().flatten().collect();
             let from_kid = t.kids.iter().filter_map(|k| parents_of.get(k)).find(|v| v.iter().all(|x| pair.contains(x)) && v.len() == pair.len()).cloned();
@@ -757,6 +780,16 @@ fn read(text: &str) -> Option<(Db, Notes)> {
             }
         }
     }
+    tag_sources(&mut db, tagged);
+    for (s, e) in blocks.iter().copied().filter(|(s, _)| *s > everyone.0) {
+        let head = lines[s - 2].trim();
+        let part: Vec<&str> = lines[s..e].iter().copied().filter(|l| indent_of(l) > 0).collect();
+        if head == tr("BOOKMARKS AND GROUPS") {
+            read_groups(&mut db, entries(&part, true, &Kinds(BTreeMap::new())));
+        } else if head == tr("RESEARCH FILES") {
+            read_research(&mut db, entries(&part, true, &Kinds(BTreeMap::new())));
+        }
+    }
     db.next = db.people.keys().max().copied().unwrap_or(0) + 1;
     Some((db, notes))
 }
@@ -790,7 +823,12 @@ fn source_list(lines: &[&str], hang: bool, body: &[&str]) -> Vec<SourceRec> {
         return entries(lines, true, &none)
             .into_iter()
             .map(|e| {
-                let mut p = e.text.splitn(3, '\n').map(str::to_string);
+                // the last paragraph is whom it is used for
+                let text = match e.text.rsplit_once('\n') {
+                    Some((t, who)) if only_ids(who) => t,
+                    _ => e.text.as_str(),
+                };
+                let mut p = text.splitn(3, '\n').map(str::to_string);
                 let title = p.next().unwrap_or_default();
                 match (p.next(), p.next()) {
                     (Some(author), Some(publ)) => SourceRec { title, author, publ, ..Default::default() },
@@ -855,6 +893,110 @@ fn source_list(lines: &[&str], hang: bool, body: &[&str]) -> Vec<SourceRec> {
         out.push(SourceRec { title: t[..cut].to_string(), publ: t[cut..].trim_start_matches(". ").to_string(), ..Default::default() });
     }
     out
+}
+
+/// "[2], [14], [31]" and nothing else.
+fn only_ids(t: &str) -> bool {
+    !t.trim().is_empty() && t.split(',').all(|x| x.trim().strip_prefix('[').and_then(|x| x.strip_suffix(']')).is_some_and(|x| x.parse::<u32>().is_ok()))
+}
+
+/// "1900 census, page 4 {Birth | Residence 1900}" as the source and the facts it is about.
+fn facts_of(t: &str) -> (&str, Vec<String>) {
+    match t.strip_suffix('}').and_then(|x| x.rsplit_once(" {")) {
+        Some((s, about)) => (s, about.split(" | ").map(|a| a.trim().to_string()).filter(|a| !a.is_empty()).collect()),
+        None => (t, Vec::new()),
+    }
+}
+
+/// Puts each source with the fact it is about.
+fn tag_sources(db: &mut Db, tagged: Vec<(u32, String, Source)>) {
+    use crate::familyrecord::{event_labels, family_tag, VITALS};
+    let own: HashMap<u32, Vec<String>> = db.people.iter().map(|(k, p)| (*k, event_labels(&p.events))).collect();
+    let fam: HashMap<u32, Vec<String>> = db.fams.iter().map(|(k, f)| (*k, event_labels(&f.events))).collect();
+    // each family's sources are listed under both partners: take them from the first
+    let mut fams_of: HashMap<u32, Vec<(u32, String, bool)>> = HashMap::new();
+    for (fid, f) in db.fams.iter() {
+        for (who, first) in [(f.h, true), (f.w, f.h.is_none())] {
+            if let Some(who) = who {
+                fams_of.entry(who).or_default().push((*fid, family_tag(f, who), first));
+            }
+        }
+    }
+    for (id, about, mut c) in tagged {
+        if let Some(i) = own.get(&id).and_then(|l| l.iter().position(|x| *x == about)) {
+            if let Some(p) = db.people.get_mut(&id) {
+                p.events[i].cites.push(c);
+            }
+            continue;
+        }
+        let mut done = false;
+        for (fid, with, first) in fams_of.get(&id).into_iter().flatten() {
+            let Some(what) = about.strip_suffix(with.as_str()) else { continue };
+            let Some(at) = fam[fid].iter().position(|x| x == what).map(|i| i as i32).or(if what == tr("Marriage") { Some(-1) } else if what == tr("Family") { Some(-2) } else { None }) else { continue };
+            // (two marriages to the same person: the first one takes them)
+            if *first {
+                if let Some(f) = db.fams.get_mut(fid) {
+                    match at {
+                        -1 => f.mx.cites.push(c.clone()),
+                        -2 => f.cites.push(c.clone()),
+                        i => f.events[i as usize].cites.push(c.clone()),
+                    }
+                }
+            }
+            done = true;
+            break;
+        }
+        if done {
+            continue;
+        }
+        let Some(p) = db.people.get_mut(&id) else { continue };
+        if let Some(a) = p.alt_names.iter_mut().enumerate().find(|(n, _)| crate::familyrecord::other_name_tag(*n) == about).map(|x| x.1) {
+            a.cites.push(c);
+            continue;
+        }
+        if about == tr("Name") {
+            p.fx.entry("NAME".into()).or_default().cites.push(c);
+            continue;
+        }
+        let known = VITALS.iter().map(|v| v.1).chain(crate::model::FACTS).find(|n| tr_any(n) == about);
+        c.about = if about == tr("General") { String::new() } else { known.map(str::to_string).unwrap_or(about) };
+        p.sources.push(c);
+    }
+}
+
+fn read_groups(db: &mut Db, list: Vec<Entry>) {
+    for (n, e) in list.into_iter().enumerate() {
+        let (name, ids) = e.text.rsplit_once(": ").unwrap_or((e.text.trim_end_matches(':'), ""));
+        let ids: Vec<u32> = ids_in(ids).into_iter().filter(|i| db.people.contains_key(i)).collect();
+        if n == 0 {
+            db.bookmarks = ids;
+        } else {
+            db.groups.push(Group { name: name.to_string(), ids: ids.into_iter().collect(), ..Default::default() });
+        }
+    }
+}
+
+fn read_research(db: &mut Db, list: Vec<Entry>) {
+    for (n, e) in list.into_iter().enumerate() {
+        let mut r = crate::research::ResearchItem { id: n as u32 + 1, ..Default::default() };
+        let mut lines = e.text.splitn(3, '\n');
+        r.title = lines.next().unwrap_or("").to_string();
+        for (i, x) in lines.next().unwrap_or("").trim_start_matches('|').split(" | ").map(str::trim).filter(|x| !x.is_empty()).enumerate() {
+            if only_ids(x) {
+                r.people = ids_in(x).into_iter().filter(|i| db.people.contains_key(i)).collect();
+            } else if let Some(t) = x.strip_prefix('#') {
+                r.tags.push(t.to_string());
+            } else if i == 0 && is_media_name(x) {
+                r.file = x.to_string();
+                r.name = plain_file_name(x);
+                r.kind = crate::research::rkind_of(x);
+            } else {
+                r.date = x.to_string();
+            }
+        }
+        r.text = lines.next().unwrap_or("").to_string();
+        db.research.push(r);
+    }
 }
 
 fn starts_files(t: &str) -> bool {
@@ -964,7 +1106,7 @@ pub(crate) fn made_by() -> &'static str {
 
 /// What a family record cannot give back, for the import report.
 pub(crate) fn left_behind() -> &'static str {
-    tr("This tree was rebuilt from a plain-text family record. Names, events, families, notes and sources came back; which source goes with which fact, picture details, groups, bookmarks and research files are not in such a record, so they could not. If a backup or the GEDCOM file saved with the record still opens, use that instead.")
+    tr("This tree was rebuilt from a plain-text family record. Names, events, families, notes, sources and file names came back. A record from version 1.5 does not say which fact each source is about, and leaves out divorces and other family events. Picture details, DNA results, the notepad, the journal, to-dos and albums are never in a record. If a backup or the GEDCOM file saved with the record still opens, use that instead.")
 }
 
 /// Where the files a rebuilt tree names can be found: in the open tree's media folder, or in the
@@ -1033,7 +1175,7 @@ impl App {
 
 /// What differs between a tree and the one rebuilt from its record (empty when nothing does).
 #[cfg(test)]
-pub(crate) fn compare(a: &Db, b: &Db) -> String {
+pub(crate) fn compare(a: &Db, b: &Db, tags: bool) -> String {
     use std::fmt::Write;
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
     let mut eg: BTreeMap<&str, Vec<String>> = BTreeMap::new();
@@ -1137,10 +1279,43 @@ pub(crate) fn compare(a: &Db, b: &Db) -> String {
             v.dedup();
             v
         };
-        let (x, y) = (st(a, p), st(b, q));
+        let (x, y) = if tags { (crate::familyrecord::sources_with_facts(a, *id).iter().map(|t| norm(t)).collect(), crate::familyrecord::sources_with_facts(b, *id).iter().map(|t| norm(t)).collect()) } else { (st(a, p), st(b, q)) };
+        if tags {
+            let fe = |d: &Db| {
+                let mut v: Vec<String> = d.fams_of(*id).iter().filter_map(|f| d.fams.get(f)).flat_map(|f| f.events.iter()).map(|e| norm(&format!("{}|{}|{}|{}|{}", e.kind, e.val, show_date(&e.date), e.place, e.note))).collect();
+                v.sort();
+                v
+            };
+            if fe(a) != fe(b) {
+                miss("family events", format!("[{id}] {:?} / {:?}", fe(a), fe(b)));
+            }
+            let vn = |p: &Person| crate::familyrecord::VITALS[1..].iter().map(|(t, _)| p.fx.get(*t).map(|e| norm(&e.note)).unwrap_or_default()).collect::<Vec<_>>();
+            if vn(p) != vn(q) {
+                miss("notes on facts", format!("[{id}] {:?} / {:?}", vn(p), vn(q)));
+            }
+            if p.portrait != q.portrait {
+                miss("profile photo", format!("[{id}] {:?} / {:?}", p.portrait, q.portrait));
+            }
+        }
         if x != y {
             let only = |x: &[String], y: &[String]| x.iter().filter(|t| !y.contains(t)).cloned().collect::<Vec<_>>();
             miss("sources", format!("[{id}] {:?} / {:?}", only(&x, &y), only(&y, &x)));
+        }
+    }
+    if tags {
+        if a.bookmarks != b.bookmarks {
+            miss("bookmarks", format!("{:?} / {:?}", a.bookmarks, b.bookmarks));
+        }
+        let gr = |d: &Db| d.groups.iter().map(|g| (g.name.clone(), g.ids.clone())).collect::<Vec<_>>();
+        if gr(a) != gr(b) {
+            miss("groups", format!("{:?} / {:?}", gr(a), gr(b)));
+        }
+        let rs = |d: &Db| d.research.iter().map(|r| (norm(&r.title), r.file.clone(), r.date.clone(), r.people.clone(), r.tags.clone(), norm(&r.text), r.kind)).collect::<Vec<_>>();
+        for (x, y) in rs(a).iter().zip(rs(b).iter()).filter(|(x, y)| x != y) {
+            miss("research files", format!("{x:?} / {y:?}"));
+        }
+        if a.research.len() != b.research.len() {
+            miss("research files", format!("{} / {}", a.research.len(), b.research.len()));
         }
     }
     if b.people.len() != a.people.len() {
@@ -1239,13 +1414,39 @@ Karl Miller [7] (male)\n\
         p.events.push(Event { kind: "Death (additional)".into(), date: "1901".into(), note: "One.\n\nTwo: a long second paragraph that runs on well past the end of the line, so that it has to be wrapped (twice).".into(), ..Default::default() });
         p.contact.addr = "1 Main Street\nOmaha, Nebraska".into();
         p.nick = "Bud".into();
+        // a source about several facts, one about the second of two alike, and one about a marriage
+        db.sources.insert(900, SourceRec { title: "St. Mary's register, 1880-1901".into(), author: "Parish".into(), publ: "Leeds".into(), ..Default::default() });
+        let cite = |page: &str| Source { sid: Some(900), text: "St. Mary's register, 1880-1901".into(), page: page.into(), ..Default::default() };
+        let p = db.people.get_mut(&id).unwrap();
+        for _ in 0..2 {
+            p.events.push(Event { kind: "Residence".into(), date: "1900".into(), place: "Leeds".into(), ..Default::default() });
+        }
+        p.events.last_mut().unwrap().cites.push(cite("p. 4; line 2"));
+        p.fx.entry("NAME".into()).or_default().cites.push(cite("p. 4; line 2"));
+        p.fx.entry("BIRT".into()).or_default().note = "Born at home.\n\nThe midwife was Mrs. Lee.".into();
+        p.sources.push(Source { about: "Death".into(), ..cite("p. 9") });
+        p.sources.push(cite("p. 9"));
+        p.media.push(Media { file: "1797482695292-27-Bud.jpg".into(), ..Default::default() });
+        p.portrait = "1797482695292-27-Bud.jpg".into();
+        let fid = *db.fams.iter().find(|(_, f)| f.h.is_some() && f.w.is_some()).unwrap().0;
+        let f = db.fams.get_mut(&fid).unwrap();
+        f.mx.cites.push(cite("p. 12"));
+        f.events.push(Event { kind: "Divorce".into(), date: "1910".into(), place: "Leeds".into(), cites: vec![cite("p. 30")], ..Default::default() });
+        db.bookmarks = vec![id];
+        db.groups.push(Group { name: "Leeds: the first families".into(), ids: db.people.keys().copied().take(30).collect(), ..Default::default() });
+        db.research.push(crate::research::ResearchItem { id: 1, title: "Letter home".into(), file: "1797482695292-28-letter.pdf".into(), kind: crate::research::rkind_of("letter.pdf"), date: "3 May 1899".into(), people: vec![id], tags: vec!["Leeds".into()], text: "Dear all,\nwe have arrived.".into(), ..Default::default() });
         for l in crate::i18n::offered() {
             let text = crate::i18n::with_language(l.0, || crate::familyrecord::family_record(&db));
             assert_eq!(language_of(&text), Some(l.0));
             let (back, _) = to_db(&text).unwrap();
-            let report = compare(&db, &back);
+            let report = compare(&db, &back, true);
             assert!(report.trim().is_empty(), "{}: {report}", l.2);
-            assert_eq!(back.people[&id].events.last().unwrap().note, db.people[&id].events.last().unwrap().note);
+            let notes = |d: &Db| d.people[&id].events.iter().map(|e| e.note.clone()).collect::<Vec<_>>();
+            assert_eq!(notes(&back), notes(&db));
+            let r = back.people[&id].events.last().unwrap();
+            assert_eq!((r.cites.len(), r.cites[0].page.as_str()), (1, "p. 4; line 2"), "the second of the two");
+            let f = back.fams.values().find(|f| !f.mx.cites.is_empty()).unwrap();
+            assert_eq!((f.mx.cites.len(), f.events.last().unwrap().cites.len()), (1, 1), "once, though both partners list them");
             assert_eq!((back.people[&id].nick.as_str(), &back.people[&id].contact.addr), ("Bud", &db.people[&id].contact.addr), "{}", l.2);
         }
     }
@@ -1287,7 +1488,7 @@ Karl Miller [7] (male)\n\
         let db = crate::sample::sample_family();
         let text = crate::familyrecord::family_record(&db);
         let (back, _) = to_db(&text).unwrap();
-        let report = compare(&db, &back);
+        let report = compare(&db, &back, true);
         assert!(report.trim().is_empty(), "{report}");
     }
 
@@ -1306,6 +1507,6 @@ Karl Miller [7] (male)\n\
         let t0 = std::time::Instant::now();
         let (back, n) = to_db(&text).unwrap();
         println!("read {} people in {:?}, {} lines skipped", n.people, t0.elapsed(), n.skipped_lines);
-        println!("{}", compare(&db, &back));
+        println!("{}", compare(&db, &back, std::env::var_os("GR_RECORD_TXT").is_none()));
     }
 }

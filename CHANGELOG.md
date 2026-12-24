@@ -9,7 +9,10 @@ Major work so far, in the order it was done.
   there. File > Import takes a family record too. It reads records from 1.5, in every language offered, and saves a
   GEDCOM file of the rebuilt tree beside the record.
 - **Clearer family records:** lines that run on are set further in, each source has a line of its own, and the list of
-  sources shows the author and publication under each title.
+  sources shows the author and publication under each title, and the ID numbers of the people it is used for.
+- **Family records hold more:** the facts each source is about ({Birth | Residence 1900}), divorces and other family
+  events, the sources of names and marriages, notes on births and deaths, which photo is the profile photo, bookmarks,
+  groups and research files. All of it comes back when a tree is rebuilt.
 - **Each tree keeps its own size:** zooming the descendants no longer zooms the pedigree too.
 - **Hold the chart still** stops dragging and pinching, but scrolling still moves over the chart, as far as its edges.
 - **Printed pedigree and descendant charts:** long names stay inside their boxes (a little smaller if need be), and

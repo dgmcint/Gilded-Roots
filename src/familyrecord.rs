@@ -94,12 +94,99 @@ pub(crate) fn sources_line(db: &Db, cites: &[Source]) -> Vec<String> {
         .collect()
 }
 
+/// What each of some events is called when a source is said to be about it: "Residence 1900", and
+/// "Residence 1900 (2)" for a second one of the same name and date.
+pub(crate) fn event_labels(events: &[Event]) -> Vec<String> {
+    let mut seen: HashMap<String, usize> = HashMap::new();
+    events
+        .iter()
+        .map(|e| {
+            let kind = if e.kind.trim().is_empty() { tr("Other").to_string() } else { crate::i18n::tr_dyn(e.kind.trim()) };
+            let base = format!("{kind} {}", show_date(e.date.trim())).split_whitespace().collect::<Vec<_>>().join(" ");
+            let n = seen.entry(base.clone()).or_insert(0);
+            *n += 1;
+            if *n == 1 { base } else { format!("{base} ({n})") }
+        })
+        .collect()
+}
+
+/// "Other name", "Other name (2)"...
+pub(crate) fn other_name_tag(n: usize) -> String {
+    if n == 0 { tr("Other name").to_string() } else { format!("{} ({})", tr("Other name"), n + 1) }
+}
+
+/// The facts of a person that are not in their list of events, as (tag, name).
+pub(crate) const VITALS: [(&str, &str); 5] = [("NAME", "Name"), ("BIRT", "Birth"), ("CHR", "Christening"), ("DEAT", "Death"), ("BURI", "Burial")];
+
+/// A person's sources, each once, with the facts it is about in {curly brackets}: their own
+/// facts, and their marriages and family events, which carry the partner's ID ("Marriage [3]").
+pub(crate) fn sources_with_facts(db: &Db, id: u32) -> Vec<String> {
+    let Some(p) = db.people.get(&id) else { return Vec::new() };
+    let mut all: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut add = |cites: &[Source], label: Option<&str>| {
+        for c in cites {
+            for s in sources_line(db, std::slice::from_ref(c)) {
+                let about = label.map(str::to_string).unwrap_or_else(|| crate::i18n::tr_dyn(if c.about.trim().is_empty() { "General" } else { c.about.trim() }));
+                let v = all.entry(s).or_default();
+                if !v.contains(&about) {
+                    v.push(about);
+                }
+            }
+        }
+    };
+    add(&p.sources, None);
+    for (tag, name) in VITALS {
+        if let Some(e) = p.fx.get(tag) {
+            add(&e.cites, Some(&crate::i18n::tr_dyn(name)));
+        }
+    }
+    for (e, l) in p.events.iter().zip(event_labels(&p.events)) {
+        add(&e.cites, Some(&l));
+    }
+    for (n, a) in p.alt_names.iter().enumerate() {
+        add(&a.cites, Some(&other_name_tag(n)));
+    }
+    for fid in db.fams_of(id) {
+        let Some(f) = db.fams.get(&fid) else { continue };
+        let with = family_tag(f, id);
+        add(&f.cites, Some(&format!("{}{with}", tr("Family"))));
+        add(&f.mx.cites, Some(&format!("{}{with}", tr("Marriage"))));
+        for (e, l) in f.events.iter().zip(event_labels(&f.events)) {
+            add(&e.cites, Some(&format!("{l}{with}")));
+        }
+    }
+    let general = tr("General").to_string();
+    all.into_iter().map(|(s, about)| if about == [general.clone()] { s } else { format!("{s} {{{}}}", about.join(" | ")) }).collect()
+}
+
+/// " [3]", the partner's ID after the name of a family's fact ("" with no partner recorded).
+pub(crate) fn family_tag(f: &Family, id: u32) -> String {
+    let other = if f.h == Some(id) { f.w } else { f.h };
+    other.map(|x| format!(" [{x}]")).unwrap_or_default()
+}
+
 /// The father and mother through the family the charts show for this person.
 fn parents(db: &Db, id: u32) -> (Option<u32>, Option<u32>) {
     match db.famc(id).and_then(|f| db.fams.get(&f)) {
         Some(f) => (f.h, f.w),
         None => (None, None),
     }
+}
+
+/// "Residence: value (date, place). note"
+fn event_text(e: &Event) -> String {
+    let mut s = if e.kind.trim().is_empty() { tr("Other").to_string() } else { crate::i18n::tr_dyn(e.kind.trim()) };
+    if !e.val.trim().is_empty() {
+        s.push_str(&format!(": {}", e.val.trim()));
+    }
+    let w = when_where(&e.date, &e.place);
+    if !w.is_empty() {
+        s.push_str(&format!(" ({w})"));
+    }
+    if !e.note.trim().is_empty() {
+        s.push_str(&format!(". {}", e.note.trim()));
+    }
+    s
 }
 
 /// One person's part of the record: names, events, parents, marriages and children, notes and
@@ -128,25 +215,19 @@ fn person_text(db: &Db, id: u32, o: &mut String, full: bool) {
     if !also.is_empty() {
         wrap_hang(o, "  ", &trf("Also: {}", &["Also: ", ""], &[also.join("; ")]));
     }
-    for (label, d, pl) in [(tr("Born"), &p.bd, &p.bp), (tr("Christened"), &p.chd, &p.chp), (tr("Died"), &p.dd, &p.dp), (tr("Buried"), &p.bud, &p.bup)] {
+    for (label, d, pl, tag) in [(tr("Born"), &p.bd, &p.bp, "BIRT"), (tr("Christened"), &p.chd, &p.chp, "CHR"), (tr("Died"), &p.dd, &p.dp, "DEAT"), (tr("Buried"), &p.bud, &p.bup, "BURI")] {
         let w = when_where(d, pl);
-        if !w.is_empty() {
+        let note = p.fx.get(tag).map(|e| e.note.trim()).unwrap_or("");
+        if !w.is_empty() || !note.is_empty() {
             o.push_str(&format!("  {label}: {w}\n"));
+        }
+        if !note.is_empty() {
+            // a paragraph under it
+            wrap_as(o, "      ", "      ", "    ", note);
         }
     }
     for e in &p.events {
-        let mut s = if e.kind.trim().is_empty() { tr("Other").to_string() } else { crate::i18n::tr_dyn(e.kind.trim()) };
-        if !e.val.trim().is_empty() {
-            s.push_str(&format!(": {}", e.val.trim()));
-        }
-        let w = when_where(&e.date, &e.place);
-        if !w.is_empty() {
-            s.push_str(&format!(" ({w})"));
-        }
-        if !e.note.trim().is_empty() {
-            s.push_str(&format!(". {}", e.note.trim()));
-        }
-        wrap_hang(o, "  ", &s);
+        wrap_hang(o, "  ", &event_text(e));
     }
     let (f, m) = parents(db, id);
     if f.is_some() || m.is_some() {
@@ -184,6 +265,9 @@ fn person_text(db: &Db, id: u32, o: &mut String, full: bool) {
             let kids: Vec<String> = fam.kids.iter().map(|k| name_years(db, *k)).collect();
             wrap_hang(o, "      ", &trf("Children: {}", &["Children: ", ""], &[kids.join("; ")]));
         }
+        for e in &fam.events {
+            wrap_hang(o, "      ", &event_text(e));
+        }
         if !fam.notes.trim().is_empty() {
             wrap_hang(o, "      ", &trf("Family note: {}", &["Family note: ", ""], &[fam.notes.trim().to_string()]));
         }
@@ -199,12 +283,7 @@ fn person_text(db: &Db, id: u32, o: &mut String, full: bool) {
             wrap_note(o, "    ", &n);
         }
     }
-    let mut src = sources_line(db, &p.sources);
-    for e in &p.events {
-        src.extend(sources_line(db, &e.cites));
-    }
-    src.sort();
-    src.dedup();
+    let src = sources_with_facts(db, id);
     if !src.is_empty() {
         // one to a line: titles and pages are full of commas and semicolons themselves
         o.push_str(&format!("  {}\n", trf("Sources: {}", &["Sources: ", ""], &[String::new()]).trim_end()));
@@ -215,7 +294,7 @@ fn person_text(db: &Db, id: u32, o: &mut String, full: bool) {
     if !full {
         return;
     }
-    let files: Vec<&str> = p.media.iter().map(|m| m.file.as_str()).filter(|f| !f.is_empty()).collect();
+    let files: Vec<String> = p.media.iter().filter(|m| !m.file.is_empty()).map(|m| if m.file == p.portrait { format!("{} ({})", m.file, tr("profile photo")) } else { m.file.clone() }).collect();
     if !files.is_empty() {
         wrap_hang(o, "  ", &trf("Files: {}", &["Files: ", ""], &[files.join(", ")]));
     }
@@ -234,6 +313,7 @@ pub(crate) fn family_record(db: &Db) -> String {
     o.push_str(&trf("Written by Gilded Roots on {}. {} people, {} families.", &["Written by Gilded Roots on ", ". ", " people, ", " families."], &[today(), db.people.len().to_string(), db.fams.len().to_string()]));
     o.push_str("\n\n");
     wrap_text(&mut o, "", tr("A plain-text copy of the family tree, to read without any program. Each person has an ID number in [brackets]: look it up below to follow parents, spouses and children. The GEDCOM file written at the same time can be brought back into Gilded Roots or any other family history program. Photos, documents and recordings are not in this file; their file names are listed under each person, and the files are in the media folder, in a folder named after the person."));
+    wrap_text(&mut o, "", tr("After a source, the facts it is about are in curly brackets { }. The list of sources at the end gives the ID numbers of the people each one is used for."));
     o.push('\n');
 
     // the home person's ancestors
@@ -311,7 +391,43 @@ pub(crate) fn family_record(db: &Db) -> String {
         person_text(db, id, &mut o, true);
     }
 
+    // bookmarks and groups
+    let heading = |o: &mut String, t: &str| {
+        o.push_str(&format!("\n{0}\n{t}\n{0}\n", "=".repeat(WIDTH)));
+    };
+    let ids_of = |v: &mut dyn Iterator<Item = u32>| v.map(|i| format!("[{i}]")).collect::<Vec<_>>().join(", ");
+    if !db.bookmarks.is_empty() || !db.groups.is_empty() {
+        heading(&mut o, tr("BOOKMARKS AND GROUPS"));
+        wrap_hang(&mut o, "  ", &format!("{}: {}", tr("Bookmarks"), ids_of(&mut db.bookmarks.iter().copied())));
+        for g in &db.groups {
+            wrap_hang(&mut o, "  ", &format!("{}: {}", g.name.trim(), ids_of(&mut g.ids.iter().copied())));
+        }
+    }
+    // the Research tab's files: the title, then the file, its date, whom it is about and its tags,
+    // then any transcription
+    if !db.research.is_empty() {
+        heading(&mut o, tr("RESEARCH FILES"));
+        for r in &db.research {
+            let title = [&r.title, &r.name, &r.file].into_iter().map(|t| t.trim()).find(|t| !t.is_empty()).unwrap_or("-");
+            let mut facts: Vec<String> = [r.file.trim().to_string(), r.date.trim().to_string(), ids_of(&mut r.people.iter().copied())].into_iter().filter(|t| !t.is_empty()).collect();
+            facts.extend(r.tags.iter().map(|t| format!("#{}", t.trim())));
+            wrap_hang(&mut o, "  ", format!("{}\n| {}\n{}", title.replace('\n', " "), facts.join(" | "), r.text.trim()).trim_end());
+        }
+    }
+
     // sources
+    let mut used: BTreeMap<u32, BTreeSet<u32>> = BTreeMap::new();
+    db.each_cite(&mut |who, _, c| {
+        if let Some(s) = c.sid {
+            let u = used.entry(s).or_default();
+            match who {
+                Owner::Person(i) => {
+                    u.insert(i);
+                }
+                Owner::Family(f) => u.extend(db.fams.get(&f).into_iter().flat_map(|f| [f.h, f.w]).flatten()),
+            }
+        }
+    });
     if !db.sources.is_empty() {
         o.push('\n');
         o.push_str(&"=".repeat(WIDTH));
@@ -320,9 +436,13 @@ pub(crate) fn family_record(db: &Db) -> String {
         o.push('\n');
         o.push_str(&"=".repeat(WIDTH));
         o.push('\n');
-        for s in db.sources.values() {
+        for (sid, s) in &db.sources {
             // the title, then its author and publication facts as paragraphs under it
-            let parts: Vec<&str> = [&s.title, &s.author, &s.publ].into_iter().map(|x| x.trim()).filter(|x| !x.is_empty()).collect();
+            let mut parts: Vec<&str> = [&s.title, &s.author, &s.publ].into_iter().map(|x| x.trim()).filter(|x| !x.is_empty()).collect();
+            let who = used.get(sid).map(|u| ids_of(&mut u.iter().copied())).unwrap_or_default();
+            if !parts.is_empty() && !who.is_empty() {
+                parts.push(&who);
+            }
             if !parts.is_empty() {
                 wrap_hang(&mut o, "  ", &parts.join("\n"));
             }
@@ -496,4 +616,13 @@ fn the_ai_summary_leaves_out_files_contacts_and_private_lines() {
 #[ignore]
 fn write_sample_record() {
     std::fs::write("/tmp/family-record-sample.txt", family_record(&crate::genealogy::sample())).unwrap();
+}
+
+/// GR_TREE=<tree.json> writes its record to /tmp/family-record.txt, for a look.
+#[cfg(test)]
+#[test]
+#[ignore]
+fn write_a_record_of_a_tree() {
+    let db: Db = serde_json::from_slice(&std::fs::read(std::env::var("GR_TREE").unwrap()).unwrap()).unwrap();
+    std::fs::write("/tmp/family-record.txt", family_record(&db)).unwrap();
 }
