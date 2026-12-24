@@ -22,8 +22,10 @@ Major work so far, in the order it was done.
   more of each place is shown.
 - **Upright tree:** photos are shown whole and much larger instead of in a small oval, and children's names are no
   longer cut off. Round photos elsewhere are true circles, not squeezed.
-- **Back to the size it was before** (View): after filling the screen, the window goes back to the size and place it
-  had, also when Gilded Roots was opened already filling it.
+- **Back to the size it was before** (View): after filling the screen or using full screen, in any order, the window goes
+  back to the size and place it had, also when Gilded Roots was opened already filling the screen, when it was filled
+  or put back with a double click on its title, and after the text size was changed. Leaving full screen
+  gives the window as it was before that.
 - **Mac menu bar:** the View menu changes to "Back to the size it was before" like the one in the window, and the
   menus gained Backups, Back up now, Tree title, Find and replace, Special letters, Edit person, Find duplicates, Fit
   chart to window, Tree and Where my tree is kept.

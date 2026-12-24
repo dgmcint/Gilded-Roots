@@ -175,13 +175,17 @@ pub(crate) fn mark(painter: &egui::Painter, r: Rect, colour: u8) {
     }
 }
 
-/// The cork the notes are pinned to: a small speckled picture, repeated.
+/// How large the picture of cork is on the screen before it repeats.
+const CORK: usize = 420;
+
+/// The cork the notes are pinned to: a picture of its granules, repeated.
 fn cork(ctx: &egui::Context) -> egui::TextureHandle {
     let key = egui::Id::new("cork");
     if let Some(t) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(key)) {
         return t;
     }
-    const N: usize = 192;
+    // drawn finely enough for a sharp (Retina) screen, and large enough not to look repeated
+    const N: usize = CORK * 2;
     let mut seed = 0x9E37_79B9_u32;
     let mut rnd = || {
         seed ^= seed << 13;
@@ -189,26 +193,42 @@ fn cork(ctx: &egui::Context) -> egui::TextureHandle {
         seed ^= seed << 5;
         seed
     };
-    let base = [190i32, 146, 98];
+    let base = [196f32, 152.0, 104.0];
     let mut px = vec![base; N * N];
-    for p in px.iter_mut() {
-        let k = (rnd() % 17) as i32 - 8;
-        p.iter_mut().for_each(|c| *c += k);
-    }
-    // darker and lighter crumbs of all sizes, carried over the edges so the picture repeats
-    for _ in 0..1500 {
-        let (x, y, r) = (rnd() as usize % N, rnd() as usize % N, 1 + rnd() as i32 % 3);
-        let k = [-46, -30, -18, 16, 24][rnd() as usize % 5];
-        for dy in -r..=r {
-            for dx in -r..=r {
-                if dx * dx + dy * dy <= r * r {
-                    let (u, v) = ((x as i32 + dx).rem_euclid(N as i32) as usize, (y as i32 + dy).rem_euclid(N as i32) as usize);
-                    px[v * N + u] = [base[0] + k, base[1] + k, base[2] + k * 4 / 5];
+    // granules from large to small, each an uneven rounded shape with soft edges, carried over
+    // the edges so the picture repeats
+    for (count, least, most, strength) in [(260, 9.0, 17.0, 13.0), (900, 4.5, 9.0, 20.0), (2600, 2.0, 4.5, 26.0), (5200, 0.8, 2.0, 34.0)] {
+        for _ in 0..count {
+            let mut f = || (rnd() % 10_000) as f32 / 10_000.0;
+            let (x, y) = (f() * N as f32, f() * N as f32);
+            let r = least + f() * (most - least);
+            let (squash, turn) = (0.55 + f() * 0.45, f() * std::f32::consts::TAU);
+            let (w1, w2) = (f() * std::f32::consts::TAU, f() * std::f32::consts::TAU);
+            // more dark crumbs than light ones; a few are bark
+            let k = f();
+            let tone = if k < 0.06 { [-78.0, -74.0, -62.0] } else { [(f() * 2.0 - 1.15) * strength; 3] };
+            let (sin, cos) = turn.sin_cos();
+            let reach = (r * 1.35).ceil() as i32 + 1;
+            for dy in -reach..=reach {
+                for dx in -reach..=reach {
+                    let (u, v) = (dx as f32 * cos + dy as f32 * sin, (dy as f32 * cos - dx as f32 * sin) / squash);
+                    let d = (u * u + v * v).sqrt();
+                    let a = v.atan2(u);
+                    let edge = r * (1.0 + 0.16 * (3.0 * a + w1).sin() + 0.1 * (5.0 * a + w2).sin());
+                    let cover = (edge - d + 0.5).clamp(0.0, 1.0);
+                    if cover > 0.0 {
+                        // lit from the top left
+                        let light = 1.0 + 0.05 * (-(dx + dy) as f32 / r).clamp(-1.0, 1.0);
+                        let p = &mut px[(y as i32 + dy).rem_euclid(N as i32) as usize * N + (x as i32 + dx).rem_euclid(N as i32) as usize];
+                        for c in 0..3 {
+                            p[c] += ((base[c] + tone[c]) * light - p[c]) * cover * 0.8;
+                        }
+                    }
                 }
             }
         }
     }
-    let img = egui::ColorImage { size: [N, N], pixels: px.iter().map(|c| Color32::from_rgb(c[0].clamp(0, 255) as u8, c[1].clamp(0, 255) as u8, c[2].clamp(0, 255) as u8)).collect() };
+    let img = egui::ColorImage { size: [N, N], pixels: px.iter().map(|c| Color32::from_rgb(c[0].clamp(0.0, 255.0) as u8, c[1].clamp(0.0, 255.0) as u8, c[2].clamp(0.0, 255.0) as u8)).collect() };
     let opt = egui::TextureOptions { wrap_mode: egui::TextureWrapMode::Repeat, ..egui::TextureOptions::LINEAR };
     let t = ctx.load_texture("cork", img, opt);
     ctx.data_mut(|d| d.insert_temp(key, t.clone()));
@@ -524,7 +544,7 @@ impl App {
         let (board, _) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
         let dark = ui.visuals().dark_mode;
         let tex = cork(ui.ctx());
-        let uv = Rect::from_min_size(pos2(0.0, 0.0), board.size() / 192.0);
+        let uv = Rect::from_min_size(pos2(0.0, 0.0), board.size() / CORK as f32);
         ui.painter().add(egui::epaint::RectShape { rect: board, rounding: 4.0.into(), fill: if dark { Color32::from_gray(150) } else { Color32::WHITE }, stroke: Stroke::NONE, blur_width: 0.0, fill_texture_id: tex.id(), uv });
         ui.painter().rect_stroke(board.shrink(2.0), 4.0, Stroke::new(4.0_f32, if dark { Color32::from_rgb(78, 52, 32) } else { Color32::from_rgb(126, 86, 54) }));
         if ids.is_empty() {
