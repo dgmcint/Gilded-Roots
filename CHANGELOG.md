@@ -40,7 +40,7 @@ Major work so far, in the order it was done.
   research to-do or a notepad page. They are in Search everything and the backups; reports and GEDCOM files leave them
   out unless you choose otherwise.
 
-## 1.5.1 (not released yet)
+## 1.5.1 (24 Dec 2026)
 - **Ordinary window buttons:** the windows inside Gilded Roots have **minimize**, **expand** and **close** at the top
   right, in place of the arrow. An expanded window fills the program, and the same button (or a double click on its title)
   puts it back where it was. A minimized window waits as a small bar at the bottom left; click it, or choose the window
