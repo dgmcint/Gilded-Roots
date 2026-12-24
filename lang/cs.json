@@ -358,7 +358,7 @@
  "Back to the default (Documents)": "Zpět na výchozí (Dokumenty)",
  "Back to the Gilded Roots look": "Zpět ke vzhledu Gilded Roots",
  "Back to the middle, at the size that fits": "Zpět doprostřed, ve velikosti, která se vejde",
- "Back to the window's own size": "Zpět na vlastní velikost okna",
+ "Back to the size it was before": "Zpět na předchozí velikost",
  "Back to your own tree.": "Zpět na váš vlastní strom.",
  "Back up now": "Zálohovat",
  "Back up now (data and photos)": "Zálohovat (data a fotografie)",
@@ -798,6 +798,7 @@
  "Drag a box around the part to show as the profile photo.": "Táhnutím nakreslete rámeček kolem části, která se zobrazí jako profilová fotografie.",
  "Drag a card by ☰ to move it; click its title to fold it.": "Kartu přesunete tažením za ☰; klepnutím na její nadpis ji sbalíte.",
  "Drag to move this card": "Táhnutím přesunete tuto kartu",
+ "Dragging and pinching no longer move or resize the chart. Scrolling still takes you up, down and across it, as far as its edges.": "Tažení a stažení prstů už graf neposouvá ani nemění jeho velikost. Posouváním se stále dostanete nahoru, dolů i do stran, až k jeho okrajům.",
  "Drawing the page...": "Kreslí se stránka...",
  "Drawn from widely published research (the ISOGG Y-DNA tree and PhyloTree for mtDNA), simplified to the main branches; the branches further down are as entered from the testing company. Colors show where each branch is most common today, not where your own ancestors lived.": "Podle široce publikovaného výzkumu (strom Y-DNA ISOGG a PhyloTree pro mtDNA), zjednodušeno na hlavní větve; větve níže jsou tak, jak byly zadány od testovací společnosti. Barvy ukazují, kde je každá větev dnes nejběžnější, ne kde žili vaši vlastní předkové.",
  "Drop files here to add them": "Přetáhněte sem soubory a přidejte je",
@@ -2770,7 +2771,6 @@
  "The match file you can download from the testing company": "Soubor shod, který si můžete stáhnout od testovací společnosti",
  "the mother of the lines outside Africa": "matka linií mimo Afriku",
  "The mother's line in your tree": "Mateřská linie ve vašem stromu",
- "The mouse and trackpad no longer move or resize the chart. The buttons on the floating toolbar still do.": "Myš a touchpad už graf neposouvají ani nemění jeho velikost. Tlačítka na plovoucím panelu nástrojů to stále dělají.",
  "The names are smaller than you asked for, so the tree fits across the roll. A wider roll or more strips gives them room.": "Jména jsou menší, než jste požádali, aby se strom vešel na šířku role. Širší role nebo více pásů jim dá místo.",
  "the Near Eastern and European line": "blízkovýchodní a evropská linie",
  "the Near Eastern line": "blízkovýchodní linie",
@@ -3228,6 +3228,7 @@
  "{} (from {})": "{} (z {})",
  "{} (not available here)": "{} (zde není k dispozici)",
  "{} (not kept: not a kind of file that can be opened safely)": "{} (neponecháno: tento druh souboru nelze bezpečně otevřít)",
+ "{} (rebuilt)": "{} (obnovený)",
  "{} (the home person) becomes number 1.": "{} (hlavní osoba) se stane číslem 1.",
  "{} (the regions usually add up to about 100%)": "{} (oblasti dávají obvykle dohromady asi 100 %)",
  "{} already here.": "{} už zde je.",
@@ -3312,5 +3313,7 @@
  "{}, {} and {} ({} in all).": "{}, {} a {} (celkem {}).",
  "{}: {} row(s)": "{}: {} řádků",
  "{}: {} was a {}.": "{}: {} byl(a) {}.",
- "{}{} (about {:.0} cM on average)": "{}{} (v průměru asi {:.0} cM)"
+ "{}{} (about {:.0} cM on average)": "{}{} (v průměru asi {:.0} cM)",
+ "Back to the window's own size": "Zpět na vlastní velikost okna",
+ "The mouse and trackpad no longer move or resize the chart. The buttons on the floating toolbar still do.": "Myš a touchpad už graf neposouvají ani nemění jeho velikost. Tlačítka na plovoucím panelu nástrojů to stále dělají."
 }

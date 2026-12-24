@@ -308,7 +308,7 @@ impl App {
                     ui.end_row();
                 }
             });
-            if n.files_found + n.files_missing > 0 {
+            if !json && n.files_found + n.files_missing > 0 {
                 ui.label(RichText::new(crate::i18n::trf("{} of the photo and document files were found next to the file; {} were not.", &["", " of the photo and document files were found next to the file; ", " were not."], &[(n.files_found).to_string(), (n.files_missing).to_string()])).small().weak());
             }
             ui.separator();
@@ -469,6 +469,10 @@ impl App {
         }
         if pend.src.rebuilt {
             crate::recordread::bring_files(&db, &kept_files, &mut rep);
+            // beside the tree it came from, so the two can be told apart
+            if c.place == 2 {
+                db.title = crate::i18n::trf("{} (rebuilt)", &["", " (rebuilt)"], &[db.title.clone()]);
+            }
             match crate::recordread::save_ged_beside(&pend.src.path, &db) {
                 Ok(p) => rep.warnings.push(crate::i18n::trf("A GEDCOM file of the rebuilt tree was saved: {}", &["A GEDCOM file of the rebuilt tree was saved: ", ""], &[p.display().to_string()])),
                 Err(e) => rep.warnings.push(crate::i18n::trf("A GEDCOM file of the rebuilt tree could not be saved beside the family record: {}", &["A GEDCOM file of the rebuilt tree could not be saved beside the family record: ", ""], &[e])),

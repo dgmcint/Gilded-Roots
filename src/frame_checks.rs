@@ -163,7 +163,9 @@ impl App {
                 crate::look::window(crate::look::wtitle(crate::i18n::tr("Import report"))).open(&mut open).default_size([620.0, 520.0]).show(ctx, |ui| {
                     ui.label(RichText::new(r.file.to_string()).strong());
                     let mut from = String::new();
-                    if !r.program.is_empty() {
+                    if r.rebuilt {
+                        from.push_str(&format!("From {}. ", r.program));
+                    } else if !r.program.is_empty() {
                         from.push_str(&format!("Written by {}. ", r.program));
                     }
                     if !r.gedcom_version.is_empty() {
@@ -177,7 +179,9 @@ impl App {
                         ui.label(crate::i18n::trf("Photos and documents: {} found and copied in, {} not found next to the file (their names are kept).", &["Photos and documents: ", " found and copied in, ", " not found next to the file (their names are kept)."], &[(r.media_found).to_string(), (r.media_missing).to_string()]));
                     }
                     ui.add_space(6.0);
-                    if r.lost.is_empty() {
+                    if r.rebuilt {
+                        // (what a record cannot hold is told in the notes below)
+                    } else if r.lost.is_empty() {
                         ui.colored_label(Color32::from_rgb(90, 190, 110), crate::i18n::tr("Nothing was lost: every line of the file will appear again when you export."));
                     } else {
                         ui.colored_label(Color32::from_rgb(225, 70, 70), crate::i18n::trf("{} piece(s) of the file would NOT appear in an export:", &["", " piece(s) of the file would NOT appear in an export:"], &[(r.lost.len()).to_string()]));

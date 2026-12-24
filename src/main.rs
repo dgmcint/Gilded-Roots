@@ -90,6 +90,7 @@ mod windows;
 mod jump;
 mod views;
 mod wallpaper;
+mod winsize;
 mod person;
 mod person_relationships;
 mod person_edit;

@@ -36,8 +36,19 @@ fn open_at(ui: &egui::Ui, key: impl std::hash::Hash, tall: f32, y: f32) {
 }
 
 
-/// How far the charts move for the mouse or trackpad, in hundredths: 0 when they are held still.
+/// How far the charts move for the mouse or trackpad, in hundredths.
 pub(crate) static CHART_SPEED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(100);
+/// "Hold the chart still": no dragging or pinching; scrolling goes only as far as the chart's edges.
+pub(crate) static CHART_HOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Where a held chart is after scrolling by `by`, one way across or down: like a page, it stops at
+/// its edges, and doesn't move at all when it fits. `at` is how far it is moved now, `lo` and `hi`
+/// how far it may be.
+fn held_scroll(at: f32, by: f32, chart: (f32, f32), view: (f32, f32)) -> f32 {
+    let lo = (view.1 - 8.0 - chart.1).min(0.0).min(at);
+    let hi = (view.0 + 8.0 - chart.0).max(0.0).max(at);
+    (at + by).clamp(lo, hi)
+}
 
 fn chart_speed() -> f32 {
     CHART_SPEED.load(Ordering::Relaxed) as f32 / 100.0
@@ -45,6 +56,9 @@ fn chart_speed() -> f32 {
 
 /// Pinching, or the wheel with Ctrl or Cmd, at the speed chosen for the charts.
 pub(crate) fn chart_pinch(ui: &egui::Ui) -> f32 {
+    if CHART_HOLD.load(Ordering::Relaxed) {
+        return 1.0;
+    }
     ui.input(|i| i.zoom_delta()).powf(chart_speed())
 }
 
@@ -58,7 +72,8 @@ pub(crate) fn chart_canvas(ui: &mut egui::Ui, key: impl std::hash::Hash, size: e
     let mut pan = ui.ctx().data(|d| d.get_temp::<egui::Vec2>(id)).unwrap_or(egui::Vec2::ZERO);
     let mut moved = false;
     let speed = chart_speed();
-    if bg.dragged() && speed > 0.0 {
+    let held = CHART_HOLD.load(Ordering::Relaxed);
+    if bg.dragged() && !held {
         // (a drag keeps to the pointer, whatever the speed)
         pan += bg.drag_delta();
         moved = true;
@@ -88,12 +103,17 @@ pub(crate) fn chart_canvas(ui: &mut egui::Ui, key: impl std::hash::Hash, size: e
     } else if ui.rect_contains_pointer(view) {
         let sd = ui.input(|i| i.smooth_scroll_delta);
         if sd != egui::Vec2::ZERO {
-            pan += sd * speed;
+            if held {
+                pan.x = held_scroll(pan.x, sd.x * speed, (base.x, base.x + size.x), (view.min.x, view.max.x));
+                pan.y = held_scroll(pan.y, sd.y * speed, (base.y, base.y + size.y), (view.min.y, view.max.y));
+            } else {
+                pan += sd * speed;
+            }
             moved = true;
             ui.input_mut(|i| i.smooth_scroll_delta = egui::Vec2::ZERO);
         }
     }
-    if bg.dragged() && speed > 0.0 {
+    if bg.dragged() && !held {
         ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
     }
     if moved {
@@ -167,7 +187,7 @@ impl App {
             return;
         }
         use crate::toolbar::{paint_icon, Icon};
-        let z = self.settings.zoom;
+        let z = self.zoom();
         let tr = crate::i18n::tr;
         let opts_id = egui::Id::new("float_bar_options");
         let opts_open = ui.memory(|m| m.is_popup_open(opts_id));
@@ -349,7 +369,7 @@ impl App {
         }
         ui.separator();
         let mut hold = s.chart_hold;
-        if ui.checkbox(&mut hold, tr("Hold the chart still")).on_hover_text(tr("The mouse and trackpad no longer move or resize the chart. The buttons on the floating toolbar still do.")).changed() {
+        if ui.checkbox(&mut hold, tr("Hold the chart still")).on_hover_text(tr("Dragging and pinching no longer move or resize the chart. Scrolling still takes you up, down and across it, as far as its edges.")).changed() {
             *act = Some(Action::ChartShow(3, hold));
         }
         ui.separator();
@@ -441,6 +461,20 @@ pub(crate) fn put_line(text: &str, at: usize, line: &str) -> (String, usize) {
     let tail = if after.is_empty() || after.starts_with('\n') { "" } else { "\n" };
     let end = at + lead.chars().count() + line.chars().count();
     (format!("{before}{lead}{line}{tail}{after}"), end)
+}
+
+#[cfg(test)]
+#[test]
+fn a_held_chart_scrolls_to_its_edges_and_no_further() {
+    // a chart 2000 tall in a window 800 tall
+    let go = |at, by| held_scroll(at, by, (8.0, 2008.0), (0.0, 800.0));
+    assert_eq!(go(0.0, -100.0), -100.0);
+    assert_eq!(go(-1200.0, -100.0), -1216.0, "the bottom edge");
+    assert_eq!(go(-50.0, 100.0), 0.0, "back to the top");
+    // one that fits stays put
+    assert_eq!(held_scroll(0.0, -100.0, (100.0, 500.0), (0.0, 800.0)), 0.0);
+    // dragged out of place before it was held: it can only come back
+    assert_eq!(held_scroll(300.0, 50.0, (8.0, 2008.0), (0.0, 800.0)), 300.0);
 }
 
 #[cfg(test)]
@@ -782,7 +816,7 @@ impl App {
 
     pub(crate) fn descendants(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
         let Some(sel) = self.sel.filter(|s| self.db.people.contains_key(s)) else { return };
-        let z = self.settings.zoom;
+        let z = self.zoom();
         // First ancestor: the descendants of the furthest-back ancestor on the father's (or
         // mother's) line, opened only along the line that leads to this person
         let first = self.settings.ped_mode == 6;
@@ -1228,7 +1262,7 @@ impl App {
         let close = (gens > crate::pedstyles::ped_full_gens(style)).then(|| crate::pedstyles::ped_close(&slots));
         let rows = close.as_ref().map_or(1usize << (gens - 1), |c| c.1.max(3));
         let pitch0 = if close.is_some() && photo_cards { bh0 + 6.0 } else { pitch0 };
-        let z = self.settings.zoom;
+        let z = self.zoom();
         let (bh, pitch, gap, top) = (bh0 * z, pitch0 * z, gap0 * z, 30.0f32 * z);
         let font = if compact { 12.0 } else { 14.0 };
         let th = rows as f32 * pitch + top + if photo_cards { 30.0 * z } else { 0.0 };

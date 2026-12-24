@@ -247,7 +247,7 @@ impl App {
     pub(crate) fn couple_pedigree(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
         let Some(sel) = self.sel.filter(|s| self.db.people.contains_key(s)) else { return };
         let gens = self.settings.gens.clamp(3, ped_max_gens(2));
-        let z = self.settings.zoom;
+        let z = self.zoom();
         let (line, edge, box_c, hover_c, ink, head, accent) = self.chart_colors(ui);
         let (cw, ch, gap, pitch, top) = (300.0 * z, 78.0 * z, 34.0 * z, 92.0 * z, 30.0 * z);
         let slots = self.ancestor_slots(sel, gens);
@@ -412,7 +412,7 @@ impl App {
     pub(crate) fn upright_pedigree(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
         let Some(sel) = self.sel.filter(|s| self.db.people.contains_key(s)) else { return };
         let gens = self.settings.gens.clamp(3, ped_max_gens(3));
-        let z = self.settings.zoom;
+        let z = self.zoom();
         let (line, edge, box_c, hover_c, ink, head, accent) = self.chart_colors(ui);
         let (tw, th, gx, gy) = (250.0 * z, 112.0 * z, 18.0 * z, 46.0 * z);
         let slots = self.ancestor_slots(sel, gens);
@@ -422,7 +422,20 @@ impl App {
         let kids = self.db.children_of(sel);
         let kid_w = 150.0 * z;
         let width = width.max((kids.len() + 1) as f32 * (kid_w + 10.0) + 40.0);
-        let height = (gens as f32) * (th + gy) + 150.0 * z;
+        let photo = |id: u32| self.settings.box_photos && self.db.people.get(&id).is_some_and(|p| self.portrait_src(p).is_some());
+        // a row with a photo in it is taller, so the photo can be seen properly; rows without stay
+        // as they are
+        const TALL: f32 = 84.0;
+        let ths: Vec<f32> = (0..gens)
+            .map(|k| {
+                let any = if k == 0 { photo(sel) || self.db.partners(sel).first().is_some_and(|x| photo(*x)) } else { slots[k].iter().flatten().any(|x| photo(*x)) };
+                if any { th + TALL * z } else { th }
+            })
+            .collect();
+        let kid_h = if kids.iter().any(|k| photo(*k)) { 86.0 * z } else { 46.0 * z };
+        let kid_w = if kid_h > 50.0 * z { 190.0 * z } else { kid_w };
+        let width = width.max((kids.len() + 1) as f32 * (kid_w + 10.0) + 40.0);
+        let height = ths.iter().sum::<f32>() + gens as f32 * gy + kid_h + 104.0 * z;
         if self.fit_req {
             crate::views::recentre(ui.ctx());
             let av = ui.available_size();
@@ -455,7 +468,7 @@ impl App {
             // level 1's husband half sits over the chosen person, so level 0 is shifted to match
             let lvl1 = cx.get(1).and_then(|v| v.first()).copied().unwrap_or(o.x + width / 2.0);
             cx[0] = vec![lvl1 + tw / 4.0];
-            let y_of = |k: usize| o.y + 14.0 + (lvl_top - k) as f32 * (th + gy);
+            let y_of = |k: usize| o.y + 14.0 + ths[k + 1..].iter().map(|h| h + gy).sum::<f32>();
             let couple = |k: usize, i: usize| -> (Option<u32>, Option<u32>) {
                 if k == 0 {
                     (Some(sel), self.db.partners(sel).first().copied())
@@ -465,6 +478,7 @@ impl App {
             };
             for k in (0..gens).rev() {
                 let n = if k == 0 { 1 } else { 1usize << (k - 1) };
+                let th = ths[k];
                 for i in 0..n {
                     let c = cx[k][i];
                     let r = Rect::from_center_size(pos2(c, y_of(k) + th / 2.0), vec2(tw, th));
@@ -498,10 +512,14 @@ impl App {
                                 if hit.hovered() {
                                     painter.rect_filled(half.shrink(3.0), 8.0, hover_c.gamma_multiply(0.6));
                                 }
-                                let d = 50.0 * z;
-                                let face = Rect::from_center_size(pos2(half.center().x, half.min.y + 8.0 * z + d / 2.0), vec2(d, d));
-                                self.ped_face(ui, face, p, true, hover_c, head);
-                                let tr = Rect::from_min_max(pos2(half.min.x + 4.0, face.max.y + 2.0), pos2(half.max.x - 4.0, half.max.y - 2.0));
+                                let room = Rect::from_min_max(pos2(half.min.x + 6.0 * z, half.min.y + 8.0 * z), pos2(half.max.x - 6.0 * z, half.max.y - 54.0 * z));
+                                match self.portrait_src(p).filter(|_| self.settings.box_photos) {
+                                    Some((uri, part)) => {
+                                        crate::media::put_whole_photo(ui, room, &uri, part, 6.0 * z);
+                                    }
+                                    None => self.ped_face(ui, Rect::from_center_size(room.center(), vec2(50.0, 50.0) * z), p, true, hover_c, head),
+                                }
+                                let tr = Rect::from_min_max(pos2(half.min.x + 4.0, room.max.y + 2.0), pos2(half.max.x - 4.0, half.max.y - 2.0));
                                 let pc = painter.with_clip_rect(tr);
                                 // first name and surname, shortened to fit; the years underneath
                                 let first = p.given.split_whitespace().next().unwrap_or("");
@@ -535,28 +553,47 @@ impl App {
                 }
             }
             // children underneath
-            let y0 = y_of(0) + th + gy * 0.8;
+            let y0 = y_of(0) + ths[0] + gy * 0.8;
             let n = kids.len() + 1;
             let row_w = n as f32 * (kid_w + 10.0) - 10.0;
             let x0 = (cx[0][0] - row_w / 2.0).max(o.x + 10.0);
             if !kids.is_empty() {
                 let mid = y0 - gy * 0.4;
-                painter.add(egui::Shape::line_segment([pos2(cx[0][0], y_of(0) + th), pos2(cx[0][0], mid)], line));
+                painter.add(egui::Shape::line_segment([pos2(cx[0][0], y_of(0) + ths[0]), pos2(cx[0][0], mid)], line));
                 painter.add(egui::Shape::line_segment([pos2(x0 + kid_w / 2.0, mid), pos2(x0 + (kids.len() - 1) as f32 * (kid_w + 10.0) + kid_w / 2.0, mid)], line));
             }
             for (j, k) in kids.iter().enumerate() {
                 let Some(p) = self.db.people.get(k) else { continue };
-                let r = Rect::from_min_size(pos2(x0 + j as f32 * (kid_w + 10.0), y0), vec2(kid_w, 46.0 * z));
+                let r = Rect::from_min_size(pos2(x0 + j as f32 * (kid_w + 10.0), y0), vec2(kid_w, kid_h));
                 painter.add(egui::Shape::line_segment([pos2(r.center().x, y0 - gy * 0.4), pos2(r.center().x, y0)], line));
                 let hit = self.ped_person_hit(ui, r, *k, ("upk", j), act);
                 crate::views::card(&painter, r, 8.0, self.ped_fill(if hit.hovered() { hover_c } else { box_c }, &p.sex, None), edge, ui.visuals().dark_mode);
-                let face = Rect::from_min_size(r.min + vec2(5.0, 5.0) * z, vec2(36.0, 36.0) * z);
-                self.ped_face(ui, face, p, true, hover_c, head);
+                let face = Rect::from_min_size(r.min + vec2(5.0, 5.0) * z, vec2(if kid_h > 50.0 * z { 66.0 } else { 36.0 } * z, kid_h - 10.0 * z));
+                match self.portrait_src(p).filter(|_| self.settings.box_photos) {
+                    Some((uri, part)) => {
+                        crate::media::put_whole_photo(ui, face, &uri, part, 5.0 * z);
+                    }
+                    None => self.ped_face(ui, Rect::from_center_size(face.center(), vec2(36.0, 36.0) * z), p, true, hover_c, head),
+                }
                 let pc = painter.with_clip_rect(r.shrink(2.0));
-                pc.text(pos2(face.max.x + 5.0, r.center().y - 7.0 * z), Align2::LEFT_CENTER, styled_name(p), FontId::proportional(12.0 * z), ink);
+                // the name on as many characters as fit, "Samantha A. McIntosh" or "S. A. McIntosh"
+                let room = r.max.x - face.max.x - 9.0;
+                let first = p.given.split_whitespace().next().unwrap_or("");
+                let font = FontId::proportional(12.0 * z);
+                let wide = |t: &str| ui.fonts(|f| f.layout_no_wrap(t.to_string(), font.clone(), ink).size().x);
+                let full = styled_name(p);
+                let forms = [full.clone(), format!("{first} {}", p.surname).trim().to_string(), first.to_string()];
+                let name = forms.iter().find(|t| !t.is_empty() && wide(t) <= room).cloned().unwrap_or_else(|| {
+                    let mut n = full.chars().count();
+                    while n > 4 && wide(&crate::charts::short_name(&full, n)) > room {
+                        n -= 1;
+                    }
+                    crate::charts::short_name(&full, n)
+                });
+                pc.text(pos2(face.max.x + 5.0, r.center().y - 7.0 * z), Align2::LEFT_CENTER, name, font, ink);
                 pc.text(pos2(face.max.x + 5.0, r.center().y + 9.0 * z), Align2::LEFT_CENTER, life(p), FontId::proportional(10.5 * z), head);
             }
-            let r = Rect::from_min_size(pos2(x0 + kids.len() as f32 * (kid_w + 10.0), y0), vec2(kid_w, 46.0 * z));
+            let r = Rect::from_min_size(pos2(x0 + kids.len() as f32 * (kid_w + 10.0), y0), vec2(kid_w, kid_h));
             let hit = ui.interact(r, egui::Id::new("up_add_child"), Sense::click());
             crate::views::speak(&hit, crate::i18n::tr("+ Add child"));
             painter.rect(r, 8.0, if hit.hovered() { hover_c } else { box_c.gamma_multiply(0.45) }, edge);

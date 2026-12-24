@@ -362,7 +362,7 @@
  "Back to the default (Documents)": "Повернути типове («Документи»)",
  "Back to the Gilded Roots look": "Повернути оформлення Gilded Roots",
  "Back to the middle, at the size that fits": "До центру, у відповідному розмірі",
- "Back to the window's own size": "Повернути власний розмір вікна",
+ "Back to the size it was before": "Повернути попередній розмір",
  "Back to your own tree.": "Назад до вашого дерева.",
  "Back up now": "Створити резервну копію",
  "Back up now (data and photos)": "Створити резервну копію (дані та фото)",
@@ -803,6 +803,7 @@
  "Drag a box around the part to show as the profile photo.": "Обведіть рамкою частину для фото профілю.",
  "Drag a card by ☰ to move it; click its title to fold it.": "Перетягуйте картку за ☰; клацання по заголовку згортає її.",
  "Drag to move this card": "Перетягніть, щоб перемістити картку",
+ "Dragging and pinching no longer move or resize the chart. Scrolling still takes you up, down and across it, as far as its edges.": "Перетягування та щипок більше не рухають схему й не змінюють її розмір. Прокручуванням, як і раніше, можна рухатися вгору, вниз і вбік, до її країв.",
  "Drawing the page...": "Малюється сторінка...",
  "Drawn from widely published research (the ISOGG Y-DNA tree and PhyloTree for mtDNA), simplified to the main branches; the branches further down are as entered from the testing company. Colors show where each branch is most common today, not where your own ancestors lived.": "За широко опублікованими дослідженнями (дерево Y-ДНК ISOGG і PhyloTree для мтДНК), спрощено до головних гілок; гілки нижче — як введено від компанії. Кольори показують, де кожна гілка найпоширеніша сьогодні, а не де жили ваші предки.",
  "Drop files here to add them": "Перетягніть файли сюди, щоб додати їх",
@@ -2769,7 +2770,6 @@
  "The match file you can download from the testing company": "Файл збігів, який можна завантажити в компанії, що робила тест",
  "the mother of the lines outside Africa": "прародителька ліній поза Африкою",
  "The mother's line in your tree": "Лінія матері у вашому дереві",
- "The mouse and trackpad no longer move or resize the chart. The buttons on the floating toolbar still do.": "Миша й трекпад більше не рухають і не масштабують схему. Кнопки плаваючої панелі й далі працюють.",
  "The names are smaller than you asked for, so the tree fits across the roll. A wider roll or more strips gives them room.": "Імена дрібніші, ніж ви просили, щоб дерево вмістилося за шириною рулону. Ширший рулон або більше смуг дадуть їм місце.",
  "the Near Eastern and European line": "близькосхідна та європейська лінія",
  "the Near Eastern line": "близькосхідна лінія",
@@ -3228,6 +3228,7 @@
  "{} (from {})": "{} (з {})",
  "{} (not available here)": "{} (тут недоступно)",
  "{} (not kept: not a kind of file that can be opened safely)": "{} (не збережено: файл такого виду не можна безпечно відкрити)",
+ "{} (rebuilt)": "{} (відновлено)",
  "{} (the home person) becomes number 1.": "{} (головна людина) отримує номер 1.",
  "{} (the regions usually add up to about 100%)": "{} (регіони зазвичай у сумі дають близько 100%)",
  "{} already here.": "{} уже тут.",
@@ -3312,5 +3313,7 @@
  "{}, {} and {} ({} in all).": "{}, {} і {} (усього {}).",
  "{}: {} row(s)": "{}: рядків: {}",
  "{}: {} was a {}.": "{}: {} — {}.",
- "{}{} (about {:.0} cM on average)": "{}{} (у середньому близько {:.0} сМ)"
+ "{}{} (about {:.0} cM on average)": "{}{} (у середньому близько {:.0} сМ)",
+ "Back to the window's own size": "Повернути власний розмір вікна",
+ "The mouse and trackpad no longer move or resize the chart. The buttons on the floating toolbar still do.": "Миша й трекпад більше не рухають і не масштабують схему. Кнопки плаваючої панелі й далі працюють."
 }

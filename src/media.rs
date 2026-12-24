@@ -27,7 +27,33 @@ pub(crate) fn put_photo(ui: &mut egui::Ui, rect: Rect, uri: &str, r: [f32; 4], r
         _ => 1.0,
     };
     let uv = crop_uv(r, aspect, rect.width() / rect.height().max(1.0));
-    ui.put(rect, egui::Image::new(uri.to_string()).uv(uv).fit_to_exact_size(rect.size()).rounding(rounding));
+    ui.put(rect, egui::Image::new(uri.to_string()).uv(uv).maintain_aspect_ratio(false).fit_to_exact_size(rect.size()).rounding(rounding));
+}
+
+/// Draw the whole picture (or the whole of the part chosen for the portrait) as large as it goes
+/// inside `frame`, nothing cut off. Returns where it was drawn.
+pub(crate) fn put_whole_photo(ui: &mut egui::Ui, frame: Rect, uri: &str, r: [f32; 4], rounding: f32) -> Rect {
+    let img = egui::Image::new(uri.to_string());
+    let aspect = match img.load_for_size(ui.ctx(), frame.size()) {
+        Ok(egui::load::TexturePoll::Ready { texture }) => texture.size.x / texture.size.y.max(1.0),
+        _ => 1.0,
+    };
+    let at = Rect::from_center_size(frame.center(), size_inside(frame.size(), aspect * r[2] / r[3].max(1e-6)));
+    let uv = Rect::from_min_size(pos2(r[0], r[1]), vec2(r[2], r[3]));
+    ui.put(at, img.uv(uv).maintain_aspect_ratio(false).fit_to_exact_size(at.size()).rounding(rounding));
+    at
+}
+
+/// The largest size of shape `aspect` (width / height) that fits in `room`.
+fn size_inside(room: egui::Vec2, aspect: f32) -> egui::Vec2 {
+    if room.x / room.y.max(1.0) > aspect { vec2(room.y * aspect, room.y) } else { vec2(room.x, room.x / aspect.max(1e-3)) }
+}
+
+#[cfg(test)]
+#[test]
+fn a_whole_picture_fits_its_frame() {
+    assert_eq!(size_inside(vec2(112.0, 128.0), 0.5), vec2(64.0, 128.0));
+    assert_eq!(size_inside(vec2(112.0, 128.0), 2.0), vec2(112.0, 56.0));
 }
 
 /// Which Gallery group a media item belongs to: 1 photo, 2 document or PDF, 3 recording, 4 story.

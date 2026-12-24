@@ -362,7 +362,7 @@
  "Back to the default (Documents)": "Vissza az alapértelmezetthez (Dokumentumok)",
  "Back to the Gilded Roots look": "Vissza a Gilded Roots megjelenéséhez",
  "Back to the middle, at the size that fits": "Vissza középre, beférő méretben",
- "Back to the window's own size": "Vissza az ablak saját méretéhez",
+ "Back to the size it was before": "Vissza az előző méretre",
  "Back to your own tree.": "Vissza a saját fájához.",
  "Back up now": "Mentés most",
  "Back up now (data and photos)": "Mentés most (adatok és fotók)",
@@ -802,6 +802,7 @@
  "Drag a box around the part to show as the profile photo.": "Húzzon keretet a profilfotóként mutatandó rész köré.",
  "Drag a card by ☰ to move it; click its title to fold it.": "A kártyát a ☰ jelnél fogva mozgathatja; a címére kattintva összecsukja.",
  "Drag to move this card": "Húzza a kártya mozgatásához",
+ "Dragging and pinching no longer move or resize the chart. Scrolling still takes you up, down and across it, as far as its edges.": "A húzás és a csippentés már nem mozgatja és nem méretezi át a diagramot. Görgetéssel továbbra is felfelé, lefelé és oldalra juthat, egészen a széléig.",
  "Drawing the page...": "Az oldal rajzolása...",
  "Drawn from widely published research (the ISOGG Y-DNA tree and PhyloTree for mtDNA), simplified to the main branches; the branches further down are as entered from the testing company. Colors show where each branch is most common today, not where your own ancestors lived.": "Széles körben publikált kutatások alapján (az ISOGG Y-DNS-fája és az mtDNS-hez a PhyloTree), a fő ágakra egyszerűsítve; a lejjebb lévő ágak a tesztelő cégtől beírtak szerint. A színek azt mutatják, hol a leggyakoribb ma az egyes ág, nem azt, hol éltek az Ön ősei.",
  "Drop files here to add them": "Húzzon ide fájlokat a hozzáadásukhoz",
@@ -2768,7 +2769,6 @@
  "The match file you can download from the testing company": "A tesztelő cégtől letölthető egyezésfájl",
  "the mother of the lines outside Africa": "az Afrikán kívüli ágak ősanyja",
  "The mother's line in your tree": "Az anyai ág a fájában",
- "The mouse and trackpad no longer move or resize the chart. The buttons on the floating toolbar still do.": "Az egér és az érintőpad többé nem mozgatja és nem méretezi a diagramot. A lebegő eszköztár gombjai továbbra is igen.",
  "The names are smaller than you asked for, so the tree fits across the roll. A wider roll or more strips gives them room.": "A nevek kisebbek a kértnél, hogy a fa elférjen a tekercs szélességében. Szélesebb tekercs vagy több csík helyet ad nekik.",
  "the Near Eastern and European line": "a közel-keleti és európai ág",
  "the Near Eastern line": "a közel-keleti ág",
@@ -3226,6 +3226,7 @@
  "{} (from {})": "{} (innen: {})",
  "{} (not available here)": "{} (itt nem érhető el)",
  "{} (not kept: not a kind of file that can be opened safely)": "{} (nem maradt meg: nem biztonságosan megnyitható fájlfajta)",
+ "{} (rebuilt)": "{} (újraépített)",
  "{} (the home person) becomes number 1.": "{} (a kiinduló személy) lesz az 1. szám.",
  "{} (the regions usually add up to about 100%)": "{} (a régiók összesen általában körülbelül 100%-ot adnak)",
  "{} already here.": "{} már itt van.",
@@ -3310,5 +3311,7 @@
  "{}, {} and {} ({} in all).": "{}, {} és {} (összesen {}).",
  "{}: {} row(s)": "{}: {} sor",
  "{}: {} was a {}.": "{}: {} {} volt.",
- "{}{} (about {:.0} cM on average)": "{}{} (átlagosan körülbelül {:.0} cM)"
+ "{}{} (about {:.0} cM on average)": "{}{} (átlagosan körülbelül {:.0} cM)",
+ "Back to the window's own size": "Vissza az ablak saját méretéhez",
+ "The mouse and trackpad no longer move or resize the chart. The buttons on the floating toolbar still do.": "Az egér és az érintőpad többé nem mozgatja és nem méretezi a diagramot. A lebegő eszköztár gombjai továbbra is igen."
 }

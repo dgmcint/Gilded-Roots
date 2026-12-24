@@ -115,6 +115,8 @@ pub(crate) struct Extra {
     pub(crate) settings_page: usize,
     /// The GEDCOM window (File > GEDCOM): every way in and out.
     pub(crate) ged_open: bool,
+    /// The window's own size, for going back to it after filling the screen.
+    pub(crate) win_size: crate::winsize::WinSize,
     /// File > GEDCOM > Part of the tree: whose (0-3 = ancestors, descendants, both, everyone
     /// connected, of the person you are on; 4 and up = saved group n-4), whether to take the
     /// husbands and wives along, and the format (0 GEDCOM 5.5.1, 1 GEDCOM 7, 2 GEDZIP).

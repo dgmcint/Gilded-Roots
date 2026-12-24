@@ -23,6 +23,22 @@ pub(crate) fn tree_view_mode(k: u8, style: u8) -> (u8, u8) {
     }
 }
 
+impl App {
+    /// Which tree's size is meant: the one showing (the Descendants view is a tree too).
+    fn zoom_key(&self) -> u8 {
+        if self.view == View::Descendants { 4 } else { tree_view_now(self.settings.ped_mode, self.settings.ped_style) as u8 }
+    }
+
+    /// The size of the tree that is showing. Each tree keeps its own.
+    pub(crate) fn zoom(&self) -> f32 {
+        self.settings.zooms.get(&self.zoom_key()).copied().unwrap_or(self.settings.zoom)
+    }
+
+    pub(crate) fn set_zoom(&mut self, z: f32) {
+        self.settings.zooms.insert(self.zoom_key(), z.clamp(0.25, 1.8));
+    }
+}
+
 /// Which of `TREE_VIEWS` is showing.
 pub(crate) fn tree_view_now(mode: u8, style: u8) -> usize {
     match mode {
@@ -77,7 +93,7 @@ impl App {
     pub(crate) fn line_chart(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
         let Some(sel) = self.sel.filter(|s| self.db.people.contains_key(s)) else { return };
         let mother = self.settings.ped_mode == 5;
-        let z = self.settings.zoom;
+        let z = self.zoom();
         let line = self.direct_line(sel, mother);
         self.nav_bar(ui, act);
         ui.horizontal_wrapped(|ui| {
@@ -189,4 +205,23 @@ impl App {
             *act = Some(Action::Highlight(id));
         }
     }
+}
+
+#[cfg(test)]
+#[test]
+fn each_tree_keeps_its_own_size() {
+    let mut app = App::for_test(crate::sample::sample_family());
+    app.view = View::Pedigree;
+    app.settings.ped_mode = 3;
+    app.set_zoom(0.5);
+    assert_eq!(app.zoom(), 0.5);
+    app.settings.ped_mode = 0;
+    assert_eq!(app.zoom(), 1.0, "zooming the descendants leaves the pedigree alone");
+    app.set_zoom(1.5);
+    app.settings.ped_style = 3;
+    assert_eq!(app.zoom(), 1.0, "the upright tree is one of its own");
+    app.settings.ped_mode = 3;
+    assert_eq!(app.zoom(), 0.5);
+    app.view = View::Descendants;
+    assert_eq!(app.zoom(), 0.5);
 }

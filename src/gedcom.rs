@@ -595,6 +595,8 @@ pub struct ImportReport {
     pub warnings: Vec<String>,
     /// Lines of the original file that would not appear in an export. Empty means nothing is lost.
     pub lost: Vec<String>,
+    /// Rebuilt from a plain-text family record, which never held everything.
+    pub rebuilt: bool,
 }
 
 impl ImportReport {

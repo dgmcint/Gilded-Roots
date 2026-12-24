@@ -358,7 +358,7 @@
  "Back to the default (Documents)": "Takaisin oletukseen (Tiedostot)",
  "Back to the Gilded Roots look": "Takaisin Gilded Rootsin ulkoasuun",
  "Back to the middle, at the size that fits": "Takaisin keskelle sopivaan kokoon",
- "Back to the window's own size": "Takaisin ikkunan omaan kokoon",
+ "Back to the size it was before": "Takaisin aiempaan kokoon",
  "Back to your own tree.": "Takaisin omaan puuhusi.",
  "Back up now": "Varmuuskopioi nyt",
  "Back up now (data and photos)": "Varmuuskopioi nyt (tiedot ja kuvat)",
@@ -798,6 +798,7 @@
  "Drag a box around the part to show as the profile photo.": "Vedä laatikko profiilikuvana näytettävän osan ympärille.",
  "Drag a card by ☰ to move it; click its title to fold it.": "Siirrä korttia vetämällä ☰-kohdasta; taita se napsauttamalla otsikkoa.",
  "Drag to move this card": "Siirrä tätä korttia vetämällä",
+ "Dragging and pinching no longer move or resize the chart. Scrolling still takes you up, down and across it, as far as its edges.": "Vetäminen ja nipistäminen eivät enää siirrä kaaviota tai muuta sen kokoa. Vierittämällä pääset yhä ylös, alas ja sivuille kaavion reunoihin asti.",
  "Drawing the page...": "Piirretään sivua...",
  "Drawn from widely published research (the ISOGG Y-DNA tree and PhyloTree for mtDNA), simplified to the main branches; the branches further down are as entered from the testing company. Colors show where each branch is most common today, not where your own ancestors lived.": "Laajalti julkaistun tutkimuksen pohjalta (ISOGG:n Y-DNA-puu ja PhyloTree mtDNA:lle), yksinkertaistettuna päähaaroihin; alemmat haarat ovat testiyhtiöltä syötetyn mukaiset. Värit näyttävät, missä kukin haara on nykyään yleisin, eivät sitä, missä omat esivanhempasi asuivat.",
  "Drop files here to add them": "Pudota tiedostoja tähän lisätäksesi ne",
@@ -2770,7 +2771,6 @@
  "The match file you can download from the testing company": "Osumatiedosto, jonka voit ladata testiyhtiöltä",
  "the mother of the lines outside Africa": "Afrikan ulkopuolisten linjojen äiti",
  "The mother's line in your tree": "Äidin linja puussasi",
- "The mouse and trackpad no longer move or resize the chart. The buttons on the floating toolbar still do.": "Hiiri ja kosketuslevy eivät enää siirrä tai muuta kaavion kokoa. Kelluvan työkalurivin painikkeet tekevät sen yhä.",
  "The names are smaller than you asked for, so the tree fits across the roll. A wider roll or more strips gives them room.": "Nimet ovat pyydettyä pienempiä, jotta puu mahtuu rullan poikki. Leveämpi rulla tai useampi kaista antaa niille tilaa.",
  "the Near Eastern and European line": "Lähi-idän ja Euroopan linja",
  "the Near Eastern line": "Lähi-idän linja",
@@ -3228,6 +3228,7 @@
  "{} (from {})": "{} (lähde {})",
  "{} (not available here)": "{} (ei käytettävissä täällä)",
  "{} (not kept: not a kind of file that can be opened safely)": "{} (ei säilytetty: tiedostolaji, jota ei voi avata turvallisesti)",
+ "{} (rebuilt)": "{} (uudelleen rakennettu)",
  "{} (the home person) becomes number 1.": "{} (kotihenkilö) saa numeron 1.",
  "{} (the regions usually add up to about 100%)": "{} (alueet ovat yleensä yhteensä noin 100 %)",
  "{} already here.": "{} on jo täällä.",
@@ -3312,5 +3313,7 @@
  "{}, {} and {} ({} in all).": "{}, {} ja {} (yhteensä {}).",
  "{}: {} row(s)": "{}: {} riviä",
  "{}: {} was a {}.": "{}: {} oli {}.",
- "{}{} (about {:.0} cM on average)": "{}{} (keskimäärin noin {:.0} cM)"
+ "{}{} (about {:.0} cM on average)": "{}{} (keskimäärin noin {:.0} cM)",
+ "Back to the window's own size": "Takaisin ikkunan omaan kokoon",
+ "The mouse and trackpad no longer move or resize the chart. The buttons on the floating toolbar still do.": "Hiiri ja kosketuslevy eivät enää siirrä tai muuta kaavion kokoa. Kelluvan työkalurivin painikkeet tekevät sen yhä."
 }

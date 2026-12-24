@@ -786,7 +786,7 @@ impl App {
                 section(ui, tr("Moving around the charts"), &mut |ui| {
                     ui.horizontal(|ui| {
                         ui.label(tr("Scrolling and pinching"));
-                        ui.add_enabled_ui(!self.settings.chart_hold, |ui| {
+                        ui.scope(|ui| {
                             ui.label(tr("Slow"));
                             changed |= ui.add(egui::Slider::new(&mut self.settings.chart_speed, 0.1..=2.0).show_value(false)).changed();
                             ui.label(tr("Fast"));
@@ -796,7 +796,7 @@ impl App {
                             }
                         });
                     });
-                    changed |= ui.checkbox(&mut self.settings.chart_hold, tr("Hold the chart still")).on_hover_text(tr("The mouse and trackpad no longer move or resize the chart. The buttons on the floating toolbar still do.")).changed();
+                    changed |= ui.checkbox(&mut self.settings.chart_hold, tr("Hold the chart still")).on_hover_text(tr("Dragging and pinching no longer move or resize the chart. Scrolling still takes you up, down and across it, as far as its edges.")).changed();
                 });
                 section(ui, tr("Chart boxes"), &mut |ui| {
                     changed |= ui.checkbox(&mut self.settings.box_photos, tr("Show photos")).changed();

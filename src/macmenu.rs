@@ -21,15 +21,38 @@ pub(crate) fn run_command(app: &mut App, ctx: &egui::Context, id: &str, act: &mu
         "trees" => app.x.trees_open = true,
         v if v.starts_with("recent:") => *act = Some(Action::OpenTree(v[7..].to_string())),
         "gedcom" => app.x.ged_open = true,
-        "fill" => {
-            let max = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
-            ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!max));
-        }
+        "fill" => app.toggle_fill(ctx),
         "website" => app.web_open(),
         "arch_save" => app.save_archive_pick(),
         "record_save" => app.save_family_record_pick(),
         "record_rebuild" => app.rebuild_pick(),
         "arch_open" => app.open_archive_pick(),
+        "title" => {
+            app.x.title_edit = app.db.title.clone();
+            app.x.title_open = true;
+        }
+        "backup" => {
+            app.backup_now(true);
+        }
+        "backup_set" => app.x.backup_open = true,
+        "backup_check" => app.run_verify(),
+        "backup_restore" => app.restore_from_file(),
+        "media_restore" => app.spawn_media_job(true),
+        "backup_folder" => open_folder(&data_dir().join("backups").join("x")),
+        "replace" => app.x.nfr_open = true,
+        "letters" => app.x.letters_open = true,
+        "edit_person" if app.sel.is_some() => *act = Some(Action::EditStart),
+        "dups" => {
+            app.dups = app.db.duplicate_pairs().into_iter().filter(|x| !app.dup_ignore.contains(&(x.0, x.1))).collect();
+            app.dup_open = true;
+        }
+        "fit" => *act = Some(Action::Fit),
+        "where" => app.show_loc = true,
+        v if v.starts_with("tree:") => {
+            if let Ok(k) = v[5..].parse::<u8>() {
+                *act = Some(Action::TreeView(k));
+            }
+        }
         "print" => {
             *act = Some(app.print_action())
         }
@@ -91,6 +114,9 @@ mod mac {
         menu: Menu,
         lang: String,
         recent: Vec<String>,
+        /// "Fill the screen", which becomes "Back to the size it was before" once it does.
+        fill: MenuItem,
+        filled: bool,
     }
 
     thread_local! {
@@ -106,7 +132,7 @@ mod mac {
         MenuItem::with_id(id, text, true, key.map(|(m, c)| Accelerator::new(Some(m), c)))
     }
 
-    fn build(recent: &[String]) -> muda::Result<Menu> {
+    fn build(recent: &[String], filled: bool) -> muda::Result<(Menu, MenuItem)> {
         let cmd = Modifiers::SUPER;
         let sep = PredefinedMenuItem::separator;
         let app = Submenu::with_items(
@@ -132,12 +158,25 @@ mod mac {
         for name in recent {
             open_recent.append(&item(&format!("recent:{}", name), &crate::storage::tree_title(name), None))?;
         }
+        let backups = Submenu::with_items(
+            tr("Backups"),
+            true,
+            &[
+                &item("backup_set", &tr("Backup settings..."), None),
+                &item("backup_check", &tr("Check backups..."), None),
+                &item("backup_restore", &tr("Restore from a dated backup..."), None),
+                &item("record_rebuild", &tr("Rebuild a tree from a family record (last resort)..."), None),
+                &item("media_restore", &tr("Restore missing photos and recordings"), None),
+                &item("backup_folder", &tr("Open backups folder"), None),
+            ],
+        )?;
         let file = Submenu::with_items(
             tr("File"),
             true,
             &[
                 &item("trees", &tr("Family trees..."), None),
                 &open_recent,
+                &item("title", &tr("Tree title..."), None),
                 &sep(),
                 &item("gedcom", &tr("GEDCOM: import and export..."), None),
                 &item("website", &tr("Make a family website..."), None),
@@ -145,7 +184,9 @@ mod mac {
                 &item("arch_save", &tr("Save Family Tree Archive..."), None),
                 &item("arch_open", &tr("Open Family Tree Archive..."), None),
                 &item("record_save", &tr("Save a family record (plain text)..."), None),
-                &item("record_rebuild", &tr("Rebuild a tree from a family record (last resort)..."), None),
+                &sep(),
+                &item("backup", &tr("Back up now (data and photos)"), None),
+                &backups,
                 &item("owner", &tr("Your contact details (if this drive is lost)..."), None),
                 &sep(),
                 &item("print", &tr("Print..."), Some((cmd, Code::KeyP))),
@@ -162,6 +203,11 @@ mod mac {
                 &item("undo", &tr("Undo"), None),
                 &item("redo", &tr("Redo"), None),
                 &sep(),
+                &item("replace", &tr("Find and replace..."), None),
+                &item("letters", &tr("Special letters (é, ñ, ß...)..."), None),
+                &item("edit_person", &tr("Edit person"), None),
+                &item("dups", &tr("Find duplicates and merge..."), None),
+                &sep(),
                 &item("find", &tr("Find a person..."), None),
                 &item("searchall", &tr("Search everything..."), None),
                 &item("advsearch", &tr("Advanced search..."), None),
@@ -173,8 +219,18 @@ mod mac {
             view.append(&item(&format!("view:{}", name), crate::i18n::trv(name), None))?;
         }
         view.append(&sep())?;
-        view.append(&item("fill", &tr("Fill the screen (keep the menu bar)"), None))?;
+        view.append(&item("fit", &tr("Fit chart to window"), None))?;
+        let tree = Submenu::new(tr("Tree"), true);
+        for (k, name) in crate::lines::TREE_VIEWS.iter().enumerate() {
+            tree.append(&item(&format!("tree:{k}"), crate::i18n::trv(name), None))?;
+        }
+        view.append(&tree)?;
+        view.append(&sep())?;
+        let fill = item("fill", crate::winsize::fill_label(filled), None);
+        view.append(&fill)?;
         view.append(&PredefinedMenuItem::fullscreen(None))?;
+        view.append(&sep())?;
+        view.append(&item("where", &tr("Where my tree is kept..."), None))?;
         let window = Submenu::with_items(
             tr("Window"),
             true,
@@ -196,12 +252,12 @@ mod mac {
         menu.init_for_nsapp();
         window.set_as_windows_menu_for_nsapp();
         help.set_as_help_menu_for_nsapp();
-        Ok(menu)
+        Ok((menu, fill))
     }
 
     /// Put the menu bar up (again when the language or the recent trees change), and return the
     /// commands chosen.
-    pub(crate) fn poll(ctx: &egui::Context, recent: Vec<String>) -> Vec<String> {
+    pub(crate) fn poll(ctx: &egui::Context, recent: Vec<String>, filled: bool) -> Vec<String> {
         let lang = crate::i18n::language();
         BAR.with(|b| {
             let mut b = b.borrow_mut();
@@ -222,9 +278,12 @@ mod mac {
                 if let Some(old) = b.take() {
                     old.menu.remove_for_nsapp();
                 }
-                if let Ok(menu) = build(&recent) {
-                    *b = Some(Bar { menu, lang: lang.clone(), recent: recent.clone() });
+                if let Ok((menu, fill)) = build(&recent, filled) {
+                    *b = Some(Bar { menu, lang: lang.clone(), recent: recent.clone(), fill, filled });
                 }
+            } else if let Some(bar) = b.as_mut().filter(|bar| bar.filled != filled) {
+                bar.fill.set_text(crate::winsize::fill_label(filled));
+                bar.filled = filled;
             }
         });
         let mut out = Vec::new();
@@ -243,7 +302,7 @@ impl App {
     /// Each frame: the Mac menu bar's chosen commands (nothing elsewhere).
     pub(crate) fn mac_menu(&mut self, ctx: &egui::Context, act: &mut Option<Action>) {
         #[cfg(target_os = "macos")]
-        for id in mac::poll(ctx, recent_others(&self.settings.recent_trees, &self.settings.current_tree)) {
+        for id in mac::poll(ctx, recent_others(&self.settings.recent_trees, &self.settings.current_tree), crate::winsize::filled(ctx)) {
             run_command(self, ctx, &id, act);
         }
         #[cfg(not(target_os = "macos"))]
@@ -273,6 +332,12 @@ mod tests {
             ("guide", |a| a.help_open),
             ("tour", |a| a.x.tour_list),
             ("website", |a| a.x.web.is_some()),
+            ("title", |a| a.x.title_open),
+            ("backup_set", |a| a.x.backup_open),
+            ("replace", |a| a.x.nfr_open),
+            ("letters", |a| a.x.letters_open),
+            ("dups", |a| a.dup_open),
+            ("where", |a| a.show_loc),
         ] {
             run_command(&mut app, &ctx, id, &mut act);
             assert!(check(&app), "{id}");
@@ -281,6 +346,10 @@ mod tests {
             run_command(&mut app, &ctx, &format!("view:{name}"), &mut act);
             assert!(app.view == view, "{name}");
         }
+        run_command(&mut app, &ctx, "tree:3", &mut act);
+        assert!(matches!(act, Some(Action::TreeView(3))));
+        run_command(&mut app, &ctx, "fit", &mut act);
+        assert!(matches!(act, Some(Action::Fit)));
         run_command(&mut app, &ctx, "print", &mut act);
         assert!(act.is_some());
         run_command(&mut app, &ctx, "recent:Client tree", &mut act);

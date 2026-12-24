@@ -351,7 +351,7 @@ fn entries(lines: &[&str], hang: bool, kinds: &Kinds) -> Vec<Entry> {
                 }
             }
         }
-        match join.and_then(|c| out.last_mut().map(|e| (c, e))) {
+        match join.zip(out.last_mut()) {
             Some((c, last)) => {
                 last.text.push(c);
                 last.text.push_str(t);
@@ -1031,6 +1031,131 @@ impl App {
     }
 }
 
+/// What differs between a tree and the one rebuilt from its record (empty when nothing does).
+#[cfg(test)]
+pub(crate) fn compare(a: &Db, b: &Db) -> String {
+    use std::fmt::Write;
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut eg: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    let mut miss = |what: &'static str, s: String| {
+        *counts.entry(what).or_default() += 1;
+        let v = eg.entry(what).or_default();
+        if v.len() < 4 {
+            v.push(s);
+        }
+    };
+    let norm = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
+    for (id, p) in &a.people {
+        let Some(q) = b.people.get(id) else {
+            miss("person missing", format!("[{id}]"));
+            continue;
+        };
+        if styled_name_as(p, 0) != styled_name_as(q, 0) {
+            miss("name", format!("[{id}] {:?} / {:?}", styled_name_as(p, 0), styled_name_as(q, 0)));
+        }
+        if norm(&p.given) != norm(&q.given) || norm(&p.surname) != norm(&q.surname) {
+            miss("given/surname split", format!("[{id}] {:?} {:?} / {:?} {:?}", p.given, p.surname, q.given, q.surname));
+        }
+        if (p.sex == "M" || p.sex == "F" || q.sex == "M" || q.sex == "F") && p.sex != q.sex {
+            miss("sex", format!("[{id}]"));
+        }
+        if p.living != q.living {
+            miss("living", format!("[{id}]"));
+        }
+        for (what, x, y) in [("birth", (&p.bd, &p.bp), (&q.bd, &q.bp)), ("christening", (&p.chd, &p.chp), (&q.chd, &q.chp)), ("death", (&p.dd, &p.dp), (&q.dd, &q.dp)), ("burial", (&p.bud, &p.bup), (&q.bud, &q.bup))] {
+            if (show_date(x.0.trim()), norm(x.1)) != (show_date(y.0.trim()), norm(y.1)) {
+                miss(what, format!("[{id}] {:?} {:?} / {:?} {:?}", x.0, x.1, y.0, y.1));
+            }
+        }
+        if p.events.len() != q.events.len() {
+            miss("number of events", format!("[{id}] {} / {}", p.events.len(), q.events.len()));
+        } else {
+            for (e, f) in p.events.iter().zip(&q.events) {
+                let k = if e.kind.trim().is_empty() { "Other".to_string() } else { e.kind.trim().to_string() };
+                if (k, norm(&e.val), show_date(e.date.trim()), norm(&e.place), norm(&e.note)) != (f.kind.clone(), norm(&f.val), f.date.clone(), norm(&f.place), norm(&f.note)) {
+                    miss("event", format!("[{id}] {:?}|{:?}|{:?}|{:?}|{:?} / {:?}|{:?}|{:?}|{:?}|{:?}", e.kind, e.val, e.date, e.place, e.note, f.kind, f.val, f.date, f.place, f.note));
+                }
+            }
+        }
+        let pn = |d: &Db, id: u32| {
+            let mut v: Vec<String> = Vec::new();
+            if !d.people[&id].notes.trim().is_empty() {
+                v.push(d.people[&id].notes.trim().to_string());
+            }
+            v.extend(d.people[&id].note_refs.iter().filter_map(|r| d.notes.get(r)).map(|n| n.text.trim().to_string()).filter(|t| !t.is_empty()));
+            norm(&v.join("\n"))
+        };
+        if pn(a, *id) != pn(b, *id) {
+            miss("notes", format!("[{id}]"));
+        }
+        let par = |d: &Db, id: u32| {
+            let mut v: Vec<u32> = d.famc(id).and_then(|f| d.fams.get(&f)).map(|f| [f.h, f.w].into_iter().flatten().collect()).unwrap_or_default();
+            v.sort();
+            v
+        };
+        if par(a, *id) != par(b, *id) {
+            miss("parents", format!("[{id}] {:?} / {:?}", par(a, *id), par(b, *id)));
+        }
+        let fams = |d: &Db, id: u32| {
+            let mut v: Vec<(Option<u32>, String, String, Vec<u32>)> = d
+                .fams_of(id)
+                .iter()
+                .filter_map(|f| d.fams.get(f))
+                .map(|f| (if f.h == Some(id) { f.w } else { f.h }, show_date(f.md.trim()), norm(&f.mp), f.kids.clone()))
+                .collect();
+            v.sort();
+            v
+        };
+        if fams(a, *id) != fams(b, *id) {
+            miss("partners and children", format!("[{id}] {:?} / {:?}", fams(a, *id), fams(b, *id)));
+        }
+        let files = |p: &Person| p.media.iter().map(|m| m.file.clone()).filter(|f| !f.is_empty()).collect::<Vec<_>>();
+        if files(p) != files(q) {
+            miss("files", format!("[{id}]"));
+        }
+        let mut cs: Vec<String> = Vec::new();
+        for c in [&p.contact.addr, &p.contact.phone, &p.contact.email] {
+            if !c.trim().is_empty() {
+                cs.push(norm(c));
+            }
+        }
+        let mut ds: Vec<String> = Vec::new();
+        for c in [&q.contact.addr, &q.contact.phone, &q.contact.email] {
+            if !c.trim().is_empty() {
+                ds.push(norm(c));
+            }
+        }
+        cs.sort();
+        ds.sort();
+        if cs != ds {
+            miss("contact", format!("[{id}] {cs:?} / {ds:?}"));
+        }
+        // sources with their pages, as the record lists them
+        let st = |d: &Db, p: &Person| {
+            let mut v: Vec<String> = crate::familyrecord::sources_line(d, &p.sources).into_iter().chain(p.events.iter().flat_map(|e| crate::familyrecord::sources_line(d, &e.cites))).map(|t| norm(&t)).collect();
+            v.sort();
+            v.dedup();
+            v
+        };
+        let (x, y) = (st(a, p), st(b, q));
+        if x != y {
+            let only = |x: &[String], y: &[String]| x.iter().filter(|t| !y.contains(t)).cloned().collect::<Vec<_>>();
+            miss("sources", format!("[{id}] {:?} / {:?}", only(&x, &y), only(&y, &x)));
+        }
+    }
+    if b.people.len() != a.people.len() {
+        miss("people count", format!("{} / {}", a.people.len(), b.people.len()));
+    }
+    let mut o = String::new();
+    for (k, n) in &counts {
+        let _ = writeln!(o, "{k}: {n}");
+        for e in &eg[k] {
+            let _ = writeln!(o, "    {e}");
+        }
+    }
+    o
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1183,129 +1308,4 @@ Karl Miller [7] (male)\n\
         println!("read {} people in {:?}, {} lines skipped", n.people, t0.elapsed(), n.skipped_lines);
         println!("{}", compare(&db, &back));
     }
-}
-
-/// What differs between a tree and the one rebuilt from its record (empty when nothing does).
-#[cfg(test)]
-pub(crate) fn compare(a: &Db, b: &Db) -> String {
-    use std::fmt::Write;
-    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
-    let mut eg: BTreeMap<&str, Vec<String>> = BTreeMap::new();
-    let mut miss = |what: &'static str, s: String| {
-        *counts.entry(what).or_default() += 1;
-        let v = eg.entry(what).or_default();
-        if v.len() < 4 {
-            v.push(s);
-        }
-    };
-    let norm = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
-    for (id, p) in &a.people {
-        let Some(q) = b.people.get(id) else {
-            miss("person missing", format!("[{id}]"));
-            continue;
-        };
-        if styled_name_as(p, 0) != styled_name_as(q, 0) {
-            miss("name", format!("[{id}] {:?} / {:?}", styled_name_as(p, 0), styled_name_as(q, 0)));
-        }
-        if norm(&p.given) != norm(&q.given) || norm(&p.surname) != norm(&q.surname) {
-            miss("given/surname split", format!("[{id}] {:?} {:?} / {:?} {:?}", p.given, p.surname, q.given, q.surname));
-        }
-        if (p.sex == "M" || p.sex == "F" || q.sex == "M" || q.sex == "F") && p.sex != q.sex {
-            miss("sex", format!("[{id}]"));
-        }
-        if p.living != q.living {
-            miss("living", format!("[{id}]"));
-        }
-        for (what, x, y) in [("birth", (&p.bd, &p.bp), (&q.bd, &q.bp)), ("christening", (&p.chd, &p.chp), (&q.chd, &q.chp)), ("death", (&p.dd, &p.dp), (&q.dd, &q.dp)), ("burial", (&p.bud, &p.bup), (&q.bud, &q.bup))] {
-            if (show_date(x.0.trim()), norm(x.1)) != (show_date(y.0.trim()), norm(y.1)) {
-                miss(what, format!("[{id}] {:?} {:?} / {:?} {:?}", x.0, x.1, y.0, y.1));
-            }
-        }
-        if p.events.len() != q.events.len() {
-            miss("number of events", format!("[{id}] {} / {}", p.events.len(), q.events.len()));
-        } else {
-            for (e, f) in p.events.iter().zip(&q.events) {
-                let k = if e.kind.trim().is_empty() { "Other".to_string() } else { e.kind.trim().to_string() };
-                if (k, norm(&e.val), show_date(e.date.trim()), norm(&e.place), norm(&e.note)) != (f.kind.clone(), norm(&f.val), f.date.clone(), norm(&f.place), norm(&f.note)) {
-                    miss("event", format!("[{id}] {:?}|{:?}|{:?}|{:?}|{:?} / {:?}|{:?}|{:?}|{:?}|{:?}", e.kind, e.val, e.date, e.place, e.note, f.kind, f.val, f.date, f.place, f.note));
-                }
-            }
-        }
-        let pn = |d: &Db, id: u32| {
-            let mut v: Vec<String> = Vec::new();
-            if !d.people[&id].notes.trim().is_empty() {
-                v.push(d.people[&id].notes.trim().to_string());
-            }
-            v.extend(d.people[&id].note_refs.iter().filter_map(|r| d.notes.get(r)).map(|n| n.text.trim().to_string()).filter(|t| !t.is_empty()));
-            norm(&v.join("\n"))
-        };
-        if pn(a, *id) != pn(b, *id) {
-            miss("notes", format!("[{id}]"));
-        }
-        let par = |d: &Db, id: u32| {
-            let mut v: Vec<u32> = d.famc(id).and_then(|f| d.fams.get(&f)).map(|f| [f.h, f.w].into_iter().flatten().collect()).unwrap_or_default();
-            v.sort();
-            v
-        };
-        if par(a, *id) != par(b, *id) {
-            miss("parents", format!("[{id}] {:?} / {:?}", par(a, *id), par(b, *id)));
-        }
-        let fams = |d: &Db, id: u32| {
-            let mut v: Vec<(Option<u32>, String, String, Vec<u32>)> = d
-                .fams_of(id)
-                .iter()
-                .filter_map(|f| d.fams.get(f))
-                .map(|f| (if f.h == Some(id) { f.w } else { f.h }, show_date(f.md.trim()), norm(&f.mp), f.kids.clone()))
-                .collect();
-            v.sort();
-            v
-        };
-        if fams(a, *id) != fams(b, *id) {
-            miss("partners and children", format!("[{id}] {:?} / {:?}", fams(a, *id), fams(b, *id)));
-        }
-        let files = |p: &Person| p.media.iter().map(|m| m.file.clone()).filter(|f| !f.is_empty()).collect::<Vec<_>>();
-        if files(p) != files(q) {
-            miss("files", format!("[{id}]"));
-        }
-        let mut cs: Vec<String> = Vec::new();
-        for c in [&p.contact.addr, &p.contact.phone, &p.contact.email] {
-            if !c.trim().is_empty() {
-                cs.push(norm(c));
-            }
-        }
-        let mut ds: Vec<String> = Vec::new();
-        for c in [&q.contact.addr, &q.contact.phone, &q.contact.email] {
-            if !c.trim().is_empty() {
-                ds.push(norm(c));
-            }
-        }
-        cs.sort();
-        ds.sort();
-        if cs != ds {
-            miss("contact", format!("[{id}] {cs:?} / {ds:?}"));
-        }
-        // sources with their pages, as the record lists them
-        let st = |d: &Db, p: &Person| {
-            let mut v: Vec<String> = crate::familyrecord::sources_line(d, &p.sources).into_iter().chain(p.events.iter().flat_map(|e| crate::familyrecord::sources_line(d, &e.cites))).map(|t| norm(&t)).collect();
-            v.sort();
-            v.dedup();
-            v
-        };
-        let (x, y) = (st(a, p), st(b, q));
-        if x != y {
-            let only = |x: &[String], y: &[String]| x.iter().filter(|t| !y.contains(t)).cloned().collect::<Vec<_>>();
-            miss("sources", format!("[{id}] {:?} / {:?}", only(&x, &y), only(&y, &x)));
-        }
-    }
-    if b.people.len() != a.people.len() {
-        miss("people count", format!("{} / {}", a.people.len(), b.people.len()));
-    }
-    let mut o = String::new();
-    for (k, n) in &counts {
-        let _ = writeln!(o, "{k}: {n}");
-        for e in &eg[k] {
-            let _ = writeln!(o, "    {e}");
-        }
-    }
-    o
 }

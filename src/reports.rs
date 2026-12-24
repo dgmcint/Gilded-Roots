@@ -514,6 +514,85 @@ pub(crate) fn print_date(s: &str) -> String {
     show_date_as(s, if st == 0 { 1 } else { st })
 }
 
+/// A letter without its accent, for measuring.
+fn without_accent(c: char) -> char {
+    match c {
+        'À'..='Å' | 'Ā' | 'Ă' | 'Ą' => 'A',
+        'à'..='å' | 'ā' | 'ă' | 'ą' => 'a',
+        'Ç' | 'Ć' | 'Č' => 'C',
+        'ç' | 'ć' | 'č' => 'c',
+        'È'..='Ë' | 'Ę' | 'Ě' => 'E',
+        'è'..='ë' | 'ę' | 'ě' => 'e',
+        'Ì'..='Ï' => 'I',
+        'ì'..='ï' | 'ı' => 'i',
+        'Ñ' | 'Ń' | 'Ň' => 'N',
+        'ñ' | 'ń' | 'ň' => 'n',
+        'Ò'..='Ö' | 'Ø' | 'Ő' => 'O',
+        'ò'..='ö' | 'ø' | 'ő' => 'o',
+        'Ù'..='Ü' | 'Ů' | 'Ű' => 'U',
+        'ù'..='ü' | 'ů' | 'ű' => 'u',
+        'Š' | 'Ś' => 'S',
+        'š' | 'ś' => 's',
+        'Ž' | 'Ź' | 'Ż' => 'Z',
+        'ž' | 'ź' | 'ż' => 'z',
+        'Ł' => 'L',
+        'ł' => 'l',
+        _ => c,
+    }
+}
+
+/// About how wide a letter of Georgia is, in thousandths of the type size, bold or not.
+fn georgia(c: char, bold: bool) -> f32 {
+    // accents take no room of their own: measure the plain letter
+    let plain = without_accent(c);
+    let w = match plain {
+        'i' | 'l' | 'j' | '\'' | '.' | ',' | ':' | ';' | '|' | '!' => 345.0,
+        ' ' => 250.0,
+        'f' | 't' | 'I' | '-' | '(' | ')' => 430.0,
+        's' | 'r' | 'c' | 'z' | '?' => 520.0,
+        'm' | 'M' => 1020.0,
+        'W' => 1130.0,
+        'w' | 'H' | '\u{2026}' => 890.0,
+        'N' | 'D' | 'O' | 'Q' | 'G' | 'U' | 'K' => 830.0,
+        'A' | 'B' | 'V' | 'X' | 'R' | 'Y' | 'E' | 'C' | 'P' => 755.0,
+        'S' | 'T' | 'F' | 'L' | 'Z' | 'J' | '0'..='9' | 'h' | 'n' | 'u' | 'd' | 'p' | 'k' => 690.0,
+        c if c.is_ascii_lowercase() => 625.0,
+        c if (c as u32) >= 0x2E80 => 1000.0,
+        _ => 760.0,
+    };
+    if bold { w } else { w * 0.88 }
+}
+
+pub(crate) fn georgia_width(t: &str, size: f32, bold: bool) -> f32 {
+    t.chars().map(|c| georgia(c, bold)).sum::<f32>() * size / 1000.0
+}
+
+/// A line of text on a printed chart that never leaves its box: a long name is set a little
+/// smaller, then given its initials; only then is it cut short. Where it nearly fills the box its
+/// exact width is set too, as another computer's fonts may be wider than expected.
+pub(crate) fn svg_text_in(x: f32, y: f32, room: f32, size: f32, bold: bool, fill: &str, text: &str) -> String {
+    let text = text.trim();
+    if text.is_empty() {
+        return String::new();
+    }
+    let mut t = text.to_string();
+    let small = size * if bold { 0.8 } else { 0.9 };
+    if bold && georgia_width(&t, small, bold) > room {
+        t = crate::charts::short_name(&t, t.chars().count() - 1);
+    }
+    if georgia_width(&t, small, bold) > room {
+        let mut c: Vec<char> = text.chars().collect();
+        while c.len() > 1 && georgia_width(&c.iter().collect::<String>(), small, bold) + georgia('\u{2026}', bold) * small / 1000.0 > room {
+            c.pop();
+        }
+        t = format!("{}\u{2026}", c.iter().collect::<String>().trim_end_matches([' ', ',']));
+    }
+    let size = (size * room / georgia_width(&t, size, bold)).clamp(small, size);
+    let w = georgia_width(&t, size, bold);
+    let exact = if w > room * 0.85 { format!(" textLength=\"{:.1}\" lengthAdjust=\"spacingAndGlyphs\"", w.min(room)) } else { String::new() };
+    format!("<text x=\"{x}\" y=\"{y}\" font-size=\"{size:.1}\"{}{exact} fill=\"{fill}\">{}</text>", if bold { " font-weight=\"bold\"" } else { "" }, esc(&t))
+}
+
 impl App {
     /// The Print window: what to print for the person you are on, then one button that opens it
     /// ready to print or save as a PDF.
@@ -794,7 +873,6 @@ impl App {
             };
             slots.push(cur);
         }
-        let cut = |t: String, max: usize| if t.chars().count() > max { format!("{}\u{2026}", t.chars().take(max.saturating_sub(1)).collect::<String>()) } else { t };
         let fact = |label: &str, d: &str, p: &str| -> String {
             let d = print_date(d);
             let p = p.trim();
@@ -821,7 +899,6 @@ impl App {
                     Some(id) => {
                         let p = &db.people[&id];
                         let (fill, ink, sub) = if g == 0 { ("#2f3a4f", "#fff", "#d8dde8") } else { ("#fbf8ef", "#111", "#555") };
-                        let maxc = (bw / 9.5) as usize;
                         let name = if lines == 1 {
                             let l = life(p);
                             if l.is_empty() { display_name(p) } else { format!("{}  {}", display_name(p), l) }
@@ -829,12 +906,12 @@ impl App {
                             display_name(p)
                         };
                         svg.push_str(&format!("<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"3\" fill=\"{}\" stroke=\"#8a7d5a\" stroke-width=\"0.9\"/>", x, y0, bw, bh, fill));
-                        svg.push_str(&format!("<text x=\"{}\" y=\"{}\" font-size=\"17\" font-weight=\"bold\" fill=\"{}\">{}</text>", x + 6.0, y0 + 18.0, ink, esc(&cut(name, maxc))));
+                        svg.push_str(&svg_text_in(x + 6.0, y0 + 18.0, bw - 12.0, 17.0, true, ink, &name));
                         if lines >= 2 {
-                            svg.push_str(&format!("<text x=\"{}\" y=\"{}\" font-size=\"14\" fill=\"{}\">{}</text>", x + 6.0, y0 + 36.0, sub, esc(&cut(fact("b.", &p.bd, &p.bp), maxc + 8))));
+                            svg.push_str(&svg_text_in(x + 6.0, y0 + 36.0, bw - 12.0, 14.0, false, sub, &fact("b.", &p.bd, &p.bp)));
                         }
                         if lines >= 3 {
-                            svg.push_str(&format!("<text x=\"{}\" y=\"{}\" font-size=\"14\" fill=\"{}\">{}</text>", x + 6.0, y0 + 54.0, sub, esc(&cut(fact("d.", &p.dd, &p.dp), maxc + 8))));
+                            svg.push_str(&svg_text_in(x + 6.0, y0 + 54.0, bw - 12.0, 14.0, false, sub, &fact("d.", &p.dd, &p.dp)));
                         }
                     }
                     None => svg.push_str(&format!("<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"3\" fill=\"#fff\" stroke=\"#cfc7b0\" stroke-dasharray=\"3,2\"/>", x, y0, bw, bh)),
@@ -1130,20 +1207,18 @@ impl App {
         for (i, n) in nodes.iter().enumerate() {
             let x = 10.0 + n.1 as f32 * (bw + gap);
             let cy = top + (n.2 + 0.5) * pitch;
-            let cut = |t: String| if t.chars().count() > 44 { format!("{}...", t.chars().take(42).collect::<String>()) } else { t };
             let (l1, l2) = desc_lines(db, n.0);
-            let (l1, l2) = (cut(l1), l2.map(cut));
             let (fill, ink) = if i == 0 { ("#2f3a4f", "#fff") } else { ("#fff", "#111") };
             svg.push_str(&format!(
                 "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"3\" fill=\"{}\" stroke=\"#444\"/>",
                 x, cy - bh / 2.0, bw, bh, fill
             ));
             match l2 {
-                Some(l2) => svg.push_str(&format!(
-                    "<text x=\"{}\" y=\"{}\" fill=\"{}\">{}</text><text x=\"{}\" y=\"{}\" fill=\"{}\" font-size=\"10.5\" opacity=\"0.8\">{}</text>",
-                    x + 6.0, cy - 4.0, ink, esc(&l1), x + 6.0, cy + 11.0, ink, esc(&l2)
-                )),
-                None => svg.push_str(&format!("<text x=\"{}\" y=\"{}\" fill=\"{}\">{}</text>", x + 6.0, cy + 4.0, ink, esc(&l1))),
+                Some(l2) => {
+                    svg.push_str(&svg_text_in(x + 6.0, cy - 4.0, bw - 12.0, 12.0, false, ink, &l1));
+                    svg.push_str(&format!("<g opacity=\"0.8\">{}</g>", svg_text_in(x + 6.0, cy + 11.0, bw - 12.0, 10.5, false, ink, &l2)));
+                }
+                None => svg.push_str(&svg_text_in(x + 6.0, cy + 4.0, bw - 12.0, 12.0, false, ink, &l1)),
             }
         }
         svg.push_str("</svg>");
@@ -1376,4 +1451,30 @@ pub(crate) fn report_font_choice(ui: &mut egui::Ui, v: &mut u8) -> bool {
         });
     });
     changed
+}
+
+#[cfg(test)]
+#[test]
+fn names_stay_inside_their_boxes_on_paper() {
+    // measured on a Mac: 253 points at 17
+    assert!((georgia_width("Anna Margreta Johansdotter", 17.0, true) - 253.0).abs() < 9.0, "{}", georgia_width("Anna Margreta Johansdotter", 17.0, true));
+    for n in ["Anna Margreta Johansdotter", "Kerstin Andersdotter Österberg", "John Fredrik August Björklund", "Wilhelmina Wilhelmina Mommsen-Wollmann Hammerschmidt", "WWWWWWWWWWWWWWWWWWWWWWWWWWWWW", "Ann Lee"] {
+        let s = svg_text_in(0.0, 0.0, 238.0, 17.0, true, "#111", n);
+        let size: f32 = s.split("font-size=\"").nth(1).unwrap().split('"').next().unwrap().parse().unwrap();
+        let t = s.split('>').nth(1).unwrap().split('<').next().unwrap();
+        assert!(georgia_width(t, size, true) <= 239.0, "{n}: {s}");
+        assert!(size >= 13.5, "{n}: {s}");
+    }
+    assert!(svg_text_in(0.0, 0.0, 238.0, 17.0, true, "#111", "Anna Margreta Johansdotter").contains("Anna Margreta Johansdotter"), "the whole name, a little smaller");
+}
+
+/// GR_TREE=<tree.json> GR_ID=<person> writes their pedigree chart to /tmp/pedigree.svg.
+#[cfg(test)]
+#[test]
+#[ignore]
+fn write_a_pedigree_svg_for_a_look() {
+    let db: Db = serde_json::from_slice(&std::fs::read(std::env::var("GR_TREE").unwrap()).unwrap()).unwrap();
+    let id = std::env::var("GR_ID").unwrap().parse().unwrap();
+    let app = App::for_test(db);
+    std::fs::write("/tmp/pedigree.svg", app.pedigree_svg(&app.db, id)).unwrap();
 }

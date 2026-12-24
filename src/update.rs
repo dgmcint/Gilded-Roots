@@ -82,7 +82,8 @@ impl App {
         crate::wallpaper::paint(ctx, &self.settings);
         let mut act: Option<Action> = None;
         self.type_pending_letter(ctx);
-        crate::views::CHART_SPEED.store(if self.settings.chart_hold { 0 } else { (self.settings.chart_speed.clamp(0.1, 2.0) * 100.0) as u32 }, Ordering::Relaxed);
+        crate::views::CHART_SPEED.store((self.settings.chart_speed.clamp(0.1, 2.0) * 100.0) as u32, Ordering::Relaxed);
+        crate::views::CHART_HOLD.store(self.settings.chart_hold, Ordering::Relaxed);
         NAME_STYLE.store(self.settings.name_style, Ordering::Relaxed);
         DATE_STYLE.store(self.settings.date_style, Ordering::Relaxed);
         PAPER_A4.store(self.settings.paper_a4, Ordering::Relaxed);
@@ -550,10 +551,14 @@ impl App {
                 self.settings.win_max = maxed;
                 if let (Some(r), false) = (inner, maxed) {
                     self.settings.win = Some([r.width(), r.height()]);
+                } else if let Some(w) = self.x.win_size.own {
+                    // closed while it filled the screen: keep the size it goes back to
+                    self.settings.win = Some([w.1.x, w.1.y]);
                 }
                 save_settings(&self.settings);
             }
         }
+        self.note_window_size(ctx);
         self.poll_save();
         if ctx.input(|i| i.viewport().close_requested()) && (self.dirty || self.x.track_at.is_some() || self.x.save_job.is_some()) {
             if self.persist() {

@@ -554,8 +554,14 @@ pub(crate) fn parse_import(src: &ImportSource, c: &ImportChoices, copy_media: bo
             sources: db.sources.len(),
             notes: db.notes.len(),
             warnings: src.warnings.clone(),
+            events: db.people.values().map(|p| p.events.len()).sum::<usize>() + db.fams.values().map(|f| f.events.len()).sum::<usize>(),
+            alt_names: db.people.values().map(|p| p.alt_names.len()).sum(),
+            media: db.people.values().map(|p| p.media.len()).sum::<usize>() + db.fams.values().map(|f| f.media.len()).sum::<usize>(),
+            rebuilt: src.rebuilt,
             ..Default::default()
         };
+        let mut rep = rep;
+        db.each_cite(&mut |_, _, _| rep.citations += 1);
         return (db, rep);
     }
     let full = src.text.clone().unwrap_or_default();

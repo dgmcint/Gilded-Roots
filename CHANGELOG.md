@@ -10,6 +10,17 @@ Major work so far, in the order it was done.
   GEDCOM file of the rebuilt tree beside the record.
 - **Clearer family records:** lines that run on are set further in, each source has a line of its own, and the list of
   sources shows the author and publication under each title.
+- **Each tree keeps its own size:** zooming the descendants no longer zooms the pedigree too.
+- **Hold the chart still** stops dragging and pinching, but scrolling still moves over the chart, as far as its edges.
+- **Printed pedigree and descendant charts:** long names stay inside their boxes (a little smaller if need be), and
+  more of each place is shown.
+- **Upright tree:** photos are shown whole and much larger instead of in a small oval, and children's names are no
+  longer cut off. Round photos elsewhere are true circles, not squeezed.
+- **Back to the size it was before** (View): after filling the screen, the window goes back to the size and place it
+  had, also when Gilded Roots was opened already filling it.
+- **Mac menu bar:** the View menu changes to "Back to the size it was before" like the one in the window, and the
+  menus gained Backups, Back up now, Tree title, Find and replace, Special letters, Edit person, Find duplicates, Fit
+  chart to window, Tree and Where my tree is kept.
 
 ## 1.5.0 (23 Dec 2026)
 - **DNA certificate** (Reports > Forms, or **Certificate...** on the DNA tab): a framed certificate of a DNA result,

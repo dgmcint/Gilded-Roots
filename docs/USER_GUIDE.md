@@ -348,8 +348,9 @@ it, or use the scroll wheel or trackpad; a click on a person still goes to them.
 choose another person or change the zoom.
 
 If the chart moves too much under your mouse or trackpad, make scrolling and pinching slower in **Settings → Charts →
-Moving around the charts**, or tick **Hold the chart still** there or in the floating toolbar's options. Clicks on
-people and the toolbar's buttons still work.
+Moving around the charts**, or tick **Hold the chart still** there or in the floating toolbar's options: dragging and
+pinching then do nothing, and scrolling takes you over the chart like a page, stopping at its edges. Clicks on people
+and the toolbar's buttons still work. Each tree keeps its own size, so zooming one leaves the others as they were.
 
 **The floating toolbar** down the left of the charts has **Center** (puts the chart back in its place), the **home
 person**, **Bigger**, **Smaller**, **Fit** and **Print** (this chart, or save it as a PDF). It is where the zoom lives: turn it off in **View** or **Settings → Toolbars**, and the zoom

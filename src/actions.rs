@@ -149,7 +149,7 @@ impl App {
                 }
             }
             Action::SetZoom(z) => {
-                self.settings.zoom = z.clamp(0.25, 1.8);
+                self.set_zoom(z);
                 self.fit_req = false;
                 save_settings(&self.settings);
             }
