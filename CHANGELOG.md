@@ -16,16 +16,11 @@ Major work so far, in the order it was done.
 - **Family records hold more in their readable part:** the facts each source is about ({Birth | Residence 1900}), divorces and other family
   events, the sources of names and marriages, notes on births and deaths, which photo is the profile photo, bookmarks,
   groups and research files. All of it comes back when a tree is rebuilt.
-- **Each tree keeps its own size:** zooming the descendants no longer zooms the pedigree too.
 - **Hold the chart still** stops dragging and pinching, but scrolling still moves over the chart, as far as its edges.
 - **Printed pedigree and descendant charts:** long names stay inside their boxes (a little smaller if need be), and
   more of each place is shown.
 - **Upright tree:** photos are shown whole and much larger instead of in a small oval, and children's names are no
   longer cut off. Round photos elsewhere are true circles, not squeezed.
-- **Back to the size it was before** (View): after filling the screen or using full screen, in any order, the window goes
-  back to the size and place it had, also when Gilded Roots was opened already filling the screen, when it was filled
-  or put back with a double click on its title, and after the text size was changed. Leaving full screen
-  gives the window as it was before that.
 - **Mac menu bar:** the View menu changes to "Back to the size it was before" like the one in the window, and the
   menus gained Backups, Back up now, Tree title, Find and replace, Special letters, Edit person, Find duplicates, Fit
   chart to window, Tree and Where my tree is kept.
@@ -50,6 +45,11 @@ Major work so far, in the order it was done.
   right, in place of the arrow. An expanded window fills the program, and the same button (or a double click on its title)
   puts it back where it was. A minimized window waits as a small bar at the bottom left; click it, or choose the window
   from its menu again, to bring it back. Small windows that only ask something have just the close button, or none.
+- **Back to the size it was before** (View): after filling the screen or using full screen, in any order, the window goes
+  back to the size and place it had, also when Gilded Roots was opened already filling the screen, when it was filled
+  or put back with a double click on its title, and after the text size was changed. Leaving full screen
+  gives the window as it was before that. The Mac menu bar says the same as the menu in the window.
+- **Each chart keeps its own size:** zooming the descendants no longer zooms the pedigree too.
 
 ## 1.5.0 (23 Dec 2026)
 - **DNA certificate** (Reports > Forms, or **Certificate...** on the DNA tab): a framed certificate of a DNA result,
