@@ -370,7 +370,7 @@ pub(crate) struct ClanState {
 
 impl App {
     pub(crate) fn open_clan_poster(&mut self) {
-        self.x.clan = ClanState { open: true, ..Default::default() };
+        self.x.clan = ClanState { open: crate::winframe::ask("clan.open"), ..Default::default() };
     }
 
     /// The person whose line is shown.
@@ -390,7 +390,7 @@ impl App {
         let mut out: Option<bool> = None;
         let who = self.clan_person(&o);
         let room = ctx.screen_rect().size() - vec2(60.0, 90.0);
-        crate::look::window(crate::look::wtitle(tr("Clan heritage poster"))).open(&mut open).default_size([room.x.min(980.0), room.y.min(780.0)]).min_width(620.0).show(ctx, |ui| {
+        crate::look::window_of("clan.open", crate::look::wtitle(tr("Clan heritage poster"))).open(&mut open).default_size([room.x.min(980.0), room.y.min(780.0)]).min_width(620.0).show(ctx, |ui| {
             let full = ui.available_rect_before_wrap();
             ui.allocate_rect(full, Sense::hover());
             let (lr, rr) = full.split_left_right_at_x(full.left() + 280.0);

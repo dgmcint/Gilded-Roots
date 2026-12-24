@@ -11,7 +11,7 @@ impl App {
             egui::menu::bar(ui, |ui| {
                 let mr = ui.menu_button(crate::i18n::tr("File"), |ui| {
                     if ui.button(crate::i18n::trf("Family trees... (open: {})", &["Family trees... (open: ", ")"], &[(tree_title(&self.settings.current_tree)).to_string()])).on_hover_text(crate::i18n::tr("Switch between separate trees, or start a new one")).clicked() {
-                        self.x.trees_open = true;
+                        self.x.trees_open = crate::winframe::ask("trees_open");
                         ui.close_menu();
                     }
                     let recent = recent_others(&self.settings.recent_trees, &self.settings.current_tree);
@@ -29,7 +29,7 @@ impl App {
                     });
                     if ui.button(crate::i18n::tr("Tree title...")).on_hover_text(crate::i18n::tr("A name for this tree, shown in the window's title bar: Gilded Roots - McIntosh Family Tree")).clicked() {
                         self.x.title_edit = self.db.title.clone();
-                        self.x.title_open = true;
+                        self.x.title_open = crate::winframe::ask("title_open");
                         ui.close_menu();
                     }
                     if ui.button(crate::i18n::tr("Open Family Tree Archive...")).on_hover_text(crate::i18n::tr("Restore everything from an archive file (tree, photos, documents, stories)")).clicked() {
@@ -52,12 +52,12 @@ impl App {
                     ui.menu_button(crate::i18n::tr("Backups"), |ui| self.tools_backups(ui));
                     if ui.button(crate::i18n::tr("Your contact details (if this drive is lost)...")).on_hover_text(crate::i18n::tr("Your name, phone and email, written beside Gilded Roots on a USB drive so whoever finds it can reach you")).clicked() {
                         self.x.settings_page = crate::look::SETTINGS_PAGES.iter().position(|p| *p == "Tree, backups and microphone").unwrap_or(0);
-                        self.x.settings_open = true;
+                        self.x.settings_open = crate::winframe::ask("settings_open");
                         ui.close_menu();
                     }
                     ui.separator();
                     if ui.button(crate::i18n::tr("GEDCOM: import and export...")).on_hover_text(crate::i18n::tr("Bring in a tree from another program or website, or send yours out in every GEDCOM form")).clicked() {
-                        self.x.ged_open = true;
+                        self.x.ged_open = crate::winframe::ask("ged_open");
                         ui.close_menu();
                     }
                     if ui.button(crate::i18n::tr("Make a family website...")).on_hover_text(crate::i18n::tr("Web pages for every person, to put on a USB stick or send to relatives. Living people are left out.")).clicked() {
@@ -86,11 +86,11 @@ impl App {
                     }
                     ui.separator();
                     if ui.button(crate::i18n::tr("Find and replace...")).on_hover_text(crate::i18n::tr("Change words in notes, names, places or fact details across the whole tree, seeing each one first")).clicked() {
-                        self.x.nfr_open = true;
+                        self.x.nfr_open = crate::winframe::ask("nfr_open");
                         ui.close_menu();
                     }
                     if ui.button(crate::i18n::tr("Special letters (é, ñ, ß...)...")).on_hover_text(crate::i18n::tr("Accented letters and symbols to put into names and places")).clicked() {
-                        self.x.letters_open = true;
+                        self.x.letters_open = crate::winframe::ask("letters_open");
                         ui.close_menu();
                     }
                     ui.separator();
@@ -110,14 +110,14 @@ impl App {
                     ui.separator();
                     if ui.button(crate::i18n::tr("Find duplicates and merge...")).on_hover_text(crate::i18n::tr("People who may have been entered twice, side by side, to merge or leave")).clicked() {
                         self.dups = self.db.duplicate_pairs().into_iter().filter(|x| !self.dup_ignore.contains(&(x.0, x.1))).collect();
-                        self.dup_open = true;
+                        self.dup_open = crate::winframe::ask("dup_open");
                         ui.close_menu();
                     }
                     // here on every computer (on a Mac it is in the Gilded Roots menu too, as Mac
                     // programs have it)
                     ui.separator();
                     if ui.add(menu_item(crate::i18n::tr("Settings..."), if MAC { "Cmd+," } else { "Ctrl+," })).clicked() {
-                        self.x.settings_open = true;
+                        self.x.settings_open = crate::winframe::ask("settings_open");
                         ui.close_menu();
                     }
                 });
@@ -154,7 +154,7 @@ impl App {
                     }
                     ui.separator();
                     if ui.button(crate::i18n::tr("Where my tree is kept...")).clicked() {
-                        self.show_loc = true;
+                        self.show_loc = crate::winframe::ask("show_loc");
                         ui.close_menu();
                     }
                 });
@@ -194,26 +194,26 @@ impl App {
                 ui.menu_button(crate::i18n::tr("Lists"), |ui| self.tools_lists(ui, act));
                 ui.menu_button(crate::i18n::tr("Search"), |ui| {
                     if ui.add(menu_item(crate::i18n::tr("Find a person..."), "F3")).clicked() {
-                        self.find_open = true;
+                        self.find_open = crate::winframe::ask("find_open");
                         self.x.find_mode = 0;
                         ui.close_menu();
                     }
                     if ui.add(menu_item(crate::i18n::tr("Search everything..."), "Cmd+Shift+F")).clicked() {
-                        self.x.sall_open = true;
+                        self.x.sall_open = crate::winframe::ask("sall_open");
                         self.x.sall_focus = true;
                         ui.close_menu();
                     }
                     if ui.button(crate::i18n::tr("Advanced search...")).on_hover_text(crate::i18n::tr("Find people by several things at once, such as born in Oregon between 1850 and 1880 with no burial place")).clicked() {
-                        self.x.adv_open = true;
+                        self.x.adv_open = crate::winframe::ask("adv_open");
                         ui.close_menu();
                     }
                     if ui.button(crate::i18n::tr("Find by ID number...")).clicked() {
-                        self.find_open = true;
+                        self.find_open = crate::winframe::ask("find_open");
                         self.x.find_mode = 1;
                         ui.close_menu();
                     }
                     if ui.button(crate::i18n::tr("Find a couple...")).clicked() {
-                        self.find_open = true;
+                        self.find_open = crate::winframe::ask("find_open");
                         self.x.find_mode = 2;
                         ui.close_menu();
                     }
@@ -223,7 +223,7 @@ impl App {
                         ui.close_menu();
                     }
                     if ui.button(crate::i18n::tr("Home person...")).on_hover_text(crate::i18n::tr("Choose who the Home button and Home key go back to")).clicked() {
-                        self.home_pick = Some(String::new());
+                        self.home_pick = crate::winframe::some("home_pick", String::new());
                         ui.close_menu();
                     }
                     if ui.add(menu_item(crate::i18n::tr("Back"), "Alt+Left")).on_hover_text(crate::i18n::tr("The person you were on before")).clicked() {
@@ -252,7 +252,7 @@ impl App {
                 crate::tour::mark("menu:Tools", r.response.rect);
                 ui.menu_button(crate::i18n::tr("Help"), |ui| {
                     if ui.button(crate::i18n::tr("About Gilded Roots")).clicked() {
-                        self.show_about = true;
+                        self.show_about = crate::winframe::ask("show_about");
                         ui.close_menu();
                     }
                     if ui.button(crate::i18n::tr("Check for a new version...")).clicked() {
@@ -260,7 +260,7 @@ impl App {
                         ui.close_menu();
                     }
                     if ui.button(crate::i18n::tr("Send feedback...")).on_hover_text(crate::i18n::tr("Report a problem, suggest an idea or ask a question, with pictures")).clicked() {
-                        self.x.feedback = Some(crate::feedback::Feedback::new());
+                        self.x.feedback = crate::winframe::some("feedback", crate::feedback::Feedback::new());
                         ui.close_menu();
                     }
                     ui.menu_button(crate::i18n::tr("Tutorials"), |ui| {
@@ -280,7 +280,7 @@ impl App {
                         }
                         ui.separator();
                         if ui.button(crate::i18n::tr("Your first family tree, step by step (User guide)")).clicked() {
-                            self.help_open = true;
+                            self.help_open = crate::winframe::ask("help_open");
                             self.x.help_goto = crate::help::chapter_for("#your-first-family-tree-step-by-step");
                             ui.close_menu();
                         }
@@ -293,12 +293,12 @@ impl App {
                         ui.close_menu();
                     }
                     if ui.button(crate::i18n::tr("Open-source licenses")).clicked() {
-                        self.x.licenses_open = true;
+                        self.x.licenses_open = crate::winframe::ask("licenses_open");
                         ui.close_menu();
                     }
                     ui.separator();
                     if ui.add(menu_item(crate::i18n::tr("User guide"), if MAC { "Cmd+?" } else { "F1" })).clicked() {
-                        self.help_open = true;
+                        self.help_open = crate::winframe::ask("help_open");
                         ui.close_menu();
                     }
                     ui.menu_button(crate::i18n::tr("Keyboard shortcuts"), |ui| {

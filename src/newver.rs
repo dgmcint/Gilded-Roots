@@ -112,7 +112,7 @@ impl App {
         let found = self.x.newver.found.clone();
         let by_hand = self.x.newver.by_hand;
         let (mut open, mut close, mut changed) = (true, false, false);
-        crate::look::window(crate::look::wtitle(tr("New version"))).id(egui::Id::new("new-version")).open(&mut open).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center()).show(ctx, |ui| {
+        crate::look::window_of("newver.open", crate::look::wtitle(tr("New version"))).id(egui::Id::new("new-version")).open(&mut open).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center()).show(ctx, |ui| {
             ui.set_width(430.0);
             match &found {
                 None => {

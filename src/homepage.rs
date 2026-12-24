@@ -405,7 +405,7 @@ impl App {
                     });
                 }
                 if ui.button(tr("Open the to-do list (F8)")).clicked() {
-                    self.x.todo_open = true;
+                    self.x.todo_open = crate::winframe::ask("todo_open");
                 }
             }
             "next" => {
@@ -487,7 +487,7 @@ impl App {
                         ui.label(crate::i18n::trf("{} people have no source yet.", &["", " people have no source yet."], &[g.no_sources.to_string()]));
                     }
                     if g.to_check > 0 && ui.button(tr("Open the data checker")).clicked() {
-                        self.check_open = true;
+                        self.check_open = crate::winframe::ask("check_open");
                     }
                 }
             }

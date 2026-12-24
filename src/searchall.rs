@@ -252,7 +252,7 @@ impl App {
         let words: Vec<String> = self.x.sall_q.split_whitespace().map(|w| w.to_lowercase()).collect();
         let mut open = true;
         let mut go: Option<Hit> = None;
-        crate::look::window(crate::look::wtitle(tr("Search everything"))).id(egui::Id::new("search_all")).open(&mut open).default_size([640.0, 560.0]).show(ctx, |ui| {
+        crate::look::window_of("sall_open", crate::look::wtitle(tr("Search everything"))).id(egui::Id::new("search_all")).open(&mut open).default_size([640.0, 560.0]).show(ctx, |ui| {
             let r = ui.add(egui::TextEdit::singleline(&mut self.x.sall_q).hint_text(tr("Words to find anywhere: names, places, notes, sources, stories, emails...")).desired_width(f32::INFINITY));
             if self.x.sall_focus {
                 r.request_focus();
@@ -339,7 +339,7 @@ impl App {
                 }
             }
             Some(Hit::Source(s)) => {
-                self.src_open = true;
+                self.src_open = crate::winframe::ask("src_open");
                 self.src_sel = Some(s);
             }
             Some(Hit::Theory(t)) => {
@@ -364,9 +364,9 @@ impl App {
             Some(Hit::Album(a)) => self.album_go(a),
             Some(Hit::Notepad(n)) => {
                 self.x.notepad_page = n;
-                self.x.notepad_open = true;
+                self.x.notepad_open = crate::winframe::ask("notepad_open");
             }
-            Some(Hit::Journal) => self.x.journal_open = true,
+            Some(Hit::Journal) => self.x.journal_open = crate::winframe::ask("journal_open"),
             None => {}
         }
     }

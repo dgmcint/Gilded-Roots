@@ -429,7 +429,7 @@ pub fn save_birth(db: &mut Db, id: u32, t: &Tomb, b: &Born, a: &Age) -> Option<S
 impl App {
     /// Open the calculator for a person (or empty when there is none).
     pub(crate) fn open_tombstone(&mut self, who: Option<u32>) {
-        self.x.tomb = Tomb { open: true, ..Default::default() };
+        self.x.tomb = Tomb { open: crate::winframe::ask("tomb.open"), ..Default::default() };
         if let Some(id) = who {
             self.x.tomb.load(&self.db, id);
         }
@@ -443,7 +443,7 @@ impl App {
         let mut save: Option<(u32, Born, Age)> = None;
         let mut load: Option<u32> = None;
         let sel = self.sel;
-        crate::look::window(crate::look::wtitle(crate::i18n::tr("Tombstone calculator"))).open(&mut open).resizable(false).default_width(470.0).show(ctx, |ui| {
+        crate::look::window_of("tomb.open", crate::look::wtitle(crate::i18n::tr("Tombstone calculator"))).open(&mut open).resizable(false).default_width(470.0).show(ctx, |ui| {
             let t = &mut self.x.tomb;
             ui.label(crate::i18n::tr("Works out a birth date from the death date and the age carved on a gravestone."));
             ui.add_space(4.0);

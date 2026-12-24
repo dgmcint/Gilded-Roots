@@ -310,7 +310,7 @@ impl App {
         let mut open = true;
         let mut apply = false;
         let mut caps_apply = false;
-        crate::look::window(crate::look::wtitle(crate::i18n::tr("Find and replace"))).open(&mut open).default_size([640.0, 520.0]).show(ctx, |ui| {
+        crate::look::window_of("nfr_open", crate::look::wtitle(crate::i18n::tr("Find and replace"))).open(&mut open).default_size([640.0, 520.0]).show(ctx, |ui| {
             egui::Grid::new("nfr").num_columns(2).show(ui, |ui| {
                 ui.label(crate::i18n::tr("Find"));
                 let r = ui.add(egui::TextEdit::singleline(&mut self.x.nfr_find).desired_width(320.0));

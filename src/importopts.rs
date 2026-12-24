@@ -464,7 +464,7 @@ impl App {
         }
         let file = rep.file.clone();
         self.report = Some(rep);
-        self.report_open = true;
+        self.report_open = crate::winframe::ask("report_open");
         match c.place {
             0 if !self.db.people.is_empty() && !self.db.sample => self.merge_incoming(db, file),
             _ => {
@@ -482,7 +482,7 @@ impl App {
             }
         }
         if c.tidy_places {
-            self.x.places_open = true;
+            self.x.places_open = crate::winframe::ask("places_open");
         }
     }
 }

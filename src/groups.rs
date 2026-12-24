@@ -347,7 +347,7 @@ impl App {
         }
         let mut open = true;
         let mut change: Option<Box<dyn FnOnce(&mut App)>> = None;
-        crate::look::window(crate::look::wtitle(crate::i18n::tr("Groups"))).open(&mut open).default_size([760.0, 600.0]).show(ctx, |ui| {
+        crate::look::window_of("groups_open", crate::look::wtitle(crate::i18n::tr("Groups"))).open(&mut open).default_size([760.0, 600.0]).show(ctx, |ui| {
             ui.label(
                 RichText::new(crate::i18n::tr("A group is a set of people you pick out, by relationship or by what is recorded about them. Groups are kept with the tree. Use one to show those people in the Person list, print a list, export a GEDCOM file of just them, or start a new tree from them."))
                     .small()

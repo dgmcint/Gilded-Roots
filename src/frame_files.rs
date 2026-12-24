@@ -8,7 +8,7 @@ impl App {
         if self.show_loc {
             let mut open = true;
             let mut reset = false;
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Where my tree is kept"))).open(&mut open).resizable(false).show(ctx, |ui| {
+            crate::look::window_of("show_loc", crate::look::wtitle(crate::i18n::tr("Where my tree is kept"))).open(&mut open).resizable(false).show(ctx, |ui| {
                 ui.set_max_width(460.0);
                 ui.label(crate::i18n::tr("Your tree, photos, recordings and backups are kept in this folder:"));
                 ui.label(RichText::new(data_dir().display().to_string()).strong());
@@ -91,7 +91,7 @@ impl App {
         }
         if self.show_about {
             let mut open = true;
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("About Gilded Roots"))).open(&mut open).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center()).show(ctx, |ui| {
+            crate::look::window_of("show_about", crate::look::wtitle(crate::i18n::tr("About Gilded Roots"))).open(&mut open).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center()).show(ctx, |ui| {
                 ui.set_width(420.0);
                 ui.vertical_centered(|ui| {
                     ui.add(egui::Image::new(egui::include_image!("../icons/icon-256.png")).max_width(110.0));
@@ -141,7 +141,7 @@ impl App {
                 ui.label(RichText::new(crate::i18n::tr("Map data: Natural Earth (public domain). Town names: GeoNames, CC BY 4.0.")).small().weak());
                 ui.horizontal(|ui| {
                     if ui.button(crate::i18n::tr("Open-source licenses...")).clicked() {
-                        self.x.licenses_open = true;
+                        self.x.licenses_open = crate::winframe::ask("licenses_open");
                     }
                     if PROJECT_URL.is_empty() {
                         ui.label(RichText::new(crate::i18n::tr("Questions and bug reports: the Issues tab of the Gilded Roots page on GitHub.")).small());
@@ -154,7 +154,7 @@ impl App {
         }
         if self.x.licenses_open {
             let mut open = true;
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Open-source licenses"))).open(&mut open).default_size([640.0, 560.0]).show(ctx, |ui| {
+            crate::look::window_of("licenses_open", crate::look::wtitle(crate::i18n::tr("Open-source licenses"))).open(&mut open).default_size([640.0, 560.0]).show(ctx, |ui| {
                 ui.label(crate::i18n::tr("Gilded Roots is built with these open-source libraries. Thank you to their authors."));
                 ui.separator();
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
@@ -167,7 +167,7 @@ impl App {
         if self.imp_open {
             let mut open = true;
             let mut pick = false;
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Import a family tree"))).open(&mut open).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center()).show(ctx, |ui| {
+            crate::look::window_of("imp_open", crate::look::wtitle(crate::i18n::tr("Import a family tree"))).open(&mut open).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center()).show(ctx, |ui| {
                 ui.set_max_width(460.0);
                 ui.label(crate::i18n::tr("Ancestry, MyHeritage, FamilySearch and most programs share trees as a GEDCOM (.ged) file. Export one from your account, then choose it here."));
                 ui.add_space(6.0);

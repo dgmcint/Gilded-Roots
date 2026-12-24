@@ -14,13 +14,13 @@ use super::*;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn run_command(app: &mut App, ctx: &egui::Context, id: &str, act: &mut Option<Action>) {
     match id {
-        "about" => app.show_about = true,
+        "about" => app.show_about = crate::winframe::ask("show_about"),
         "newversion" => app.check_for_new_version(),
-        "settings" => app.x.settings_open = true,
+        "settings" => app.x.settings_open = crate::winframe::ask("settings_open"),
         "quit" | "close" => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
-        "trees" => app.x.trees_open = true,
+        "trees" => app.x.trees_open = crate::winframe::ask("trees_open"),
         v if v.starts_with("recent:") => *act = Some(Action::OpenTree(v[7..].to_string())),
-        "gedcom" => app.x.ged_open = true,
+        "gedcom" => app.x.ged_open = crate::winframe::ask("ged_open"),
         "fill" => {
             let max = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
             ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!max));
@@ -34,23 +34,23 @@ pub(crate) fn run_command(app: &mut App, ctx: &egui::Context, id: &str, act: &mu
         }
         "undo" => app.undo_action(),
         "redo" => app.redo_action(),
-        "find" => app.find_open = true,
-        "advsearch" => app.x.adv_open = true,
+        "find" => app.find_open = crate::winframe::ask("find_open"),
+        "advsearch" => app.x.adv_open = crate::winframe::ask("adv_open"),
         "searchall" => {
-            app.x.sall_open = true;
+            app.x.sall_open = crate::winframe::ask("sall_open");
             app.x.sall_focus = true;
         }
         "jump" => {
-            app.x.jump_open = true;
+            app.x.jump_open = crate::winframe::ask("jump_open");
             app.x.jump_q.clear();
             app.x.jump_sel = 0;
         }
-        "guide" => app.help_open = true,
+        "guide" => app.help_open = crate::winframe::ask("help_open"),
         "owner" => {
             app.x.settings_page = crate::look::SETTINGS_PAGES.iter().position(|p| *p == "Tree, backups and microphone").unwrap_or(0);
-            app.x.settings_open = true;
+            app.x.settings_open = crate::winframe::ask("settings_open");
         }
-        "feedback" => app.x.feedback = Some(crate::feedback::Feedback::new()),
+        "feedback" => app.x.feedback = crate::winframe::some("feedback", crate::feedback::Feedback::new()),
         "tour" => app.x.tour_list = true,
         "wiki" => ctx.open_url(egui::OpenUrl::new_tab("https://github.com/dgmcint/Gilded-Roots/wiki")),
         v if v.starts_with("view:") => {

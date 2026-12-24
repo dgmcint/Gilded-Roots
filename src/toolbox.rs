@@ -13,7 +13,7 @@ impl App {
         }
         let mut open = true;
         let (w, h) = (760.0, 560.0);
-        crate::look::window(crate::look::wtitle(crate::i18n::tr("Tools")))
+        crate::look::window_of("tools_open", crate::look::wtitle(crate::i18n::tr("Tools")))
             .id(egui::Id::new("tools_window"))
             .open(&mut open)
             .collapsible(false)
@@ -72,7 +72,7 @@ impl App {
     pub(crate) fn tools_window_item(&mut self, ui: &mut egui::Ui, page: usize) {
         ui.separator();
         if ui.button(crate::i18n::tr("Open in a window that stays open")).clicked() {
-            self.x.tools_open = true;
+            self.x.tools_open = crate::winframe::ask("tools_open");
             self.x.tools_page = page;
             ui.close_menu();
         }
@@ -89,15 +89,15 @@ impl App {
         }
         ui.separator();
         if ui.add(menu_item(crate::i18n::tr("Research to-do list..."), "F8")).clicked() {
-            self.x.todo_open = true;
+            self.x.todo_open = crate::winframe::ask("todo_open");
             ui.close_menu();
         }
         if ui.button(crate::i18n::tr("Research journal...")).clicked() {
-            self.x.journal_open = true;
+            self.x.journal_open = crate::winframe::ask("journal_open");
             ui.close_menu();
         }
         if ui.add(menu_item(crate::i18n::tr("Research notepad..."), "F10")).clicked() {
-            self.x.notepad_open = true;
+            self.x.notepad_open = crate::winframe::ask("notepad_open");
             ui.close_menu();
         }
         ui.separator();
@@ -125,7 +125,7 @@ impl App {
         // privacy and paper are chosen in the Print window (File > Print), with everything
         // else about printing
         if ui.button(crate::i18n::tr("Report designer (make your own)...")).clicked() {
-            self.x.designer_open = true;
+            self.x.designer_open = crate::winframe::ask("designer_open");
             ui.close_menu();
         }
         ui.menu_button(crate::i18n::tr("Forms"), |ui| {
@@ -175,7 +175,7 @@ impl App {
             }
             ui.separator();
             if ui.button(crate::i18n::tr("Census forms...")).on_hover_text(crate::i18n::tr("United States 1790-1950, Canada 1851-1931, United Kingdom 1841-1921")).clicked() {
-                self.x.census.open = true;
+                self.x.census.open = crate::winframe::ask("census.open");
                 ui.close_menu();
             }
         });
@@ -233,7 +233,7 @@ impl App {
     /// and duplicates.
     pub(crate) fn tools_calc(&mut self, ui: &mut egui::Ui, _act: &mut Option<Action>) {
         if ui.button(crate::i18n::tr("Date calculator...")).on_hover_text(crate::i18n::tr("Age on a date, birth year from an age, days between dates, day of the week")).clicked() {
-            self.x.calc_open = true;
+            self.x.calc_open = crate::winframe::ask("calc_open");
             ui.close_menu();
         }
         if ui.button(crate::i18n::tr("Tombstone calculator...")).on_hover_text(crate::i18n::tr("Work out a birth date from the death date and the age on a gravestone")).clicked() {
@@ -241,7 +241,7 @@ impl App {
             ui.close_menu();
         }
         if ui.button(crate::i18n::tr("Soundex...")).on_hover_text(crate::i18n::tr("The sound-alike code of a surname, and the surnames in this tree that share it")).clicked() {
-            self.x.soundex_open = true;
+            self.x.soundex_open = crate::winframe::ask("soundex_open");
             if self.x.soundex_q.is_empty() {
                 if let Some(p) = self.sel.and_then(|i| self.db.people.get(&i)) {
                     self.x.soundex_q = p.surname.clone();
@@ -250,19 +250,19 @@ impl App {
             ui.close_menu();
         }
         if ui.button(crate::i18n::tr("Relationship calculator...")).on_hover_text(crate::i18n::tr("How two people are related: 2nd cousin, once removed and so on")).clicked() {
-            self.rel_open = true;
+            self.rel_open = crate::winframe::ask("rel_open");
             if self.rel_a.is_none() {
                 self.rel_a = self.sel;
             }
             ui.close_menu();
         }
         if ui.button(crate::i18n::tr("Family statistics...")).clicked() {
-            self.x.stats_open = true;
+            self.x.stats_open = crate::winframe::ask("stats_open");
             ui.close_menu();
         }
         ui.separator();
         if ui.add(menu_item(crate::i18n::tr("Data checker..."), "F7")).clicked() {
-            self.check_open = true;
+            self.check_open = crate::winframe::ask("check_open");
             ui.close_menu();
         }
     }
@@ -271,11 +271,11 @@ impl App {
     /// places, memories, groups and historical events.
     pub(crate) fn tools_lists(&mut self, ui: &mut egui::Ui, _act: &mut Option<Action>) {
         if ui.button(crate::i18n::tr("Sources and repositories...")).clicked() {
-            self.src_open = true;
+            self.src_open = crate::winframe::ask("src_open");
             ui.close_menu();
         }
         if ui.add(menu_item(crate::i18n::tr("Places..."), "F9")).clicked() {
-            self.x.places_open = true;
+            self.x.places_open = crate::winframe::ask("places_open");
             ui.close_menu();
         }
         if ui.button(crate::i18n::tr("Memories (photos, documents, stories)")).clicked() {
@@ -283,15 +283,15 @@ impl App {
             ui.close_menu();
         }
         if ui.button(crate::i18n::tr("Groups (focus and filter)...")).on_hover_text(crate::i18n::tr("Pick out a set of people by relationship or by what is recorded, then show, print, export or split them off")).clicked() {
-            self.x.groups_open = true;
+            self.x.groups_open = crate::winframe::ask("groups_open");
             ui.close_menu();
         }
         if ui.button(crate::i18n::tr("Historical events...")).clicked() {
-            self.x.hist_open = true;
+            self.x.hist_open = crate::winframe::ask("hist_open");
             ui.close_menu();
         }
         if ui.add(menu_item(crate::i18n::tr("Research to-do list..."), "F8")).clicked() {
-            self.x.todo_open = true;
+            self.x.todo_open = crate::winframe::ask("todo_open");
             ui.close_menu();
         }
     }
@@ -300,21 +300,21 @@ impl App {
     /// versions, backups and where the tree is kept.
     pub(crate) fn tools_tree(&mut self, ui: &mut egui::Ui, _act: &mut Option<Action>) {
         if ui.add_enabled(!self.db.people.is_empty(), egui::Button::new(crate::i18n::tr("Renumber people..."))).on_hover_text(crate::i18n::tr("Give everyone new ID numbers 1, 2, 3..., starting with the home person")).clicked() {
-            self.x.renum_open = true;
+            self.x.renum_open = crate::winframe::ask("renum_open");
             self.x.renum_preview = None;
             ui.close_menu();
         }
         if ui.button(crate::i18n::tr("Sort media into person folders...")).on_hover_text(crate::i18n::tr("Put each person's photos, documents and recordings in a folder named after them, inside the media folder")).clicked() {
-            self.x.folders_open = true;
+            self.x.folders_open = crate::winframe::ask("folders_open");
             self.x.folders_plan = None;
             ui.close_menu();
         }
         if ui.button(crate::i18n::tr("History of changes...")).clicked() {
-            self.x.history_open = true;
+            self.x.history_open = crate::winframe::ask("history_open");
             ui.close_menu();
         }
         if ui.button(crate::i18n::tr("Saved versions (daily copies)...")).clicked() {
-            self.x.ver_open = true;
+            self.x.ver_open = crate::winframe::ask("ver_open");
             ui.close_menu();
         }
         if ui.add_enabled(backup_path().exists(), egui::Button::new(crate::i18n::tr("Restore previous tree"))).clicked() {
@@ -338,7 +338,7 @@ impl App {
     pub(crate) fn tools_backups(&mut self, ui: &mut egui::Ui) {
         // Back up now sits just above this menu in File, so it is not repeated here
         if ui.button(crate::i18n::tr("Backup settings...")).clicked() {
-            self.x.backup_open = true;
+            self.x.backup_open = crate::winframe::ask("backup_open");
             ui.close_menu();
         }
         if ui.button(crate::i18n::tr("Check backups...")).clicked() {

@@ -183,7 +183,7 @@ impl App {
         let mut print = false;
         let mut group = false;
         let custom = self.db.custom_kinds(false);
-        crate::look::window(crate::look::wtitle(tr("Advanced search"))).open(&mut open).default_size([880.0, 560.0]).show(ctx, |ui| {
+        crate::look::window_of("adv_open", crate::look::wtitle(tr("Advanced search"))).open(&mut open).default_size([880.0, 560.0]).show(ctx, |ui| {
             ui.columns(2, |c| {
                 let ui = &mut c[0];
                 ui.label(RichText::new(tr("Find people who match all of these. Leave a box empty when it does not matter.")).small().color(crate::settings::soft_text(ui)));

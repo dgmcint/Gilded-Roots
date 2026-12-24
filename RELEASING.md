@@ -86,6 +86,19 @@ The Windows installer keeps the same AppId in every version, so a new version in
 Nobody's family tree is touched: it lives in `Documents/Gilded Roots`, which installing or uninstalling never
 removes.
 
+## Release notes for 1.5.1 (paste into the release description)
+
+```
+Gilded Roots 1.5.1
+
+Free, offline family history for Windows, Mac and Linux. No account, no subscription, nothing uploaded.
+
+What's new
+- The windows inside Gilded Roots now have ordinary buttons at the top right: minimize, expand and close.
+  An expanded window fills the program, and the same button puts it back. A minimized window waits as a
+  small bar at the bottom left; click it to bring it back.
+```
+
 ## Release notes for 1.5.0 (paste into the release description)
 
 ```

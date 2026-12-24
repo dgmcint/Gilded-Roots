@@ -20,7 +20,7 @@ impl App {
         if w.root != root {
             *w = State { root, tile_a4: w.tile_a4, ..State::default() };
         }
-        w.open = true;
+        w.open = crate::winframe::ask("wall.open");
     }
 
     pub(crate) fn wallchart_window(&mut self, ctx: &egui::Context) {
@@ -49,7 +49,7 @@ impl App {
         let mut save: Option<bool> = None;
         let who = self.db.label(root);
         let room = ctx.screen_rect().size() - vec2(60.0, 90.0);
-        crate::look::window(crate::look::wtitle(tr("Wall chart"))).open(&mut open).default_size([room.x.min(1180.0), room.y.min(760.0)]).min_width(700.0).show(ctx, |ui| {
+        crate::look::window_of("wall.open", crate::look::wtitle(tr("Wall chart"))).open(&mut open).default_size([room.x.min(1180.0), room.y.min(760.0)]).min_width(700.0).show(ctx, |ui| {
             // the choices on the left, the sheet in all the rest
             let full = ui.available_rect_before_wrap();
             ui.allocate_rect(full, Sense::hover());

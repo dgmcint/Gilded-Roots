@@ -40,14 +40,14 @@ impl App {
         });
         for n in pressed {
             match n {
-                100 => self.x.settings_open = !self.x.settings_open,
+                100 => self.x.settings_open = crate::winframe::toggle("settings_open", self.x.settings_open),
                 101 => {
                     *act = Some(self.print_action())
                 }
                 102 => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
-                1 => self.help_open = !self.help_open,
+                1 => self.help_open = crate::winframe::toggle("help_open", self.help_open),
                 2 if self.sel.is_some() && self.editing.is_none() => *act = Some(Action::EditStart),
-                3 => self.find_open = true,
+                3 => self.find_open = crate::winframe::ask("find_open"),
                 4 => {
                     self.x.jump_open = !self.x.jump_open;
                     self.x.jump_q.clear();
@@ -67,15 +67,15 @@ impl App {
                         View::Home => View::Family,
                     }
                 }
-                7 => self.check_open = true,
-                8 => self.x.todo_open = !self.x.todo_open,
-                9 => self.x.places_open = !self.x.places_open,
-                10 => self.x.notepad_open = !self.x.notepad_open,
+                7 => self.check_open = crate::winframe::ask("check_open"),
+                8 => self.x.todo_open = crate::winframe::toggle("todo_open", self.x.todo_open),
+                9 => self.x.places_open = crate::winframe::toggle("places_open", self.x.places_open),
+                10 => self.x.notepad_open = crate::winframe::toggle("notepad_open", self.x.notepad_open),
                 11 => {
                     let fs = ctx.input(|i| i.viewport().fullscreen.unwrap_or(false));
                     ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(!fs));
                 }
-                12 => self.x.history_open = !self.x.history_open,
+                12 => self.x.history_open = crate::winframe::toggle("history_open", self.x.history_open),
                 _ => {}
             }
         }
@@ -249,57 +249,57 @@ impl App {
                 self.view = v
             }
             Jump::Window(w) => match w {
-                "todo" => self.x.todo_open = true,
-                "notepad" => self.x.notepad_open = true,
+                "todo" => self.x.todo_open = crate::winframe::ask("todo_open"),
+                "notepad" => self.x.notepad_open = crate::winframe::ask("notepad_open"),
                 "searchall" => {
-                    self.x.sall_open = true;
+                    self.x.sall_open = crate::winframe::ask("sall_open");
                     self.x.sall_focus = true;
                 }
                 "todo_add" => {
-                    self.x.todo_open = true;
+                    self.x.todo_open = crate::winframe::ask("todo_open");
                     self.view = View::Person;
                 }
-                "places" => self.x.places_open = true,
-                "history" => self.x.history_open = true,
-                "versions" => self.x.ver_open = true,
-                "journal" => self.x.journal_open = true,
-                "stats" => self.x.stats_open = true,
+                "places" => self.x.places_open = crate::winframe::ask("places_open"),
+                "history" => self.x.history_open = crate::winframe::ask("history_open"),
+                "versions" => self.x.ver_open = crate::winframe::ask("ver_open"),
+                "journal" => self.x.journal_open = crate::winframe::ask("journal_open"),
+                "stats" => self.x.stats_open = crate::winframe::ask("stats_open"),
                 "tomb" => self.open_tombstone(self.sel),
-                "census" => self.x.census.open = true,
-                "designer" => self.x.designer_open = true,
-                "trees" => self.x.trees_open = true,
-                "hist" => self.x.hist_open = true,
+                "census" => self.x.census.open = crate::winframe::ask("census.open"),
+                "designer" => self.x.designer_open = crate::winframe::ask("designer_open"),
+                "trees" => self.x.trees_open = crate::winframe::ask("trees_open"),
+                "hist" => self.x.hist_open = crate::winframe::ask("hist_open"),
                 "archive_save" => self.save_archive_pick(),
                 "record_save" => self.save_family_record_pick(),
                 "website" => self.web_open(),
                 "ged7" => self.export7(false, false),
                 "archive_open" => self.open_archive_pick(),
-                "backup" => self.x.backup_open = true,
+                "backup" => self.x.backup_open = crate::winframe::ask("backup_open"),
                 "practice" => self.start_practice(),
                 "story" => {
                     if let Some(s) = self.sel {
-                        self.x.story = Some(StoryEdit { who: s, idx: None, title: String::new(), text: String::new() });
+                        self.x.story = crate::winframe::some("story", StoryEdit { who: s, idx: None, title: String::new(), text: String::new() });
                     }
                 }
-                "sources" => self.src_open = true,
-                "check" => self.check_open = true,
-                "feedback" => self.x.feedback = Some(crate::feedback::Feedback::new()),
+                "sources" => self.src_open = crate::winframe::ask("src_open"),
+                "check" => self.check_open = crate::winframe::ask("check_open"),
+                "feedback" => self.x.feedback = crate::winframe::some("feedback", crate::feedback::Feedback::new()),
                 "dups" => {
                     self.dups = self.db.duplicate_pairs().into_iter().filter(|x| !self.dup_ignore.contains(&(x.0, x.1))).collect();
-                    self.dup_open = true;
+                    self.dup_open = crate::winframe::ask("dup_open");
                 }
-                "rel" => self.rel_open = true,
-                "home" => self.home_pick = Some(String::new()),
-                "letters" => self.x.letters_open = true,
+                "rel" => self.rel_open = crate::winframe::ask("rel_open"),
+                "home" => self.home_pick = crate::winframe::some("home_pick", String::new()),
+                "letters" => self.x.letters_open = crate::winframe::ask("letters_open"),
                 "albums" => {
                     self.view = View::Memories;
                     self.settings.mem_kind = crate::memories::ALBUMS;
                     self.x.album = None;
                 }
-                "groups" => self.x.groups_open = true,
-                "calc" => self.x.calc_open = true,
-                "nfr" => self.x.nfr_open = true,
-                "soundex" => self.x.soundex_open = true,
+                "groups" => self.x.groups_open = crate::winframe::ask("groups_open"),
+                "calc" => self.x.calc_open = crate::winframe::ask("calc_open"),
+                "nfr" => self.x.nfr_open = crate::winframe::ask("nfr_open"),
+                "soundex" => self.x.soundex_open = crate::winframe::ask("soundex_open"),
                 w if w.starts_with("list") => {
                     if let Ok(i) = w[4..].parse::<usize>() {
                         let html = self.list_html(i);
@@ -307,24 +307,24 @@ impl App {
                     }
                 }
                 "find_id" => {
-                    self.find_open = true;
+                    self.find_open = crate::winframe::ask("find_open");
                     self.x.find_mode = 1;
                 }
                 "find_couple" => {
-                    self.find_open = true;
+                    self.find_open = crate::winframe::ask("find_open");
                     self.x.find_mode = 2;
                 }
                 "renum" => {
-                    self.x.renum_open = true;
+                    self.x.renum_open = crate::winframe::ask("renum_open");
                     self.x.renum_preview = None;
                 }
-                "import" => self.imp_open = true,
-                "gedcom" => self.x.ged_open = true,
-                "adv" => self.x.adv_open = true,
-                "title" => self.x.title_open = true,
+                "import" => self.imp_open = crate::winframe::ask("imp_open"),
+                "gedcom" => self.x.ged_open = crate::winframe::ask("ged_open"),
+                "adv" => self.x.adv_open = crate::winframe::ask("adv_open"),
+                "title" => self.x.title_open = crate::winframe::ask("title_open"),
                 "backup_now" => self.backup_now(true),
                 "export" => self.export(false),
-                "help" => self.help_open = true,
+                "help" => self.help_open = crate::winframe::ask("help_open"),
                 "undo" => self.undo_action(),
                 "redo" => self.redo_action(),
                 _ => {}
@@ -362,7 +362,7 @@ impl App {
         let mut pick: Option<usize> = if enter && n > 0 { Some(self.x.jump_sel.min(n - 1)) } else { None };
         let mut close = esc;
         let cur = self.x.jump_sel;
-        crate::look::window(crate::look::wtitle(crate::i18n::tr("Quick jump")))
+        crate::look::window_of("jump_open", crate::look::wtitle(crate::i18n::tr("Quick jump")))
             .title_bar(false)
             .collapsible(false)
             .resizable(false)

@@ -216,7 +216,7 @@ impl App {
                     ui.close_menu();
                 }
                 if ui.button(crate::i18n::tr("Write a story...")).clicked() {
-                    self.x.story = Some(StoryEdit { who: id, idx: None, title: String::new(), text: String::new() });
+                    self.x.story = crate::winframe::some("story", StoryEdit { who: id, idx: None, title: String::new(), text: String::new() });
                     ui.close_menu();
                 }
                 if self.rec.is_none() && ui.button(crate::i18n::tr("Record a spoken story")).clicked() {

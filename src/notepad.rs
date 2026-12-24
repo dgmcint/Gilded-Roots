@@ -141,7 +141,7 @@ impl App {
         let mut print: Option<String> = None;
         let mut open_person: Option<u32> = None;
         let sel = self.sel.filter(|s| self.db.people.contains_key(s));
-        crate::look::window(crate::look::wtitle(tr("Research notepad"))).id(egui::Id::new("notepad")).open(&mut open).default_size([520.0, 460.0]).min_width(360.0).show(ctx, |ui| {
+        crate::look::window_of("notepad_open", crate::look::wtitle(tr("Research notepad"))).id(egui::Id::new("notepad")).open(&mut open).default_size([520.0, 460.0]).min_width(360.0).show(ctx, |ui| {
             // the pages, as tabs
             ui.horizontal_wrapped(|ui| {
                 let pages: Vec<(u32, String)> = self.db.notepad.iter().map(|p| (p.id, p.title.clone())).collect();
@@ -164,11 +164,14 @@ impl App {
                 changed |= ui.add(egui::TextEdit::singleline(&mut self.db.notepad[ix].title).desired_width(220.0)).changed();
                 ui.label(RichText::new(crate::i18n::trf("Started {}", &["Started ", ""], &[nice_day(&self.db.notepad[ix].day)])).small().weak());
             });
+            // a page long enough to fill the window when it is expanded
+            let line = egui::TextStyle::Body.resolve(ui.style()).size * 1.25;
+            let page_rows = (((ui.available_height() - 200.0) / line) as usize).max(14);
             let out = crate::richnote::edit(
                 ui,
                 egui::Id::new(("notepad_text", self.x.notepad_page)),
                 &mut self.db.notepad[ix].text,
-                14,
+                page_rows,
                 tr("Jot things down as you research: what you looked at, names to follow up, call numbers..."),
             );
             changed |= out.response.changed();

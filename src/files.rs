@@ -53,7 +53,7 @@ impl App {
         } else {
             format!("Photos and recordings: {} file(s) are not in the backup yet. Use File > Back up now.", gap)
         };
-        self.verify_open = true;
+        self.verify_open = crate::winframe::ask("verify_open");
     }
 
     pub(crate) fn read_ged(&mut self) -> Option<Db> {
@@ -63,7 +63,7 @@ impl App {
         match read_ged_file(&path) {
             Ok((db, rep)) => {
                 self.report = Some(rep);
-                self.report_open = true;
+                self.report_open = crate::winframe::ask("report_open");
                 Some(db)
             }
             Err(e) => {
@@ -618,7 +618,7 @@ impl App {
         let tr = crate::i18n::tr;
         let mut open = true;
         let mut close = false;
-        crate::look::window(crate::look::wtitle(tr("GEDCOM: import and export"))).id(egui::Id::new("gedcom_window")).open(&mut open).collapsible(false).resizable(false).default_width(520.0).show(ctx, |ui| {
+        crate::look::window_of("ged_open", crate::look::wtitle(tr("GEDCOM: import and export"))).id(egui::Id::new("gedcom_window")).open(&mut open).collapsible(false).resizable(false).default_width(520.0).show(ctx, |ui| {
             ui.label(RichText::new(tr("GEDCOM is the file every family history program and website can read and write.")).small().weak());
             ui.add_space(6.0);
             let section = |ui: &mut egui::Ui, title: &str, note: &str, add: &mut dyn FnMut(&mut egui::Ui)| {
@@ -643,7 +643,7 @@ impl App {
             head(ui, tr("Import: bring a tree in"), tr("Adds people from another program or website's file to Gilded Roots."));
             section(ui, tr("From a file"), tr("A GEDCOM file (5.5, 5.5.1 or 7), a GEDZIP, or another program's file."), &mut |ui| {
                 if ui.button(tr("Import a tree...")).clicked() {
-                    self.imp_open = true;
+                    self.imp_open = crate::winframe::ask("imp_open");
                     close = true;
                 }
             });

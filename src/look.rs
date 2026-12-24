@@ -281,10 +281,16 @@ pub(crate) fn note_screen(ctx: &egui::Context) {
 }
 
 /// A Gilded Roots window: it opens in the middle of the program's window (and can then be moved).
-pub(crate) fn window(title: impl Into<egui::WidgetText>) -> egui::Window<'static> {
+pub(crate) fn window<'o>(title: impl Into<egui::WidgetText>) -> crate::winframe::Win<'o> {
+    window_of("", title)
+}
+
+/// The same with a name, so that opening it again from a menu brings it back when it is minimized or
+/// behind others (see `winframe::ask`).
+pub(crate) fn window_of<'o>(name: &'static str, title: impl Into<egui::WidgetText>) -> crate::winframe::Win<'o> {
     let v = SCREEN_MIDDLE.load(std::sync::atomic::Ordering::Relaxed);
     let mid = egui::pos2(f32::from_bits((v >> 32) as u32), f32::from_bits(v as u32));
-    let w = egui::Window::new(title);
+    let w = crate::winframe::new(name, title);
     if v == 0 { w } else { w.pivot(egui::Align2::CENTER_CENTER).default_pos(mid) }
 }
 
@@ -406,7 +412,7 @@ impl App {
         // as tall as the screen allows, so the pages fit without scrolling
         let h = (ctx.screen_rect().height() - 110.0).clamp(560.0, 820.0);
         let w = 900.0;
-        crate::look::window(crate::look::wtitle(crate::i18n::tr("Settings")))
+        crate::look::window_of("settings_open", crate::look::wtitle(crate::i18n::tr("Settings")))
             .id(egui::Id::new("settings_window"))
             .open(&mut open)
             .collapsible(false)
@@ -858,7 +864,7 @@ impl App {
                 section(ui, tr("Your tree and its backups"), &mut |ui| {
                     ui.label(RichText::new(tr("Where your tree is kept, how often it is backed up, how many backups to keep, and a second backup folder (a USB drive, say).")).small());
                     if ui.button(tr("Where my tree is kept...")).clicked() {
-                        self.show_loc = true;
+                        self.show_loc = crate::winframe::ask("show_loc");
                     }
                 });
                 section(ui, tr("If this drive is lost"), &mut |ui| {

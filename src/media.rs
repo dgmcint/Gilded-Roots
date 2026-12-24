@@ -442,7 +442,7 @@ impl App {
         };
         let label_cache: HashMap<u32, String> = self.db.people.get(&pid).and_then(|p| p.media.get(idx)).map(|m| m.faces.iter().map(|f| (f.who, self.db.label(f.who))).collect()).unwrap_or_default();
         let lc = label_cache;
-        crate::look::window(crate::look::wtitle(crate::i18n::tr("Photo"))).open(&mut open).default_size([720.0, 640.0]).show(ctx, |ui| {
+        crate::look::window_of("viewer", crate::look::wtitle(crate::i18n::tr("Photo"))).open(&mut open).default_size([720.0, 640.0]).show(ctx, |ui| {
             // the person can be gone (Undo, or deleted elsewhere) while their photo is open
             let Some(p) = self.db.people.get_mut(&pid) else { return };
             let imgs: Vec<usize> = p.media.iter().enumerate().filter(|(_, m)| is_image(&m.file)).map(|(i, _)| i).collect();
@@ -668,7 +668,7 @@ impl App {
             self.viewing = None;
         }
         if let Some(n) = nav {
-            self.viewing = Some((pid, n));
+            self.viewing = crate::winframe::some("viewer", (pid, n));
         }
         if let Some(f) = portrait {
             if let Some(p) = self.db.people.get_mut(&pid) {
@@ -890,7 +890,7 @@ impl App {
                         }
                         if ui.button(crate::i18n::tr("Write a story...")).clicked() {
                             if let Some(s) = self.sel {
-                                self.x.story = Some(StoryEdit { who: s, idx: None, title: String::new(), text: String::new() });
+                                self.x.story = crate::winframe::some("story", StoryEdit { who: s, idx: None, title: String::new(), text: String::new() });
                             }
                             ui.close_menu();
                         }
@@ -1348,7 +1348,7 @@ impl App {
         if let Some((who, i)) = story_open {
             if let Some(m) = self.db.people.get(&who).and_then(|p| p.media.get(i)) {
                 let text = safe_media_path(&m.file).and_then(|p| std::fs::read_to_string(p).ok()).unwrap_or_default();
-                self.x.story = Some(StoryEdit { who, idx: Some(i), title: m.caption.clone(), text });
+                self.x.story = crate::winframe::some("story", StoryEdit { who, idx: Some(i), title: m.caption.clone(), text });
             }
         }
     }
@@ -1491,7 +1491,7 @@ impl App {
                                     self.x.gal_sel.insert((*id, *i));
                                 }
                             } else {
-                                self.viewing = Some((*id, *i));
+                                self.viewing = crate::winframe::some("viewer", (*id, *i));
                             }
                         }
                     } else {
@@ -1533,7 +1533,7 @@ impl App {
                             } else if is_pdf(&m.file) {
                                 *pdf_req = Some((mfile(&m.file), title.clone()));
                             } else if *kind == 1 && m.thumb.is_empty() && !m.file.is_empty() {
-                                self.viewing = Some((*id, *i));
+                                self.viewing = crate::winframe::some("viewer", (*id, *i));
                             } else if !m.file.is_empty() {
                                 crate::docview::open(&m.file, title, "");
                             }
@@ -1577,7 +1577,7 @@ impl App {
         let mut open = true;
         let mut save = false;
         let who = self.db.people.get(&st.who).map(styled_name).unwrap_or_default();
-        crate::look::window(crate::look::wtitle(crate::i18n::trf("Story about {}", &["Story about ", ""], std::slice::from_ref(&(who))))).id(egui::Id::new("story_win")).open(&mut open).default_size([620.0, 520.0]).show(ctx, |ui| {
+        crate::look::window_of("story", crate::look::wtitle(crate::i18n::trf("Story about {}", &["Story about ", ""], std::slice::from_ref(&(who))))).id(egui::Id::new("story_win")).open(&mut open).default_size([620.0, 520.0]).show(ctx, |ui| {
             ui.add(egui::TextEdit::singleline(&mut st.title).hint_text(crate::i18n::tr("Title, for example \"How Grandpa met Grandma\"")).font(egui::TextStyle::Heading).desired_width(f32::INFINITY));
             ui.add_space(4.0);
             egui::ScrollArea::vertical().max_height(400.0).show(ui, |ui| {

@@ -7,7 +7,7 @@ impl App {
     pub(crate) fn source_windows(&mut self, ctx: &egui::Context, act: &mut Option<Action>) {
         if let Some(id) = self.src_pick.take() {
             if self.db.sources.contains_key(&id) {
-                self.src_open = true;
+                self.src_open = crate::winframe::ask("src_open");
                 self.src_tab = 0;
                 self.src_sel = Some(id);
                 self.src_confirm = false;
@@ -34,7 +34,7 @@ impl App {
                 }
                 n
             };
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Sources and repositories"))).open(&mut open).default_size([900.0, 560.0]).show(ctx, |ui| {
+            crate::look::window_of("src_open", crate::look::wtitle(crate::i18n::tr("Sources and repositories"))).open(&mut open).default_size([900.0, 560.0]).show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     if ui.selectable_label(self.src_tab == 0, crate::i18n::trf("Sources ({})", &["Sources (", ")"], &[(self.db.sources.len()).to_string()])).clicked() {
                         self.src_tab = 0;

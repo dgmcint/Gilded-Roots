@@ -27,7 +27,7 @@ impl App {
         let home = self.db.home.filter(|h| self.db.people.contains_key(h)).map(|h| self.db.label(h));
         let n = self.db.people.len();
         let nf = self.db.fams.len();
-        crate::look::window(crate::look::wtitle(crate::i18n::tr("Renumber people"))).open(&mut open).collapsible(false).resizable(false).default_width(560.0).show(ctx, |ui| {
+        crate::look::window_of("renum_open", crate::look::wtitle(crate::i18n::tr("Renumber people"))).open(&mut open).collapsible(false).resizable(false).default_width(560.0).show(ctx, |ui| {
             ui.label(crate::i18n::tr("Give everyone new ID numbers 1, 2, 3... with no gaps. Families get new numbers 1, 2, 3... too."));
             ui.label(RichText::new(crate::i18n::tr("Nothing else changes: names, dates, links, sources and photos all stay as they are.")).small().weak());
             ui.add_space(6.0);
@@ -102,7 +102,7 @@ impl App {
         let mut load: Option<String> = None;
         let mut restore_all: Option<String> = None;
         let mut bring_back: Option<u32> = None;
-        crate::look::window(crate::look::wtitle(crate::i18n::tr("Saved versions"))).open(&mut open).default_size([760.0, 540.0]).show(ctx, |ui| {
+        crate::look::window_of("ver_open", crate::look::wtitle(crate::i18n::tr("Saved versions"))).open(&mut open).default_size([760.0, 540.0]).show(ctx, |ui| {
             ui.label(RichText::new(crate::i18n::tr("A copy of your tree is kept each day you use the program (the last 14 days). Pick a day to see what was different then.")).small().weak());
             ui.separator();
             egui::SidePanel::left("ver_list").resizable(false).exact_width(200.0).show_inside(ui, |ui| {
@@ -217,7 +217,7 @@ impl App {
         let mut open = true;
         let mut go_undo = 0usize;
         let mut go_redo = 0usize;
-        crate::look::window(crate::look::wtitle(crate::i18n::tr("History of changes"))).open(&mut open).default_size([460.0, 520.0]).show(ctx, |ui| {
+        crate::look::window_of("history_open", crate::look::wtitle(crate::i18n::tr("History of changes"))).open(&mut open).default_size([460.0, 520.0]).show(ctx, |ui| {
             ui.label(RichText::new(crate::i18n::tr("Newest first. Click a change to go back to just before it. Nothing is lost: you can redo forward again.")).small().weak());
             ui.separator();
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
@@ -384,7 +384,7 @@ impl App {
             ui.vertical_centered(|ui| {
                 ui.set_max_width(640.0);
                 if card(ui, crate::i18n::tr("Import an existing family tree"), crate::i18n::tr("Bring in your research from Ancestry, FamilySearch, MyHeritage, RootsMagic, Legacy, PAF or any program that saves GEDCOM (.ged) files. PAF 5 .paf files can be opened directly. You get a full report of what came across.")) {
-                    self.imp_open = true;
+                    self.imp_open = crate::winframe::ask("imp_open");
                 }
                 ui.horizontal(|ui| {
                     if ui.link(if self.x.paf_help { crate::i18n::tr("Hide the PAF help") } else { crate::i18n::tr("Coming from PAF? Show me how") }).clicked() {
@@ -652,7 +652,7 @@ impl App {
         if self.x.backup_open {
             let mut open = true;
             let mut changed = false;
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Backup settings"))).open(&mut open).resizable(false).show(ctx, |ui| {
+            crate::look::window_of("backup_open", crate::look::wtitle(crate::i18n::tr("Backup settings"))).open(&mut open).resizable(false).show(ctx, |ui| {
                 ui.set_max_width(480.0);
                 ui.label(RichText::new(crate::i18n::tr("Automatic backups")).strong());
                 ui.horizontal(|ui| {
@@ -698,7 +698,7 @@ impl App {
                         self.run_verify();
                     }
                     if ui.button(crate::i18n::tr("Saved versions...")).clicked() {
-                        self.x.ver_open = true;
+                        self.x.ver_open = crate::winframe::ask("ver_open");
                     }
                 });
             });
@@ -736,7 +736,7 @@ impl App {
         let trees = other_trees();
         let now = unix_secs();
         let opened: HashMap<String, u64> = self.settings.recent_trees.iter().cloned().collect();
-        crate::look::window(crate::look::wtitle(crate::i18n::tr("Family trees"))).open(&mut open).resizable(false).show(ctx, |ui| {
+        crate::look::window_of("trees_open", crate::look::wtitle(crate::i18n::tr("Family trees"))).open(&mut open).resizable(false).show(ctx, |ui| {
             ui.set_max_width(620.0);
             ui.label(crate::i18n::tr("Keep separate research projects apart: your own family, your spouse's, a client's, a one-name study. Each tree has its own people, photos and backups."));
             ui.add_space(6.0);
@@ -848,7 +848,7 @@ impl App {
         let mut sd = show_done;
         let mut ids: Vec<u32> = self.db.people.iter().filter(|(_, p)| !p.todos.is_empty()).map(|(i, _)| *i).collect();
         ids.sort_by(|a, b| self.db.people[a].name.cmp(&self.db.people[b].name));
-        crate::look::window(crate::look::wtitle(crate::i18n::tr("Research to-do list"))).open(&mut open).default_size([560.0, 520.0]).show(ctx, |ui| {
+        crate::look::window_of("todo_open", crate::look::wtitle(crate::i18n::tr("Research to-do list"))).open(&mut open).default_size([560.0, 520.0]).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(crate::i18n::trf("{} open task(s)", &["", " open task(s)"], &[(total_open).to_string()])).strong());
                 ui.add(egui::TextEdit::singleline(&mut find).hint_text(crate::i18n::tr("Filter by task or name")).desired_width(200.0));
@@ -928,7 +928,7 @@ impl App {
         let mut rename = self.x.places_rename.clone();
         let mut do_rename: Option<(String, String)> = None;
         let mut go: Option<u32> = None;
-        crate::look::window(crate::look::wtitle(crate::i18n::tr("Places"))).open(&mut open).default_size([860.0, 560.0]).show(ctx, |ui| {
+        crate::look::window_of("places_open", crate::look::wtitle(crate::i18n::tr("Places"))).open(&mut open).default_size([860.0, 560.0]).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(crate::i18n::trf("{} different places", &["", " different places"], &[(uses.len()).to_string()])).strong());
                 ui.add(egui::TextEdit::singleline(&mut find).hint_text(crate::i18n::tr("Search places")).desired_width(220.0));

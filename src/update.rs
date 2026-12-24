@@ -139,7 +139,7 @@ impl App {
         if self.x.title_open {
             let mut open = true;
             let mut done = false;
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Tree title"))).id(egui::Id::new("tree_title_win")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
+            crate::look::window_of("title_open", crate::look::wtitle(crate::i18n::tr("Tree title"))).id(egui::Id::new("tree_title_win")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
                 ui.label(crate::i18n::tr("A name for this tree, shown in the window's title bar and on the Home tab."));
                 let r = ui.add(egui::TextEdit::singleline(&mut self.x.title_edit).hint_text(crate::i18n::tr("e.g. McIntosh Family Tree")).desired_width(320.0));
                 // the typing goes straight into the box when the window opens
@@ -421,7 +421,7 @@ impl App {
         self.album_ask(ctx);
         if let Some((p, t)) = self.x.pdf_req.take() {
             match pdfview::PdfView::open(&p, &t) {
-                Ok(v) => self.x.pdf = Some(v),
+                Ok(v) => self.x.pdf = crate::winframe::some("pdf", v),
                 Err(e) => {
                     self.status = crate::i18n::trf("{} Opening it in your PDF app instead.", &["", " Opening it in your PDF app instead."], std::slice::from_ref(&(e)));
                     open_path(&p);
