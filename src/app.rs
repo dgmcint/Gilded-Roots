@@ -439,6 +439,10 @@ pub(crate) struct Extra {
     pub(crate) table_find: String,
     pub(crate) table_col: table::Col,
     pub(crate) table_desc: bool,
+    /// Further columns the People tab is sorted by, after table_col.
+    pub(crate) table_then: Vec<(table::Col, bool)>,
+    /// The tree's own fact types, for the Columns menu.
+    pub(crate) table_kinds: Vec<String>,
     pub(crate) table_only: table::Only,
     pub(crate) ver_open: bool,
     pub(crate) ver: Option<(String, Db, (Vec<u32>, Vec<u32>, Vec<u32>))>,

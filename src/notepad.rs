@@ -163,13 +163,24 @@ impl App {
                 ui.label(tr("Title:"));
                 changed |= ui.add(egui::TextEdit::singleline(&mut self.db.notepad[ix].title).desired_width(220.0)).changed();
                 ui.label(RichText::new(crate::i18n::trf("Started {}", &["Started ", ""], &[nice_day(&self.db.notepad[ix].day)])).small().weak());
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let now = crate::notepaper::PAPERS[(self.settings.note_paper as usize).min(3)];
+                    egui::ComboBox::from_id_salt("note_paper").selected_text(crate::i18n::trv(now)).show_ui(ui, |ui| {
+                        for (n, l) in crate::notepaper::PAPERS.iter().enumerate() {
+                            if ui.selectable_value(&mut self.settings.note_paper, n as u8, crate::i18n::trv(l)).changed() {
+                                save_settings(&self.settings);
+                            }
+                        }
+                    });
+                });
             });
-            let out = crate::richnote::edit(
+            let out = crate::richnote::edit_on(
                 ui,
                 egui::Id::new(("notepad_text", self.x.notepad_page)),
                 &mut self.db.notepad[ix].text,
                 14,
                 tr("Jot things down as you research: what you looked at, names to follow up, call numbers..."),
+                crate::notepaper::paper(self.settings.note_paper),
             );
             changed |= out.response.changed();
             if let Some(r) = out.cursor_range {

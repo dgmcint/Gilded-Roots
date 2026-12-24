@@ -62,6 +62,7 @@ impl App {
                         ui.add(egui::TextEdit::singleline(&mut p.nick).hint_text("nickname").desired_width(120.0));
                     });
                     ui.end_row();
+                    crate::personmore::edit_rows(ui, p, false);
                     ui.label(crate::i18n::tr("Sex"));
                     let st = match p.sex.as_str() {
                         "M" => "Male",
@@ -85,6 +86,7 @@ impl App {
                     ui.label(crate::i18n::tr("Living"));
                     ui.checkbox(&mut p.living, crate::i18n::tr("Living (kept private when printing or exporting)"));
                     ui.end_row();
+                    crate::personmore::edit_rows(ui, p, true);
                     ui.label(crate::i18n::tr("Born"));
                     ui.horizontal(|ui| {
                         ditto(ui, &mut p.bd, |t| t.hint_text(crate::i18n::tr("e.g. 12 Mar 1921, about 1850")).desired_width(320.0), &mut self.x.ditto_date);
@@ -120,6 +122,12 @@ impl App {
                     ui.end_row();
                     ui.label(crate::i18n::tr("Place of death"));
                     ditto(ui, &mut p.dp, |t| t.desired_width(320.0), &mut self.x.ditto_place);
+                    ui.end_row();
+                    ui.label(crate::i18n::tr("Cause of death"));
+                    let mut cause = p.cause_of_death().to_string();
+                    if ui.add(egui::TextEdit::singleline(&mut cause).desired_width(320.0)).changed() {
+                        p.set_cause_of_death(&cause);
+                    }
                     ui.end_row();
                     ui.label(crate::i18n::tr("Buried"));
                     ui.horizontal(|ui| {

@@ -27,6 +27,15 @@ Major work so far, in the order it was done.
 - **Mac menu bar:** the View menu changes to "Back to the size it was before" like the one in the window, and the
   menus gained Backups, Back up now, Tree title, Find and replace, Special letters, Edit person, Find duplicates, Fit
   chart to window, Tree and Where my tree is kept.
+- **More about each person** (Edit, on a person's page): married name, also known as, cause of death and physical
+  description have boxes of their own, and there are ticks for **Never married** and **Don't warn me about this
+  person**, for someone who looks wrong to the data checker but is right. The data checker lists them, to turn back on.
+- **Family tab:** ages at marriage and death under the husband and wife, how many spouses there are, and, when LDS
+  ordinances are turned on, a column of letters for the children's (B C I E P S).
+- **People tab:** sort by several columns, one after the other (**Sort...**, or hold Shift and click titles). Empty cells
+  always come last. 24 more columns to choose from, in groups: christening, burial, age and cause of death, occupation,
+  spouses, marriage, children, LDS ordinances, contact details, and your own fact types.
+- **Research notepad:** a yellow legal pad, a school notebook, cream paper or no paper. It is a look only.
 
 ## 1.5.0 (23 Dec 2026)
 - **DNA certificate** (Reports > Forms, or **Certificate...** on the DNA tab): a framed certificate of a DNA result,

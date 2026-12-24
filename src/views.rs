@@ -1594,6 +1594,7 @@ impl App {
         let f = &self.db.fams[&fid];
         if ids.len() > 1 {
             ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new(crate::i18n::trf("Spouses ({})", &["Spouses (", ")"], &[self.db.spouses(id).len().to_string()])).strong());
                 for (i, fid2) in ids.iter().enumerate() {
                     let fm = &self.db.fams[fid2];
                     let other = if fm.h == Some(id) { fm.w } else { fm.h };
@@ -1644,7 +1645,13 @@ impl App {
         ui.columns(2, |cols| {
             for (n, (slot, tag)) in [(f.h, "Husband"), (f.w, "Wife")].into_iter().enumerate() {
                 match slot {
-                    Some(pid) => self.mini_card(&mut cols[n], pid, tag, pid == id, act),
+                    Some(pid) => {
+                        self.mini_card(&mut cols[n], pid, tag, pid == id, act);
+                        let ages = self.db.ages_line(pid, &f.md);
+                        if !ages.is_empty() {
+                            cols[n].label(RichText::new(ages).size(13.0).color(cols[n].visuals().strong_text_color()));
+                        }
+                    }
                     None => {
                         cols[n].group(|ui| {
                             ui.set_width(ui.available_width());
@@ -1719,8 +1726,12 @@ impl App {
                     }
                     parts.push(fam.join(", "));
                 }
-                self.rel_card_w(ui, act, k, &parts.join("  \u{00b7}  "), w);
+                let letters = if self.settings.show_lds { self.db.lds_letters(k) } else { String::new() };
+                self.rel_card_right(ui, act, k, &parts.join("  \u{00b7}  "), w, &letters);
                 ui.add_space(2.0);
+            }
+            if self.settings.show_lds {
+                ui.label(RichText::new(crate::i18n::tr("LDS ordinances: B baptism, C confirmation, I initiatory, E endowment, P sealed to parents, S sealed to spouse")).small().weak());
             }
         }
         ui.add_space(6.0);
@@ -1813,7 +1824,7 @@ impl App {
         let fams = self.db.fams_of(id);
         if fams.len() > 1 {
             ui.add_space(6.0);
-            ui.label(RichText::new(crate::i18n::tr("Other marriages")).size(13.0).strong());
+            ui.label(RichText::new(crate::i18n::trf("Other marriages ({})", &["Other marriages (", ")"], &[(fams.len() - 1).to_string()])).size(13.0).strong());
             for (i, fid) in fams.iter().enumerate() {
                 if i == fx {
                     continue;

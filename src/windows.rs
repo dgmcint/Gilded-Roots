@@ -268,7 +268,7 @@ impl App {
             let mut f: Vec<String> = self.db.check().into_iter().filter(|(who, _)| *who == id).map(|(_, t)| t).collect();
             if let Some(p) = self.db.people.get(&id) {
                 let cited = !p.sources.is_empty() || p.events.iter().any(|e| !e.cites.is_empty()) || p.fx.values().any(|e| !e.cites.is_empty());
-                if !cited {
+                if !cited && !p.no_warn {
                     f.push("No sources yet: nothing backs up these facts".to_string());
                 }
             }

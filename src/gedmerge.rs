@@ -310,6 +310,7 @@ pub fn merge_into_pairs(dst: &mut Db, inc: Db, pairs: &HashMap<u32, u32>) -> (us
         if q.pref_parents.is_none() {
             q.pref_parents = p.pref_parents;
         }
+        q.no_warn |= p.no_warn;
         if q.fam_order.is_empty() {
             q.fam_order = p.fam_order.clone();
         }

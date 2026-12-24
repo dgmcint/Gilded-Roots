@@ -426,6 +426,11 @@ pub(crate) fn continue_list(text: &mut String, at: usize) -> Option<usize> {
 /// A box for typing a note with formatting: a small toolbar above it (bold, italic, heading,
 /// lists, checklist, date, clear), Ctrl/Cmd+B and Ctrl/Cmd+I, and lists that carry on with Enter.
 pub(crate) fn edit(ui: &mut egui::Ui, id: egui::Id, text: &mut String, rows: usize, hint: &str) -> egui::text_edit::TextEditOutput {
+    edit_on(ui, id, text, rows, hint, None)
+}
+
+/// The same box, drawn on a sheet of paper.
+pub(crate) fn edit_on(ui: &mut egui::Ui, id: egui::Id, text: &mut String, rows: usize, hint: &str, paper: Option<crate::notepaper::Paper>) -> egui::text_edit::TextEditOutput {
     let tr = crate::i18n::tr;
     let mut sel: Option<(usize, usize)> = egui::TextEdit::load_state(ui.ctx(), id).and_then(|s| s.cursor.char_range()).map(|r| {
         let (p, s) = (r.primary.index, r.secondary.index);
@@ -478,10 +483,48 @@ pub(crate) fn edit(ui: &mut egui::Ui, id: egui::Id, text: &mut String, rows: usi
         }
     }
     let mut layouter = |ui: &egui::Ui, s: &str, w: f32| {
-        let job = edit_job(ui, s, w);
+        let mut job = edit_job(ui, s, w);
+        if paper.is_some() {
+            // room between the lines, as when writing on ruled paper
+            for sec in &mut job.sections {
+                sec.format.line_height = Some((sec.format.font_id.size * 1.55).round());
+            }
+        }
         ui.fonts(|f| f.layout_job(job))
     };
-    let mut out = egui::TextEdit::multiline(text).id(id).hint_text(hint).desired_width(f32::INFINITY).desired_rows(rows).layouter(&mut layouter).show(ui);
+    let mut out = match paper {
+        None => egui::TextEdit::multiline(text).id(id).hint_text(hint).desired_width(f32::INFINITY).desired_rows(rows).layouter(&mut layouter).show(ui),
+        Some(p) => ui
+            .scope(|ui| {
+                // dark ink on light paper, whatever the program's own colours are
+                let look = &mut ui.visuals_mut();
+                look.dark_mode = false;
+                look.override_text_color = Some(p.ink);
+                look.extreme_bg_color = p.sheet;
+                look.text_cursor.stroke.color = p.ink;
+                look.selection.bg_fill = Color32::from_rgb(168, 205, 245);
+                look.selection.stroke.color = p.ink;
+                look.widgets.active.fg_stroke.color = p.ink;
+                look.widgets.noninteractive.fg_stroke.color = p.ink;
+                let behind = ui.painter().add(egui::Shape::Noop);
+                let margin = egui::Margin { left: p.left, right: 12.0, top: p.top, bottom: 10.0 };
+                // the hint is drawn here, in the paper's own faint ink
+                let out = egui::TextEdit::multiline(text).id(id).frame(false).margin(margin).desired_width(f32::INFINITY).desired_rows(rows).layouter(&mut layouter).show(ui);
+                let step = (egui::TextStyle::Body.resolve(ui.style()).size * 1.55).round();
+                let lines: Vec<f32> = out.galley.rows.iter().map(|r| out.galley_pos.y + r.rect.max.y).collect();
+                // the margins are not part of the box the text is in
+                let r = out.response.rect;
+                let sheet = Rect::from_min_max(r.min - vec2(p.left, p.top), r.max + vec2(12.0, 10.0));
+                ui.painter().set(behind, egui::Shape::Vec(crate::notepaper::shapes(&p, sheet, &lines, step)));
+                if text.is_empty() {
+                    let faint = crate::settings::mix(p.ink, p.sheet, 0.42);
+                    let g = ui.painter().layout(hint.to_string(), egui::TextStyle::Body.resolve(ui.style()), faint, r.width().max(40.0));
+                    ui.painter().galley(out.galley_pos, g, faint);
+                }
+                out
+            })
+            .inner,
+    };
     // Enter on a list line carries the list on
     if out.response.changed() {
         if let Some(c) = out.cursor_range {

@@ -13,6 +13,11 @@ impl App {
 
     /// The same card at a given width (the Family tab's children run the width of the page).
     pub(crate) fn rel_card_w(&self, ui: &mut egui::Ui, act: &mut Option<Action>, who: u32, note: &str, w: f32) {
+        self.rel_card_right(ui, act, who, note, w, "");
+    }
+
+    /// The same, with a few letters set in columns at the right end (LDS ordinances).
+    pub(crate) fn rel_card_right(&self, ui: &mut egui::Ui, act: &mut Option<Action>, who: u32, note: &str, w: f32, right: &str) {
         let Some(p) = self.db.people.get(&who) else { return };
         let (_, edge, box_c, hover_c, ink_c, _, _) = self.chart_colors(ui);
         let h = if note.is_empty() { 46.0 } else { 54.0 };
@@ -25,7 +30,14 @@ impl App {
         let mut sub = ui.new_child(egui::UiBuilder::new().max_rect(face));
         self.ped_face(&mut sub, face, p, false, back, ink_c);
         let tx = face.max.x + 10.0;
-        let clip = ui.painter().with_clip_rect(rect.shrink(3.0));
+        let mut words = rect.shrink(3.0);
+        if !right.is_empty() {
+            let r = ui.painter().text(pos2(rect.max.x - 10.0, rect.min.y + h * 0.27), Align2::RIGHT_CENTER, right, FontId::monospace(14.0), ink_c);
+            // the name and years stop short of the letters
+            words.max.x = r.min.x - 8.0;
+        }
+        let clip = ui.painter().with_clip_rect(words);
+        let under = ui.painter().with_clip_rect(rect.shrink(3.0));
         let l = life(p);
         let name = styled_name(p);
         let weak = ink_c.gamma_multiply(0.82);
@@ -35,7 +47,7 @@ impl App {
         } else {
             clip.text(pos2(tx, rect.min.y + h * 0.27), Align2::LEFT_CENTER, name, FontId::proportional(15.0), ink_c);
             clip.text(pos2(tx, rect.min.y + h * 0.55), Align2::LEFT_CENTER, l, FontId::proportional(12.5), weak);
-            clip.text(pos2(tx, rect.min.y + h * 0.80), Align2::LEFT_CENTER, note, FontId::proportional(11.5), weak);
+            under.text(pos2(tx, rect.min.y + h * 0.80), Align2::LEFT_CENTER, note, FontId::proportional(11.5), weak);
         }
         // the person you are on
         if self.sel == Some(who) {
@@ -114,7 +126,8 @@ impl App {
                 }
                 ui.add_space(6.0);
                 let fams = self.db.fams_of(id);
-                lab(ui, crate::i18n::tr("Spouses and children"));
+                let n = self.db.spouses(id).len();
+                lab(ui, &if n > 1 { crate::i18n::trf("Spouses ({}) and children", &["Spouses (", ") and children"], &[n.to_string()]) } else { crate::i18n::tr("Spouses and children").to_string() });
                 if fams.is_empty() {
                     none(ui, crate::i18n::tr("None recorded"));
                 }

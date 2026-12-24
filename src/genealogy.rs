@@ -840,6 +840,14 @@ impl Db {
                 v.push((*id, "Has more than one set of biological parents (mark the others as adopted, step, foster or guardian)".to_string()));
             }
         }
+        for (id, p) in self.people.iter().filter(|(_, p)| p.never_married()) {
+            if self.fams_of_ix(&ix, *id).iter().any(|f| !self.fams[f].md.trim().is_empty()) {
+                v.push((*id, format!("{} is marked as never married, but has a marriage date", p.name)));
+            }
+        }
+        // people the user has looked at and knows to be right (mistakes in the links, below, are
+        // always shown)
+        v.retain(|(id, _)| !self.people[id].no_warn);
         // Loops: someone who is their own ancestor. One pass over the whole parent graph.
         let parents_of = |n: u32| -> Vec<u32> {
             let mut out = Vec::new();
@@ -1680,6 +1688,7 @@ impl Db {
             if k.pref_parents.is_none() {
                 k.pref_parents = d.pref_parents;
             }
+            k.no_warn |= d.no_warn;
             if k.fam_order.is_empty() {
                 k.fam_order = d.fam_order;
             }

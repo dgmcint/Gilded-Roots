@@ -31,6 +31,24 @@ impl App {
                 }
                 ui.separator();
                 ui.label(crate::i18n::trf("{} thing(s) worth a look. Click a name to open that person.", &["", " thing(s) worth a look. Click a name to open that person."], &[(issues.len()).to_string()]));
+                let quiet: Vec<u32> = self.db.people.iter().filter(|(_, p)| p.no_warn).map(|(i, _)| *i).collect();
+                if !quiet.is_empty() {
+                    egui::CollapsingHeader::new(RichText::new(crate::i18n::trf("People you asked not to be warned about ({})", &["People you asked not to be warned about (", ")"], &[quiet.len().to_string()])).small()).id_salt("no_warn").show(ui, |ui| {
+                        for id in quiet {
+                            ui.horizontal(|ui| {
+                                if ui.link(self.db.label(id)).clicked() {
+                                    go_to = Some(id);
+                                }
+                                if ui.small_button(crate::i18n::tr("Warn me again")).clicked() {
+                                    if let Some(p) = self.db.people.get_mut(&id) {
+                                        p.no_warn = false;
+                                    }
+                                    self.dirty = true;
+                                }
+                            });
+                        }
+                    });
+                }
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     for (id, msg) in &issues {
                         ui.horizontal(|ui| {

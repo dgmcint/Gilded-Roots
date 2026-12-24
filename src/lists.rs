@@ -40,8 +40,12 @@ fn table(head: &[&str], rows: &[Vec<String>]) -> String {
 
 /// An ordinance counts as recorded when it has a date, a temple or a status (such as
 /// "Child" or "Completed").
+pub(crate) fn ordinance_done(e: &Event) -> bool {
+    [&e.date, &e.place, &e.temp, &e.stat].iter().any(|s| !s.trim().is_empty())
+}
+
 fn recorded(e: &Option<Event>) -> bool {
-    e.as_ref().is_some_and(|e| [&e.date, &e.place, &e.temp, &e.stat].iter().any(|s| !s.trim().is_empty()))
+    e.as_ref().is_some_and(ordinance_done)
 }
 
 impl App {

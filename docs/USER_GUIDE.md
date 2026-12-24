@@ -406,6 +406,13 @@ written another way, for Chinese, Japanese, Korean, Russian and other names: pin
 hangul or bopomofo in the second, each with a small box for the system used. They go out in GEDCOM files as ROMN and
 FONE under the name.
 
+**Other names and details.** **Married name** and **Also known as** have boxes under the name; the married name takes the
+given names from above unless you type others. More names can be added under Other names. **Cause of death** is under the
+place of death, and **Physical description** and **Never married** are under Living.
+
+**Don't warn me about this person** keeps the data checker from listing someone who looks wrong but is right, such as a
+life of 112 years. Mistakes in the family links are still shown.
+
 **A family with one partner.** When a family has only a husband or only a wife, the empty place shows **Add
 husband...** or **Add wife...**, which adds the missing partner to the same family, so the children stay with both.
 
@@ -712,7 +719,17 @@ Everyone in one table, like a spreadsheet: ID, name, sex, birth and death dates 
 photos and open tasks each person has. Click a column title to sort (click again to reverse). Filter with the search
 box, or **Show** only people with no birth date, no sources, open research tasks, living people, bookmarks or the
 people in one of your groups. **Save as spreadsheet** saves exactly what is shown as a CSV file, for Excel, Numbers
-or Google Sheets. **Columns...** chooses which columns show and in what order (**Show all** brings them all back).
+or Google Sheets.
+
+**Sort by several columns.** Hold **Shift** and click more titles, one after the other, or choose up to three under
+**Sort...**: surname, then birth, for example. The titles show the order (1, 2, 3) and which way each goes. Empty cells
+always come last.
+
+**Columns...** chooses which columns show and in what order. The rest are in groups: general, events (christening,
+burial, age and cause of death, occupation), marriage (spouses, date, place, number of children), LDS ordinances (when
+they are turned on), contact details, research, and your own fact types. **Back to the usual columns** undoes your
+choice. Extra columns are saved in the spreadsheet too.
+
 **Edit cells** lets you click a name, date or place and type the change straight into the table; Undo takes it back.
 
 ## Printing
@@ -1088,6 +1105,9 @@ Put the cursor on a line (or select some text) and click **Line to their notes**
 send it to the selected person. **Line to a new source** starts a source from it, and **Line to the research
 journal** writes it in the journal. A page left empty is not kept when you close the notepad.
 
+The list at the top right chooses the paper: a yellow **Legal pad**, a **School notebook**, **Cream paper** or **No
+paper**. It only changes the look on screen; pages print as before.
+
 Type **@** and the start of a name to link a person: pick them from the list, and the page shows them as
 @Name #ID. **People on this page** lists everyone linked, to open their page. Web addresses on the page are listed
 as links to open in your browser, and **Print page...** prints it.
@@ -1141,7 +1161,7 @@ Each match lists its reasons; nothing is merged without your confirmation on the
 parents, more than one biological set of parents, someone as their own ancestor, and duplicate partnerships.
 **Look for broken links** finds links to people, families, sources, repositories or shared notes that are no longer
 in the tree (often left by another program), says what it found, and **Repair them** takes them out; Undo puts them
-back.
+back. If you ticked **Don't warn me about this person** for anyone, they are listed at the top, with **Warn me again**.
 
 ## DNA
 The **DNA** tab keeps autosomal DNA results. Click **+ Add a DNA test** for each person whose results you have, then

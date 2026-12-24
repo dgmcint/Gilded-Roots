@@ -762,6 +762,9 @@ pub(crate) struct Person {
     /// Suggestions of what to look for that were set aside (clues.rs).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) clue_off: Vec<String>,
+    /// The data checker leaves this person out ("Don't warn me about this person").
+    #[serde(skip_serializing_if = "crate::is_false")]
+    pub(crate) no_warn: bool,
     /// Profile picture cut from a face tag (takes the place of `portrait` when set).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) face_portrait: Option<FacePortrait>,

@@ -1176,6 +1176,7 @@ fn parse_indi(cx: &mut Cx, id: u32, n: &Node) -> Person {
                     }
                 }
             }
+            "_NOWARN" if k.kids.is_empty() && k.val.trim().eq_ignore_ascii_case("y") => p.no_warn = true,
             _ => {
                 if let Some(e) = event_from(cx, k, &sub, EVENT_TAGS) {
                     p.events.push(e);
@@ -2217,6 +2218,9 @@ pub fn to_ged_full(db: &Db, opts: &ExportOpts) -> Export {
             if !v.trim().is_empty() {
                 puttxt(o, 1, tag, v.trim());
             }
+        }
+        if p.no_warn {
+            put(o, 1, "_NOWARN", "Y");
         }
         for a in p.assoc.iter().filter(|a| db.people.contains_key(&a.other) && a.other != *id) {
             putp(o, 1, "ASSO", &format!("I{}", a.other));

@@ -69,10 +69,16 @@ impl Db {
         let (s, c) = fx("CHR");
         push(&p.chd, &p.chp, if p.chtag == "BAPM" { crate::i18n::tr("Baptism") } else { crate::i18n::tr("Christening") }.into(), None, String::new(), false, s, c);
         let (s, c) = fx("DEAT");
-        push(&p.dd, &p.dp, crate::i18n::tr("Death").into(), None, String::new(), false, s, c);
+        let cause = p.cause_of_death().trim();
+        let cause = if cause.is_empty() { String::new() } else { crate::i18n::trf("Cause: {}", &["Cause: ", ""], &[cause.to_string()]) };
+        push(&p.dd, &p.dp, crate::i18n::tr("Death").into(), None, cause, false, s, c);
         let (s, c) = fx("BURI");
         push(&p.bud, &p.bup, crate::i18n::tr("Burial").into(), None, String::new(), false, s, c);
         for e in &p.events {
+            if e.kind == "Number of marriages" && e.val.trim() == "0" {
+                push(&e.date, &e.place, crate::i18n::tr("Marriage").into(), None, crate::i18n::tr("Never married").into(), false, e.cites.len(), e.conf.clone());
+                continue;
+            }
             let kind = if e.kind.trim().is_empty() { crate::i18n::tr("Other").to_string() } else { crate::i18n::tr_dyn(e.kind.trim()) };
             let detail = [e.val.trim(), e.note.trim()].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" \u{00b7} ");
             push(&e.date, &e.place, kind, None, detail, false, e.cites.len(), e.conf.clone());
