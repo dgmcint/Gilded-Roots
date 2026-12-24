@@ -194,7 +194,7 @@ impl App {
             more.push((format!("{}: {}", crate::i18n::tr("Tree"), crate::i18n::trv(l)), format!("tree: {}", l), Jump::Act(Action::TreeView(k as u8))));
         }
         for name in recent_others(&self.settings.recent_trees, &self.settings.current_tree) {
-            more.push((format!("{}: {}", crate::i18n::tr("Open tree"), tree_title(&name)), format!("open tree: {}", tree_title(&name)), Jump::Act(Action::OpenTree(name))));
+            more.push((format!("{}: {}", crate::i18n::tr("Open tree"), self.settings.title_of(&name)), format!("open tree: {} {}", self.settings.title_of(&name), tree_title(&name)).to_lowercase(), Jump::Act(Action::OpenTree(name))));
         }
         let hit = |hay: &str| words.iter().all(|w| hay.contains(w));
         if words.is_empty() {

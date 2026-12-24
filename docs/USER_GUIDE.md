@@ -753,7 +753,10 @@ is also under Settings → Printing and privacy.
   separate columns, their parents, the marriage, and children with sex, dates, places and spouses, followed by notes
   and numbered sources (repeats removed).
 - The **pedigree chart** shows birth and death lines for up to five generations.
-- **Keep living people private** (in the Print window) shows living people only as "Living" on paper.
+- **Keep living people private** (in the Print window) shows living people only as "Living" on paper. That is everyone
+  marked **Living**, and everyone born in the last 110 years with no death entered, marked or not. If someone has died
+  but you do not know when, type "deceased" under Died. To print a chart about yourself with your own details, untick it.
+  The family website and private copies always leave living people out in the same way.
 
 **Printing from Safari on a Mac:** Safari doesn't fit pages to the paper by itself. If the right side is cut off,
 lower **Scale** in the print window (try 85%), and choose Landscape for pedigree charts and census forms. To leave out

@@ -36,7 +36,7 @@ fn date_key(date: &str, n: usize) -> (i64, Option<i32>) {
 }
 
 /// Pick by sex: the man's, the woman's or the other word.
-fn word_for(sex: &str, m: &'static str, f: &'static str, other: &'static str) -> &'static str {
+pub(crate) fn word_for(sex: &str, m: &'static str, f: &'static str, other: &'static str) -> &'static str {
     match sex.trim() {
         "M" => m,
         "F" => f,
@@ -79,7 +79,7 @@ impl Db {
                 push(&e.date, &e.place, crate::i18n::tr("Marriage").into(), None, crate::i18n::tr("Never married").into(), false, e.cites.len(), e.conf.clone());
                 continue;
             }
-            let kind = if e.kind.trim().is_empty() { crate::i18n::tr("Other").to_string() } else { crate::i18n::tr_dyn(e.kind.trim()) };
+            let kind = if e.kind.trim().is_empty() { crate::i18n::tr("Other").to_string() } else { kind_shown(&e.kind) };
             let detail = [e.val.trim(), e.note.trim()].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" \u{00b7} ");
             push(&e.date, &e.place, kind, None, detail, false, e.cites.len(), e.conf.clone());
         }

@@ -238,7 +238,7 @@ impl<'a> Site<'a> {
                 v = if v.is_empty() { esc(&detail) } else { format!("{} &middot; {}", esc(&detail), v) };
             }
             if !v.is_empty() {
-                rows.push((e.kind.clone(), v));
+                rows.push((kind_shown(&e.kind), v));
             }
         }
         if !rows.is_empty() {
@@ -549,7 +549,7 @@ impl App {
             ui.checkbox(&mut o.notes, crate::i18n::tr("Notes (private notes are always left out)"));
             ui.checkbox(&mut o.sources, crate::i18n::tr("Sources"));
             ui.add_space(4.0);
-            let living = self.db.people.values().filter(|p| p.living).count();
+            let living = self.db.people.values().filter(|p| crate::importopts::probably_living(p)).count();
             ui.label(RichText::new(trf("Living people are always left out: {} people will show only as \"Living\".", &[&living.to_string()])).weak());
             ui.add_space(6.0);
             ui.horizontal(|ui| {
@@ -625,7 +625,7 @@ mod tests {
         db.fams.get_mut(&some_fam).unwrap().kids.push(kid);
         let out = home.join("site");
         let info = write_website(&db, &out, &WebOpts { title: "The Test Family".into(), intro: "Hello <b>cousins</b>".into(), ..Default::default() }).unwrap();
-        let living = db.people.values().filter(|p| p.living).count();
+        let living = db.people.values().filter(|p| crate::importopts::probably_living(p)).count();
         assert_eq!(info.people, db.people.len() - living);
         assert_eq!(info.left_out, living);
         let dir = info.folder.clone();

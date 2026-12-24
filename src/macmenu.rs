@@ -113,7 +113,8 @@ mod mac {
     struct Bar {
         menu: Menu,
         lang: String,
-        recent: Vec<String>,
+        /// The trees under Open recent: folder name and title.
+        recent: Vec<(String, String)>,
         /// "Fill the screen", which becomes "Back to the size it was before" once it does.
         fill: MenuItem,
         filled: bool,
@@ -132,7 +133,7 @@ mod mac {
         MenuItem::with_id(id, text, true, key.map(|(m, c)| Accelerator::new(Some(m), c)))
     }
 
-    fn build(recent: &[String], filled: bool) -> muda::Result<(Menu, MenuItem)> {
+    fn build(recent: &[(String, String)], filled: bool) -> muda::Result<(Menu, MenuItem)> {
         let cmd = Modifiers::SUPER;
         let sep = PredefinedMenuItem::separator;
         let app = Submenu::with_items(
@@ -155,8 +156,8 @@ mod mac {
         )?;
         // File > Open Recent: the trees opened lately, as Mac programs list recent documents
         let open_recent = Submenu::new(tr("Open recent"), !recent.is_empty());
-        for name in recent {
-            open_recent.append(&item(&format!("recent:{}", name), &crate::storage::tree_title(name), None))?;
+        for (name, title) in recent {
+            open_recent.append(&item(&format!("recent:{}", name), title, None))?;
         }
         let backups = Submenu::with_items(
             tr("Backups"),
@@ -257,7 +258,7 @@ mod mac {
 
     /// Put the menu bar up (again when the language or the recent trees change), and return the
     /// commands chosen.
-    pub(crate) fn poll(ctx: &egui::Context, recent: Vec<String>, filled: bool) -> Vec<String> {
+    pub(crate) fn poll(ctx: &egui::Context, recent: Vec<(String, String)>, filled: bool) -> Vec<String> {
         let lang = crate::i18n::language();
         BAR.with(|b| {
             let mut b = b.borrow_mut();
@@ -302,7 +303,7 @@ impl App {
     /// Each frame: the Mac menu bar's chosen commands (nothing elsewhere).
     pub(crate) fn mac_menu(&mut self, ctx: &egui::Context, act: &mut Option<Action>) {
         #[cfg(target_os = "macos")]
-        for id in mac::poll(ctx, recent_others(&self.settings.recent_trees, &self.settings.current_tree), crate::winsize::filled(ctx)) {
+        for id in mac::poll(ctx, recent_others(&self.settings.recent_trees, &self.settings.current_tree).into_iter().map(|n| (n.clone(), self.settings.title_of(&n))).collect(), crate::winsize::filled(ctx)) {
             run_command(self, ctx, &id, act);
         }
         #[cfg(not(target_os = "macos"))]

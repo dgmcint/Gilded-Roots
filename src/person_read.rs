@@ -234,7 +234,7 @@ impl App {
                 } else {
                     egui::Grid::new("read_ev").num_columns(2).striped(true).spacing([18.0, 6.0]).show(ui, |ui| {
                         for e in &p.events {
-                            ui.label(RichText::new(if e.kind.is_empty() { crate::i18n::tr("Other") } else { e.kind.as_str() }).size(14.0).strong());
+                            ui.label(RichText::new(if e.kind.is_empty() { crate::i18n::tr("Other").to_string() } else { kind_shown(&e.kind) }).size(14.0).strong());
                             ui.vertical(|ui| {
                                 let mut line = both(&e.date, &e.place);
                                 if !e.val.trim().is_empty() {

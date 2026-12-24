@@ -164,6 +164,9 @@ impl App {
                         long |= o.content_size.y > 150.0;
                     });
                 }
+                if long || all {
+                    ui.add_space(5.0);
+                }
                 if (long || all)
                     && ui.link(RichText::new(if all { crate::i18n::tr("Show fewer") } else { crate::i18n::tr("Show all") }).small()).clicked() {
                         all = !all;
@@ -1824,7 +1827,7 @@ impl App {
                     if !self.db.people.contains_key(sid) {
                         continue;
                     }
-                    self.rel_card(ui, act, *sid, if half { crate::i18n::tr("half brother or sister") } else { "" });
+                    self.rel_card(ui, act, *sid, if half { crate::lifeevents::word_for(&self.db.people[sid].sex, crate::i18n::tr("half brother"), crate::i18n::tr("half sister"), crate::i18n::tr("half brother or sister")) } else { "" });
                 }
             });
         }

@@ -175,8 +175,9 @@ impl App {
                 });
             });
             // a page long enough to fill the window when it is expanded
-            let line = egui::TextStyle::Body.resolve(ui.style()).size * if self.settings.note_paper < 3 { 1.55 } else { 1.25 };
-            let page_rows = (((ui.available_height() - 200.0) / line) as usize).max(14);
+            // (the rows are counted in the font's own lines, whatever the room between them)
+            let line = ui.text_style_height(&egui::TextStyle::Body);
+            let page_rows = (((ui.available_height() - 190.0) / line) as usize).max(14);
             let out = crate::richnote::edit_on(
                 ui,
                 egui::Id::new(("notepad_text", self.x.notepad_page)),

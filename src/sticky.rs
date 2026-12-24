@@ -176,7 +176,7 @@ pub(crate) fn mark(painter: &egui::Painter, r: Rect, colour: u8) {
 }
 
 /// How large the picture of cork is on the screen before it repeats.
-const CORK: usize = 420;
+const CORK: usize = 640;
 
 /// The cork the notes are pinned to: a picture of its granules, repeated.
 fn cork(ctx: &egui::Context) -> egui::TextureHandle {
@@ -197,16 +197,17 @@ fn cork(ctx: &egui::Context) -> egui::TextureHandle {
     let mut px = vec![base; N * N];
     // granules from large to small, each an uneven rounded shape with soft edges, carried over
     // the edges so the picture repeats
-    for (count, least, most, strength) in [(260, 9.0, 17.0, 13.0), (900, 4.5, 9.0, 20.0), (2600, 2.0, 4.5, 26.0), (5200, 0.8, 2.0, 34.0)] {
+    for (count, least, most, strength) in [(600, 9.0, 17.0, 13.0), (2100, 4.5, 9.0, 20.0), (6000, 2.0, 4.5, 26.0), (12000, 0.8, 2.0, 34.0)] {
         for _ in 0..count {
             let mut f = || (rnd() % 10_000) as f32 / 10_000.0;
             let (x, y) = (f() * N as f32, f() * N as f32);
             let r = least + f() * (most - least);
             let (squash, turn) = (0.55 + f() * 0.45, f() * std::f32::consts::TAU);
             let (w1, w2) = (f() * std::f32::consts::TAU, f() * std::f32::consts::TAU);
-            // more dark crumbs than light ones; a few are bark
+            // more dark crumbs than light ones; a few small ones are bark (large ones would show where
+            // the picture repeats)
             let k = f();
-            let tone = if k < 0.06 { [-78.0, -74.0, -62.0] } else { [(f() * 2.0 - 1.15) * strength; 3] };
+            let tone = if k < 0.05 && most < 5.0 { [-70.0, -66.0, -55.0] } else { [(f() * 2.0 - 1.15) * strength; 3] };
             let (sin, cos) = turn.sin_cos();
             let reach = (r * 1.35).ceil() as i32 + 1;
             for dy in -reach..=reach {

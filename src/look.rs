@@ -872,7 +872,7 @@ impl App {
             }
             7 => {
                 section(ui, tr("Privacy"), &mut |ui| {
-                    changed |= ui.checkbox(&mut self.settings.hide_living, tr("Keep living people private")).on_hover_text(tr("Printed charts, sheets and reports show living people as \"Living\" with no dates or places")).changed();
+                    changed |= ui.checkbox(&mut self.settings.hide_living, tr("Keep living people private")).on_hover_text(tr("Living people show as \"Living\" with no dates or places. That is everyone marked living, and everyone born in the last 110 years with no death entered")).changed();
                 });
                 section(ui, tr("New versions"), &mut |ui| {
                     changed |= self.new_version_choice(ui);

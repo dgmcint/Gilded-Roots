@@ -1117,6 +1117,12 @@ impl App {
                         ui.label(tr("Paper:"));
                         pick(ui, &mut self.settings.paper_a4, &[(false, "Letter"), (true, "A4")]);
                     });
+                    if !o.blank {
+                        let living = self.db.people.get(&root).is_some_and(crate::importopts::probably_living);
+                        if crate::reports::private_tick(ui, &mut self.settings.hide_living, living) {
+                            save_settings(&self.settings);
+                        }
+                    }
                     if was != (o.kind, o.five, o.blank, o.all, o.family) {
                         self.x.forms.page = 0;
                     }

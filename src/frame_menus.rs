@@ -10,7 +10,7 @@ impl App {
         egui::TopBottomPanel::top("top").show(ctx, |ui| {
             egui::menu::bar(ui, |ui| {
                 let mr = ui.menu_button(crate::i18n::tr("File"), |ui| {
-                    if ui.button(crate::i18n::trf("Family trees... (open: {})", &["Family trees... (open: ", ")"], &[(tree_title(&self.settings.current_tree)).to_string()])).on_hover_text(crate::i18n::tr("Switch between separate trees, or start a new one")).clicked() {
+                    if ui.button(crate::i18n::trf("Family trees... (open: {})", &["Family trees... (open: ", ")"], &[self.settings.title_of(&self.settings.current_tree)])).on_hover_text(crate::i18n::tr("Switch between separate trees, or start a new one")).clicked() {
                         self.x.trees_open = crate::winframe::ask("trees_open");
                         ui.close_menu();
                     }
@@ -18,7 +18,7 @@ impl App {
                     ui.add_enabled_ui(!recent.is_empty(), |ui| {
                         ui.menu_button(crate::i18n::tr("Open recent"), |ui| {
                             for name in &recent {
-                                if ui.button(tree_title(name)).clicked() {
+                                if ui.button(self.settings.title_of(name)).clicked() {
                                     *act = Some(Action::OpenTree(name.clone()));
                                     ui.close_menu();
                                 }

@@ -514,6 +514,25 @@ pub(crate) const EVENT_TAGS: &[(&str, &str)] = &[
     ("DEAT", "Death (additional)"), ("BURI", "Burial (additional)"),
     ("BAPL", "LDS baptism"), ("CONL", "LDS confirmation"), ("INIT", "LDS initiatory"), ("ENDL", "LDS endowment"), ("SLGC", "LDS child sealing"),
 ];
+/// What to show for an event's kind. Other programs' own tags ("_MISN") come in as they are, and
+/// are kept that way in the tree so they go out unchanged; here they get a name.
+pub(crate) fn kind_shown(kind: &str) -> String {
+    let k = kind.trim();
+    let name = match k.trim_start_matches('_') {
+        _ if !k.starts_with('_') => k,
+        "MISN" => "Mission",
+        "MILT" | "MILI" | "MIL" => "Military service",
+        "MDCL" | "MEDC" => "Medical",
+        "EXCM" => "Excommunication",
+        "ELEC" => "Elected",
+        "EMPLOY" => "Employment",
+        "FUN" | "FNRL" => "Funeral",
+        "DEST" => "Destination",
+        "SEPR" => "Separation",
+        other => other,
+    };
+    crate::i18n::tr_dyn(name)
+}
 /// The same for events of a family.
 pub(crate) const FAM_TAGS: &[(&str, &str)] = &[
     ("DIV", "Divorce"), ("DIVF", "Divorce filed"), ("ENGA", "Engagement"), ("MARB", "Marriage banns"), ("MARC", "Marriage contract"),
@@ -1203,4 +1222,12 @@ pub(crate) fn set_name_form(p: &mut Person, tag: &str, val: &str, typ: &str) {
         Some(i) => ev.extra[i] = raw,
         None => ev.extra.push(raw),
     }
+}
+
+#[cfg(test)]
+#[test]
+fn other_programs_own_tags_get_a_name() {
+    assert_eq!(kind_shown("_MISN"), "Mission");
+    assert_eq!(kind_shown("_ZZZ"), "ZZZ");
+    assert_eq!(kind_shown("Residence"), "Residence");
 }

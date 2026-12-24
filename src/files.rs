@@ -614,7 +614,7 @@ impl App {
         self.x.geo_cache.clear();
         self.x.stats = None;
         self.last_backup_day = String::new();
-        self.status = if notice.is_empty() { format!("Opened {}.", tree_title(name)) } else { notice };
+        self.status = if notice.is_empty() { format!("Opened {}.", if self.db.title.trim().is_empty() { tree_title(name) } else { self.db.title.trim().to_string() }) } else { notice };
     }
 }
 

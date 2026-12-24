@@ -148,6 +148,16 @@ pub(crate) fn tree_title(name: &str) -> String {
     if name.is_empty() { "My family tree".to_string() } else { name.to_string() }
 }
 
+impl Settings {
+    /// What a tree is called where one is chosen: its title, if it has been given one.
+    pub(crate) fn title_of(&self, name: &str) -> String {
+        match self.tree_info.get(name) {
+            Some((t, _)) if !t.trim().is_empty() => t.trim().to_string(),
+            _ => tree_title(name),
+        }
+    }
+}
+
 /// A tree name that is safe as a folder name.
 pub(crate) fn sanitize_tree_name(s: &str) -> String {
     let t: String = s.trim().chars().filter(|c| c.is_alphanumeric() || " -_'&().".contains(*c)).collect();

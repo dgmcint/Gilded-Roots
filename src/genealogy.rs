@@ -761,7 +761,7 @@ impl Db {
         for e in &p.events {
             let detail = [e.val.as_str(), e.note.as_str()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(". ");
             let note = if detail.is_empty() { String::new() } else { format!(": {}", detail) };
-            add(&e.date, &e.place, format!("{}{}", e.kind, note), false);
+            add(&e.date, &e.place, format!("{}{}", kind_shown(&e.kind), note), false);
         }
         items.sort_by_key(|x| x.0);
         items.into_iter().map(|(_, d, t)| (d, t)).collect()
@@ -1111,10 +1111,12 @@ impl Db {
         out.into_iter().map(|(_, a, b, w)| (a, b, w)).collect()
     }
 
+    /// The tree with living people reduced to "Living": those marked living, and anyone who may
+    /// still be (born in the last 110 years with no death recorded), marked or not.
     pub(crate) fn sanitized(&self) -> Db {
         let mut d = self.clone();
         for p in d.people.values_mut() {
-            if p.living {
+            if crate::importopts::probably_living(p) {
                 let sex = p.sex.clone();
                 *p = Person { name: "Living".to_string(), given: "Living".to_string(), sex, living: true, ..Default::default() };
             }

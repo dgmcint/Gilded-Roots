@@ -593,6 +593,17 @@ pub(crate) fn svg_text_in(x: f32, y: f32, room: f32, size: f32, bold: bool, fill
     format!("<text x=\"{x}\" y=\"{y}\" font-size=\"{size:.1}\"{}{exact} fill=\"{fill}\">{}</text>", if bold { " font-weight=\"bold\"" } else { "" }, esc(&t))
 }
 
+/// "Keep living people private", where something about one person is printed. Says what to do when
+/// that person is living themself, since they would then be left out of their own chart.
+pub(crate) fn private_tick(ui: &mut egui::Ui, hide: &mut bool, living: bool) -> bool {
+    let tr = crate::i18n::tr;
+    let changed = ui.checkbox(hide, tr("Keep living people private")).on_hover_text(tr("Living people show as \"Living\" with no dates or places. That is everyone marked living, and everyone born in the last 110 years with no death entered")).changed();
+    if *hide && living {
+        ui.label(RichText::new(tr("This person counts as living, so they will show only as \"Living\". Untick this to print them in full.")).small().strong());
+    }
+    changed
+}
+
 impl App {
     /// The Print window: what to print for the person you are on, then one button that opens it
     /// ready to print or save as a PDF.
@@ -630,7 +641,8 @@ impl App {
             ui.add_space(6.0);
             ui.label(RichText::new(print_item(self.x.print_pick.min(PRINT_COUNT - 1)).1).small().weak());
             ui.add_space(4.0);
-            if ui.checkbox(&mut self.settings.hide_living, tr("Keep living people private")).on_hover_text(tr("Living people show as \"Living\" with no dates or places")).changed() {
+            let living = crate::importopts::probably_living(&self.db.people[&id]);
+            if private_tick(ui, &mut self.settings.hide_living, living) {
                 save_settings(&self.settings);
             }
             if !self.db.stickies.is_empty() && ui.checkbox(&mut self.settings.sticky_print, tr("Print sticky notes with a person's notes")).on_hover_text(tr("In the reports that print notes, such as the Individual summary")).changed() {
@@ -850,7 +862,7 @@ impl App {
     pub(crate) fn pedigree_html(&self, root: u32) -> String {
         let db = self.print_db();
         let svg = self.pedigree_svg(&db, root);
-        chart_page_html(&format!("Pedigree chart of {}", db.people[&root].name), &svg)
+        chart_page_html(&format!("Pedigree chart of {}", styled_name(&db.people[&root])), &svg)
     }
 
     pub(crate) fn pedigree_svg(&self, db: &Db, root: u32) -> String {
@@ -987,7 +999,7 @@ impl App {
             }
             body.push_str("</table>");
         }
-        page(&format!("Ancestors of {}", db.people[&root].name), &body, false)
+        page(&format!("Ancestors of {}", styled_name(&db.people[&root])), &body, false)
     }
 
     pub(crate) fn descendants_list_html(&self, root: u32) -> String {
@@ -996,7 +1008,7 @@ impl App {
         let mut seen = vec![root];
         desc_ul(&db, root, 0, 12, &mut seen, &mut out);
         out.push_str("</ul>");
-        page(&format!("Descendants of {}", db.people[&root].name), &out, false)
+        page(&format!("Descendants of {}", styled_name(&db.people[&root])), &out, false)
     }
 
     pub(crate) fn sources_html(&self) -> String {
@@ -1237,7 +1249,7 @@ impl App {
     pub(crate) fn descendant_html(&self, root: u32) -> String {
         let db = self.print_db();
         let svg = self.descendant_svg(&db, root);
-        chart_page_html(&format!("Descendant chart of {}", db.people[&root].name), &svg)
+        chart_page_html(&format!("Descendant chart of {}", styled_name(&db.people[&root])), &svg)
     }
 
     pub(crate) fn book_html(&self, root: u32) -> String {
@@ -1254,7 +1266,7 @@ impl App {
         for e in &p.events {
             let detail = [e.val.as_str(), e.note.as_str()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(". ");
             let note = if detail.is_empty() { String::new() } else { format!(" {}", esc(&detail)) };
-            rows.push((e.kind.clone(), format!("{}{}", dp(&e.date, &e.place), note)));
+            rows.push((kind_shown(&e.kind), format!("{}{}", dp(&e.date, &e.place), note)));
         }
         for (l, v) in rows {
             if !v.trim().is_empty() {

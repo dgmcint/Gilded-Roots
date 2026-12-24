@@ -857,12 +857,12 @@ impl App {
                 }
                 s.push_str("</svg>");
                 if self.x.fan_gaps {
-                    return Some((format!("Research gaps fan chart of {}", rp.name), s));
+                    return Some((format!("Research gaps fan chart of {}", styled_name(rp)), s));
                 }
                 if self.x.fan_x && male(rp).is_some() {
-                    return Some((format!("X-DNA fan chart of {}", rp.name), s));
+                    return Some((format!("X-DNA fan chart of {}", styled_name(rp)), s));
                 }
-                Some((format!("Fan chart of {}", rp.name), s))
+                Some((format!("Fan chart of {}", styled_name(rp)), s))
             }
             ChartKind::Hourglass | ChartKind::Lifespans => {
                 // a simple, clean list layout that prints well on any paper size
@@ -894,7 +894,7 @@ impl App {
                     }
                 }
                 b.push_str("</table>");
-                Some((format!("Family of {}", rp.name), b))
+                Some((format!("Family of {}", styled_name(rp)), b))
             }
         }
     }

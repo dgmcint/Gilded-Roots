@@ -39,6 +39,13 @@ Major work so far, in the order it was done.
   off, on a corkboard if you choose it, and the Home tab can show them too (**Customize Home**). A note can become a
   research to-do or a notepad page. They are in Search everything and the backups; reports and GEDCOM files leave them
   out unless you choose otherwise.
+- **Keep living people private** now covers everyone who may be living: those marked living, and anyone born in the last
+  110 years with no death entered. Before, only people marked living were left out of printouts, the family website and
+  private copies, so a tree from another program (which rarely marks anyone) could show living relatives. The Print
+  window, record forms and wall charts have the choice in front, and say so when the person themself counts as living.
+- **Small fixes:** chart headings have Jr and Sr; facts with another program's own tag, such as _MISN, show a name
+  (Mission); Open recent shows each tree's title; half brothers and half sisters are named as such; an expanded notepad
+  fills the window.
 
 ## 1.5.1 (24 Dec 2026)
 - **Ordinary window buttons:** the windows inside Gilded Roots have **minimize**, **expand** and **close** at the top
