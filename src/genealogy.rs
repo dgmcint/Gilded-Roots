@@ -1121,6 +1121,7 @@ impl Db {
         }
         // Marriages and other family details of a living person are private too.
         let living: HashSet<u32> = d.people.iter().filter(|(_, p)| p.living).map(|(k, _)| *k).collect();
+        d.stickies.retain(|s| s.person.is_some_and(|p| !living.contains(&p)));
         for f in d.fams.values_mut() {
             let touches = f.h.is_some_and(|x| living.contains(&x)) || f.w.is_some_and(|x| living.contains(&x)) || f.more.iter().any(|(_, x)| living.contains(x));
             if touches {

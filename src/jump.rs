@@ -105,6 +105,7 @@ impl App {
             ("Write a story", Jump::Window("story")),
             ("Research to-do list", Jump::Window("todo")),
             ("Research notepad", Jump::Window("notepad")),
+            ("Sticky notes", Jump::Window("stickies")),
             ("Search everything", Jump::Window("searchall")),
             ("Places", Jump::Window("places")),
             ("History of changes", Jump::Window("history")),
@@ -252,6 +253,7 @@ impl App {
             Jump::Window(w) => match w {
                 "todo" => self.x.todo_open = true,
                 "notepad" => self.x.notepad_open = true,
+                "stickies" => self.x.sticky_board_open = true,
                 "searchall" => {
                     self.x.sall_open = true;
                     self.x.sall_focus = true;

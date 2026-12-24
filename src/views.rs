@@ -959,6 +959,7 @@ impl App {
                 } else if r2.clicked() {
                     *act = Some(Action::Highlight(nid));
                 }
+                self.sticky_mark(ui, &painter, rect, nid, act);
             }
         });
         self.float_bar(ui, view, act);
@@ -1005,7 +1006,7 @@ impl App {
             });
         }
         if ui.button(crate::i18n::tr("Copy a summary for an AI chat")).on_hover_text(crate::i18n::tr("Copies what the tree says about this person, with a request for research help, to paste into any AI chat you choose. Gilded Roots sends nothing. Files, contact details and private note lines are left out.")).clicked() {
-            ui.ctx().copy_text(crate::familyrecord::ai_summary(&self.print_db(), id));
+            ui.ctx().copy_text(crate::familyrecord::ai_summary(&self.plain_db(), id));
             *act = Some(Action::Copied);
             ui.close_menu();
         }
@@ -1053,6 +1054,10 @@ impl App {
             ui.close_menu();
         }
         let marked = self.db.bookmarks.contains(&id);
+        if ui.button(crate::i18n::tr("Add a sticky note...")).clicked() {
+            *act = Some(Action::StickyNew(id));
+            ui.close_menu();
+        }
         if ui.button(if marked { crate::i18n::tr("Remove bookmark") } else { crate::i18n::tr("Bookmark this person") }).clicked() {
             *act = Some(Action::Bookmark(id));
             ui.close_menu();
@@ -1218,6 +1223,8 @@ impl App {
             f.mrel.remove(&id);
         }
         replace_pointer(&mut self.db, &format!("I{}", id), None);
+        // their sticky notes stay on the board
+        self.db.stickies.iter_mut().filter(|s| s.person == Some(id)).for_each(|s| s.person = None);
         self.db.fams.retain(|_, f| f.h.is_some() || f.w.is_some() || !f.kids.is_empty() || !f.more.is_empty());
         self.sel = self.db.home.or_else(|| self.db.people.keys().next().copied());
         self.confirm = false;
@@ -1366,6 +1373,7 @@ impl App {
                             if !compact {
                                 self.card_marks(ui, &painter, rect, id, &ix, act);
                             }
+                            self.sticky_mark(ui, &painter, rect, id, act);
                             let l = life(p);
                             let mut txt = if l.is_empty() || compact { styled_name(p) } else { format!("{}  {}", styled_name(p), l) };
                             if self.settings.box_places && !compact && !photo_cards {

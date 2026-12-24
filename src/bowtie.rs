@@ -186,6 +186,7 @@ impl App {
         let second = [l, p.bp.trim().to_string()].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join("  ");
         crate::charts::fit_text(&clip, pos2(rect.min.x + 9.0, rect.min.y + rect.height() * 0.72), rect.max.x - 4.0, second, FontId::proportional(11.5 * z), ink.gamma_multiply(0.75));
         r.context_menu(|ui| self.person_menu(ui, id, act));
+        self.sticky_mark(ui, painter, rect, id, act);
         if r.double_clicked() {
             *act = Some(Action::TreeDouble(id));
         } else if r.clicked() {

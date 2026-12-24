@@ -12,6 +12,7 @@ pub(crate) enum Hit {
     Source(u32),
     Research(u32),
     Notepad(u32),
+    Sticky(u32),
     Theory(u32),
     Letter(u32),
     Album(u32),
@@ -110,6 +111,7 @@ fn part_label(p: &str) -> String {
         "Research file" => tr("Research file").to_string(),
         "Inside a document" => tr("Inside a document").to_string(),
         "Notepad" => tr("Notepad").to_string(),
+        "Sticky note" => tr("Sticky note").to_string(),
         "Theory" => tr("Theory").to_string(),
         "Letter" => tr("Letter").to_string(),
         "Album" => tr("Album").to_string(),
@@ -219,6 +221,9 @@ pub(crate) fn search_everything(db: &Db, q: &str) -> Vec<Found> {
     for pg in &db.notepad {
         add(&mut out, Hit::Notepad(pg.id), "Notepad", &format!("{} {}", pg.title, pg.text));
     }
+    for s in &db.stickies {
+        add(&mut out, Hit::Sticky(s.id), "Sticky note", &s.text);
+    }
     for t in &db.theories {
         let ev: Vec<&str> = t.evidence.iter().map(|e| e.text.as_str()).collect();
         add(&mut out, Hit::Theory(t.id), "Theory", &format!("{} {} {} {}", t.title, t.question, ev.join(" "), t.conclusion));
@@ -278,6 +283,10 @@ impl App {
                     Hit::Person(p) => by_person.entry(*p).or_default().push(f),
                     Hit::Family(x) => fams.entry(*x).or_default().push(f),
                     Hit::Research(rid) => match self.db.research.iter().find(|r| r.id == *rid).and_then(|r| r.people.first().copied()) {
+                        Some(p) => by_person.entry(p).or_default().push(f),
+                        None => other.push(f),
+                    },
+                    Hit::Sticky(sid) => match self.db.stickies.iter().find(|s| s.id == *sid).and_then(|s| s.person) {
                         Some(p) => by_person.entry(p).or_default().push(f),
                         None => other.push(f),
                     },
@@ -366,6 +375,10 @@ impl App {
                 self.x.notepad_page = n;
                 self.x.notepad_open = true;
             }
+            Some(Hit::Sticky(n)) => match self.db.stickies.iter().find(|s| s.id == n).and_then(|s| s.person) {
+                Some(p) => self.x.sticky_for = Some(p),
+                None => self.x.sticky_board_open = true,
+            },
             Some(Hit::Journal) => self.x.journal_open = true,
             None => {}
         }

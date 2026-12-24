@@ -68,7 +68,7 @@ pub(crate) fn shapes(p: &Paper, r: Rect, rows: &[f32], step: f32) -> Vec<egui::S
         }
     }
     if p.holes {
-        let hole = crate::settings::mix(p.sheet, Color32::BLACK, 0.28);
+        let hole = crate::settings::mix(p.sheet, Color32::BLACK, 0.72);
         let mut y = r.min.y + 34.0;
         while y < r.max.y - 12.0 {
             v.push(egui::Shape::circle_filled(pos2(r.min.x + 20.0, y), 7.0, hole));
@@ -77,7 +77,7 @@ pub(crate) fn shapes(p: &Paper, r: Rect, rows: &[f32], step: f32) -> Vec<egui::S
     }
     if p.torn {
         // the binding across the top, and under it the uneven stubs of the sheets torn off
-        let stub = crate::settings::mix(p.sheet, Color32::from_rgb(120, 96, 30), 0.22);
+        let stub = crate::settings::mix(p.sheet, Color32::from_rgb(120, 96, 30), 0.78);
         let band = 7.0;
         let w = 5.0;
         let n = (r.width() / w).ceil() as usize;

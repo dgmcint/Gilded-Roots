@@ -109,6 +109,10 @@ impl App {
                 let n: usize = self.db.people.values().map(|p| p.todos.iter().filter(|t| !t.done).count()).sum();
                 crate::i18n::trf("Research to-do list ({})", &["Research to-do list (", ")"], &[n.to_string()])
             }
+            "stickies" => {
+                let n = self.db.stickies.iter().filter(|s| !s.done).count();
+                crate::i18n::trf("Sticky notes ({})", &["Sticky notes (", ")"], &[n.to_string()])
+            }
             "next" => tr("What to look for next").to_string(),
             "glance" => tr("Your tree at a glance").to_string(),
             "check" => tr("Things to check").to_string(),
@@ -406,6 +410,13 @@ impl App {
                 }
                 if ui.button(tr("Open the to-do list (F8)")).clicked() {
                     self.x.todo_open = true;
+                }
+            }
+            "stickies" => {
+                self.sticky_board(ui, 190.0, act);
+                ui.add_space(4.0);
+                if ui.button(tr("Open a larger board")).clicked() {
+                    self.x.sticky_board_open = true;
                 }
             }
             "next" => {

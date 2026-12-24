@@ -2829,6 +2829,7 @@ pub(crate) fn repoint(db: &mut Db, p: &dyn Fn(u32) -> Option<u32>, f: &dyn Fn(u3
     }
     db.theories.iter_mut().for_each(|t| each(&mut t.people, p));
     db.letters.iter_mut().for_each(|l| each(&mut l.people, p));
+    db.stickies.iter_mut().for_each(|s| s.person = s.person.and_then(p));
     for person in db.people.values_mut() {
         let off = std::mem::take(&mut person.clue_off);
         person.clue_off = off.into_iter().filter_map(|k| match k.split_once(' ').filter(|x| matches!(x.0, "marriage" | "partner")).and_then(|(a, n)| Some((a.to_string(), n.parse::<u32>().ok()?))) {

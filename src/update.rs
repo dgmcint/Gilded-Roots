@@ -436,6 +436,7 @@ impl App {
         }
         self.todo_window(ctx, &mut act);
         self.notepad_window(ctx);
+        self.sticky_window(ctx, &mut act);
         self.search_all_window(ctx, &mut act);
         self.places_window(ctx, &mut act);
         self.adv_search_window(ctx, &mut act);

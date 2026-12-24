@@ -85,7 +85,7 @@ Every source file starts with a `//!` comment saying what it holds. In short:
 | `views.rs` | Pedigree, descendants and family views, the person right-click menu, hover summaries |
 | `pedstyles.rs` | The other pedigree styles |
 | `homepage.rs` | The Home tab |
-| `person.rs`, `person_header.rs`, `person_read.rs`, `person_edit.rs`, `person_relationships.rs`, `person_lds.rs` | The Person page: its header, reading, editing, relationships and LDS ordinances |
+| `person.rs`, `person_header.rs`, `person_read.rs`, `person_edit.rs`, `person_relationships.rs`, `person_lds.rs`, `personmore.rs` | The Person page: its header, reading, editing, relationships and LDS ordinances |
 | `lifeevents.rs`, `lines.rs` | A life as one list of events; father's and mother's lines |
 | `table.rs` | The People tab (columns, editing cells, CSV) |
 | `charts.rs`, `bowtie.rs` | The Charts tab (fan, hourglass, lifespans) and the bowtie chart |
@@ -95,7 +95,7 @@ Every source file starts with a `//!` comment saying what it holds. In short:
 | `docview.rs`, `docread.rs`, `pdfview.rs`, `filewords.rs`, `filedrop.rs` | Showing documents, PDFs and pictures inside the program; the words in them for searching; dropped files |
 | `audioplay.rs`, `soundlook.rs` | The recording player; what a recording holds besides sound |
 | `dna.rs`, `dnaview.rs`, `dnaline.rs`, `mtseq.rs`, `haplos.rs` | The DNA tab: ethnicity and matches, its screens, Y-DNA and mtDNA, mtDNA sequences, haplogroup trees |
-| `research.rs`, `theories.rs`, `journal.rs`, `notepad.rs`, `clues.rs` | The Research tab, theories and letters, the research journal, the notepad, what to look for next |
+| `research.rs`, `theories.rs`, `journal.rs`, `notepad.rs`, `notepaper.rs`, `sticky.rs`, `clues.rs` | The Research tab, theories and letters, the research journal, the notepad and its paper, sticky notes and their board, what to look for next |
 | `censuses.rs` | A person's censuses side by side |
 | `notes.rs`, `richnote.rs`, `letters.rs`, `templates.rs` | Find and replace (and names in capitals), formatted notes, special letters, source templates |
 | `searchall.rs`, `advsearch.rs`, `groups.rs` | Search everything, advanced search, groups |

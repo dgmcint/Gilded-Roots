@@ -154,6 +154,14 @@ pub(crate) struct Extra {
     pub(crate) notepad_page: u32,
     pub(crate) notepad_cursor: Option<(usize, usize)>,
     pub(crate) notepad_confirm: bool,
+    /// Sticky notes: the one being written on, whether to put the cursor in it, whose notes are
+    /// open in a window, and whether the board is.
+    pub(crate) sticky_edit: Option<u32>,
+    pub(crate) sticky_focus: bool,
+    /// Something changed after the notes were drawn: draw again.
+    pub(crate) sticky_repaint: bool,
+    pub(crate) sticky_for: Option<u32>,
+    pub(crate) sticky_board_open: bool,
     /// Search everything: open, the words, what was found (and for which words and tree state).
     pub(crate) sall_open: bool,
     pub(crate) sall_focus: bool,
@@ -576,6 +584,9 @@ pub(crate) enum Action {
     GroupToggle(usize, u32),
     /// Open the Groups window counting from this person
     GroupsOpen(u32),
+    /// Someone's sticky notes in a window; and a new one for them.
+    Stickies(u32),
+    StickyNew(u32),
     /// A website was searched for a person: (site, person), for the research journal
     Searched(&'static str, u32),
     /// A choice in the floating toolbar's options: 0 spouse & children, 1 brothers and sisters,

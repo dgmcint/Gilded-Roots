@@ -109,10 +109,19 @@ impl App {
         }
     }
 
+    /// The tree to write to a GEDCOM file: with the sticky notes as private notes, if chosen.
+    pub(crate) fn ged_db(&self) -> std::borrow::Cow<'_, Db> {
+        if self.settings.sticky_ged && !self.db.stickies.is_empty() {
+            std::borrow::Cow::Owned(self.db.clone().with_stickies(true))
+        } else {
+            std::borrow::Cow::Borrowed(&self.db)
+        }
+    }
+
     pub(crate) fn export(&mut self, private: bool) {
         if let Some(path) = rfd::FileDialog::new().set_title(crate::i18n::tr("Save GEDCOM file")).set_directory(start_dir()).set_file_name("gilded-roots.ged").save_file() {
             remember_dir(&path);
-            self.status = match write_gedcom(&self.db, &path, private) {
+            self.status = match write_gedcom(&self.ged_db(), &path, private) {
                 Ok(s) | Err(s) => s,
             };
         }
@@ -135,7 +144,7 @@ impl App {
         if ids.is_empty() {
             return;
         }
-        let part = crate::groups::keep_only(&self.db, &ids);
+        let part = crate::groups::keep_only(&self.ged_db(), &ids);
         let stem = match self.x.part_kind {
             k @ 0..=3 => format!("{} - {}", self.sel.and_then(|s| self.db.people.get(&s)).map(|p| p.name.clone()).unwrap_or_default(), crate::groups::REL_KINDS[k].to_lowercase()),
             n => self.db.groups.get(n - 4).map(|g| g.name.clone()).unwrap_or_default(),
@@ -160,7 +169,7 @@ impl App {
         };
         if let Some(path) = dlg.save_file() {
             remember_dir(&path);
-            self.status = match write_gedcom7(&self.db, &path, private, gedzip) {
+            self.status = match write_gedcom7(&self.ged_db(), &path, private, gedzip) {
                 Ok(s) | Err(s) => s,
             };
         }

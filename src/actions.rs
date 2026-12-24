@@ -22,6 +22,11 @@ impl App {
                     self.dirty = true;
                 }
             }
+            Action::Stickies(id) => self.x.sticky_for = Some(id),
+            Action::StickyNew(id) => {
+                self.x.sticky_for = Some(id);
+                self.sticky_new(Some(id));
+            }
             Action::GroupsOpen(id) => {
                 self.x.group_who = Some(id);
                 self.x.groups_open = true;

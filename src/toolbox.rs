@@ -100,6 +100,10 @@ impl App {
             self.x.notepad_open = true;
             ui.close_menu();
         }
+        if ui.button(crate::i18n::tr("Sticky notes...")).clicked() {
+            self.x.sticky_board_open = true;
+            ui.close_menu();
+        }
         ui.separator();
         let who = self.sel.and_then(|i| self.db.people.get(&i)).cloned();
         ui.add_enabled_ui(who.is_some(), |ui| {

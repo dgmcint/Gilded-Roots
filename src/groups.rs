@@ -327,6 +327,7 @@ pub(crate) fn keep_only(db: &Db, keep: &BTreeSet<u32>) -> Db {
         }
     }
     d.home = d.home.filter(|h| keep.contains(h));
+    d.stickies.retain(|s| s.person.is_some_and(|p| keep.contains(&p)));
     for g in d.groups.iter_mut() {
         g.ids.retain(|x| keep.contains(x));
     }

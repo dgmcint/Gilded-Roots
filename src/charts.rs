@@ -653,6 +653,7 @@ impl App {
                 } else if rr.clicked() {
                     *act = Some(if *is_root { Action::Highlight(*id) } else { Action::Select(*id) });
                 }
+                self.sticky_mark(ui, &painter, *r, *id, act);
             }
             if kids.is_empty() {
                 painter.text(pos2(cx, row_y(kid_row) + bh / 2.0), Align2::CENTER_CENTER, "No children recorded", FontId::proportional(13.0), head_c);

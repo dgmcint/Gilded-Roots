@@ -159,6 +159,16 @@ pub(crate) fn bold_family(ctx: &egui::Context) -> FontFamily {
     }
 }
 
+/// The handwriting used on sticky notes.
+pub(crate) fn hand_family(ctx: &egui::Context) -> FontFamily {
+    let f = FontFamily::Name("hand".into());
+    if ctx.fonts(|fonts| fonts.families().contains(&f)) {
+        f
+    } else {
+        FontFamily::Proportional
+    }
+}
+
 /// The computer's own text font, read once (None when none of the usual ones is there, or it
 /// is a kind of font file that cannot be used).
 fn system_font() -> Option<&'static (String, Vec<u8>, u32)> {
@@ -235,6 +245,11 @@ pub(crate) fn font_definitions() -> FontDefinitions {
     }
     bold.extend(defs.families.get(&FontFamily::Proportional).cloned().unwrap_or_default());
     defs.families.insert(FontFamily::Name("bold".into()), bold);
+    // handwriting, for sticky notes, with everything the ordinary text uses for letters it lacks
+    defs.font_data.insert("hand".into(), FontData::from_static(include_bytes!("../assets/fonts/hand.ttf")));
+    let mut hand: Vec<String> = vec!["hand".into()];
+    hand.extend(defs.families.get(&FontFamily::Proportional).cloned().unwrap_or_default());
+    defs.families.insert(FontFamily::Name("hand".into()), hand);
     defs
 }
 

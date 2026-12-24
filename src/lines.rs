@@ -199,6 +199,7 @@ impl App {
             crate::charts::fit_text(&clip, pos2(rect.min.x + 10.0, rect.min.y + rect.height() * 0.73), rect.max.x - 4.0, second, FontId::proportional(11.5 * z), ink.gamma_multiply(0.72));
         }
         r.context_menu(|ui| self.person_menu(ui, id, act));
+        self.sticky_mark(ui, painter, rect, id, act);
         if r.double_clicked() {
             *act = Some(Action::TreeDouble(id));
         } else if r.clicked() {

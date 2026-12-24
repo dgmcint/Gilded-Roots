@@ -984,6 +984,9 @@ pub(crate) struct Db {
     /// The research notepad's pages (F10).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) notepad: Vec<crate::notepad::NotePage>,
+    /// Sticky notes, on people or just on the board (the Home tab).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) stickies: Vec<crate::sticky::Sticky>,
     /// Research theories: a question, the evidence for and against, and how sure (Research tab).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) theories: Vec<crate::theories::Theory>,
@@ -1009,7 +1012,7 @@ pub(crate) struct Group {
 
 impl Default for Db {
     fn default() -> Self {
-        Db { title: String::new(), fact_types: Vec::new(), people: BTreeMap::new(), fams: Fams::default(), next: 0, media_folders: false, media_asked: false, sample: false, sources: BTreeMap::new(), repos: BTreeMap::new(), notes: BTreeMap::new(), records: Vec::new(), bookmarks: Vec::new(), journal: Vec::new(), history: Vec::new(), place_coords: BTreeMap::new(), dna: Vec::new(), ver: 4, home: None, groups: Vec::new(), research: Vec::new(), notepad: Vec::new(), theories: Vec::new(), letters: Vec::new(), albums: Vec::new() }
+        Db { title: String::new(), fact_types: Vec::new(), people: BTreeMap::new(), fams: Fams::default(), next: 0, media_folders: false, media_asked: false, sample: false, sources: BTreeMap::new(), repos: BTreeMap::new(), notes: BTreeMap::new(), records: Vec::new(), bookmarks: Vec::new(), journal: Vec::new(), history: Vec::new(), place_coords: BTreeMap::new(), dna: Vec::new(), ver: 4, home: None, groups: Vec::new(), research: Vec::new(), notepad: Vec::new(), stickies: Vec::new(), theories: Vec::new(), letters: Vec::new(), albums: Vec::new() }
     }
 }
 

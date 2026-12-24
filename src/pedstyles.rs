@@ -296,6 +296,7 @@ impl App {
             painter.text(pos2(r0.min.x + 54.0 * z, r0.center().y + 10.0 * z), Align2::LEFT_CENTER, life(p), FontId::proportional(12.5 * z), on_accent(accent));
             let h0 = self.ped_person_hit(ui, r0, sel, ("c0", sel), act);
             let _ = h0;
+            self.sticky_mark(ui, &painter, r0, sel, act);
             let w = r0.width().min(230.0);
             let n = self.db.partners(sel).len() + self.db.children_of(sel).len();
             let n_sib = self.db.siblings(sel).len();
@@ -351,6 +352,7 @@ impl App {
                                 self.ped_face(ui, face, p, true, hover_c, head);
                                 let t = format!("{}  {}", styled_name(p), life(p));
                                 painter.with_clip_rect(lr.shrink(2.0)).text(pos2(face.max.x + 6.0, lr.center().y), Align2::LEFT_CENTER, t, FontId::proportional(13.5 * z), ink);
+                                self.sticky_mark(ui, &painter, lr, id, act);
                                 if col == gens - 1 {
                                     let (pf, pm) = self.db.parents(id);
                                     if pf.is_some() || pm.is_some() {
@@ -527,6 +529,7 @@ impl App {
                                 let fit = ((tr.width() / (6.8 * z)) as usize).max(6);
                                 pc.text(pos2(tr.center().x, tr.min.y + 9.0 * z), Align2::CENTER_CENTER, crate::charts::short_name(&short, fit), FontId::proportional(12.5 * z), ink);
                                 pc.text(pos2(tr.center().x, tr.min.y + 25.0 * z), Align2::CENTER_CENTER, life(p), FontId::proportional(11.0 * z), head);
+                                self.sticky_mark(ui, &painter, half, id, act);
                             }
                             None => {
                                 let hit = ui.interact(half, egui::Id::new(("up_add", k, i, h)), Sense::click());
@@ -592,6 +595,7 @@ impl App {
                 });
                 pc.text(pos2(face.max.x + 5.0, r.center().y - 7.0 * z), Align2::LEFT_CENTER, name, font, ink);
                 pc.text(pos2(face.max.x + 5.0, r.center().y + 9.0 * z), Align2::LEFT_CENTER, life(p), FontId::proportional(10.5 * z), head);
+                self.sticky_mark(ui, &painter, r, *k, act);
             }
             let r = Rect::from_min_size(pos2(x0 + kids.len() as f32 * (kid_w + 10.0), y0), vec2(kid_w, kid_h));
             let hit = ui.interact(r, egui::Id::new("up_add_child"), Sense::click());

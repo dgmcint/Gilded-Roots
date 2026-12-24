@@ -633,6 +633,9 @@ impl App {
             if ui.checkbox(&mut self.settings.hide_living, tr("Keep living people private")).on_hover_text(tr("Living people show as \"Living\" with no dates or places")).changed() {
                 save_settings(&self.settings);
             }
+            if !self.db.stickies.is_empty() && ui.checkbox(&mut self.settings.sticky_print, tr("Print sticky notes with a person's notes")).on_hover_text(tr("In the reports that print notes, such as the Individual summary")).changed() {
+                save_settings(&self.settings);
+            }
             ui.horizontal(|ui| {
                 ui.label(tr("Paper"));
                 for (v, l) in [(false, "US Letter (8.5 x 11 in)"), (true, "A4 (210 x 297 mm)")] {
@@ -706,6 +709,12 @@ impl App {
     }
 
     pub(crate) fn print_db(&self) -> Db {
+        let db = self.plain_db();
+        if self.settings.sticky_print { db.with_stickies(false) } else { db }
+    }
+
+    /// The same without the sticky notes, whatever is chosen for printing.
+    pub(crate) fn plain_db(&self) -> Db {
         let db = self.book_db();
         if self.settings.show_lds { db } else { crate::importopts::without_lds(db) }
     }
