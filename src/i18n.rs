@@ -81,7 +81,15 @@ static TABLE: AtomicPtr<Table> = AtomicPtr::new(std::ptr::null_mut());
 static LOADED: OnceLock<Mutex<HashMap<String, &'static Table>>> = OnceLock::new();
 static CODE: Mutex<String> = Mutex::new(String::new());
 
+thread_local! {
+    /// A language used instead of the chosen one on this thread, while `with_language` runs.
+    static INSTEAD: std::cell::Cell<Option<Option<&'static Table>>> = const { std::cell::Cell::new(None) };
+}
+
 fn table() -> Option<&'static Table> {
+    if let Some(t) = INSTEAD.get() {
+        return t;
+    }
     let p = TABLE.load(Ordering::Acquire);
     // Safety: tables are leaked when loaded and never freed, so the pointer stays valid.
     if p.is_null() { None } else { Some(unsafe { &*p }) }
@@ -105,12 +113,28 @@ pub(crate) fn set_language(code: &str) {
         TABLE.store(std::ptr::null_mut(), Ordering::Release);
         return;
     };
-    let loaded = LOADED.get_or_init(|| Mutex::new(HashMap::new()));
-    let t: &'static Table = {
-        let mut g = loaded.lock().unwrap_or_else(|e| e.into_inner());
-        g.entry(code.to_string()).or_insert_with(|| Box::leak(Box::new(parse(json))))
-    };
+    let t = load(code, json);
     TABLE.store(if t.is_empty() { std::ptr::null_mut() } else { t as *const Table as *mut Table }, Ordering::Release);
+}
+
+fn load(code: &str, json: &str) -> &'static Table {
+    let loaded = LOADED.get_or_init(|| Mutex::new(HashMap::new()));
+    let mut g = loaded.lock().unwrap_or_else(|e| e.into_inner());
+    g.entry(code.to_string()).or_insert_with(|| Box::leak(Box::new(parse(json))))
+}
+
+/// Runs something with `tr` and `trf` giving another language's words, on this thread only: to
+/// read a family record written in German while the program is set to English.
+pub(crate) fn with_language<T>(code: &str, f: impl FnOnce() -> T) -> T {
+    struct Back(Option<Option<&'static Table>>);
+    impl Drop for Back {
+        fn drop(&mut self) {
+            INSTEAD.set(self.0);
+        }
+    }
+    let t = file_for(code).map(|json| load(code, json)).filter(|t| !t.is_empty());
+    let _back = Back(INSTEAD.replace(Some(t)));
+    f()
 }
 
 /// The code of the chosen language ("" for English).

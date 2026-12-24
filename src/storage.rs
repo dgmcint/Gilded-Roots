@@ -407,6 +407,8 @@ pub(crate) struct ImportSource {
     /// What the file is, when it is not plain GEDCOM (".paf" or a saved tree).
     pub(crate) program: String,
     pub(crate) warnings: Vec<String>,
+    /// Rebuilt from a plain-text family record (recordread.rs).
+    pub(crate) rebuilt: bool,
     /// A folder a GEDZIP was unpacked into, removed when this is dropped.
     pub(crate) tmp: Option<PathBuf>,
 }
@@ -431,7 +433,7 @@ pub(crate) fn load_import(path: &Path) -> Result<ImportSource, String> {
     if b.is_empty() {
         return Err("That file is empty.".to_string());
     }
-    let mut src = ImportSource { path: path.to_path_buf(), text: None, json: None, charset: String::new(), program: String::new(), warnings: Vec::new(), tmp: None };
+    let mut src = ImportSource { path: path.to_path_buf(), text: None, json: None, charset: String::new(), program: String::new(), warnings: Vec::new(), rebuilt: false, tmp: None };
     // One of this app's own tree files (tree.json or a backup)?
     let trimmed = b.iter().find(|c| !(c.is_ascii_whitespace() || **c == 0xEF || **c == 0xBB || **c == 0xBF));
     if trimmed == Some(&b'{') {
@@ -446,6 +448,19 @@ pub(crate) fn load_import(path: &Path) -> Result<ImportSource, String> {
             Ok(_) => Err("That JSON file has no people in it.".to_string()),
             Err(_) => Err("That is a JSON file, but not a family tree saved by this app, so it can't be read. If it came from another program, export a GEDCOM (.ged) file from that program instead.".to_string()),
         };
+    }
+    // A family record in plain text, written by this program: the tree is rebuilt from it.
+    if b.len() > 500 && !b.iter().take(4096).any(|c| *c == 0) {
+        let text = String::from_utf8_lossy(&b);
+        if crate::recordread::is_record(&text) {
+            let (db, _) = crate::recordread::to_db(&text)?;
+            src.json = Some(db);
+            src.rebuilt = true;
+            src.program = crate::recordread::made_by().to_string();
+            src.charset = "UTF-8".to_string();
+            src.warnings.push(crate::recordread::left_behind().to_string());
+            return Ok(src);
+        }
     }
     // An Ancestral Quest database (.aq) or backup (.aqz): read it directly.
     if aq::is_aq(&b) {
@@ -538,6 +553,7 @@ pub(crate) fn parse_import(src: &ImportSource, c: &ImportChoices, copy_media: bo
             families: db.fams.len(),
             sources: db.sources.len(),
             notes: db.notes.len(),
+            warnings: src.warnings.clone(),
             ..Default::default()
         };
         return (db, rep);

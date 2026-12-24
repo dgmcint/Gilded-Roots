@@ -1234,6 +1234,14 @@ saved. Each day you use it, a checked backup is made, and the last 14 days are k
   their dates, places, events, families, notes and sources, readable in any text editor without Gilded Roots, and a
   GEDCOM copy beside it. It is written in the language chosen in Settings. **File → Save a family record (plain
   text)...** saves one anywhere, at any time.
+- **Rebuild a tree from a family record (last resort).** If no backup, archive or GEDCOM file will open, **File →
+  Backups → Rebuild a tree from a family record (last resort)...** reads a "Family record <date>.txt" and makes a tree
+  from it. It shows how many people and families it found, and brings them in as a new tree, so your open tree is not
+  touched. People keep their ID numbers, and their names, events, dates and places, parents, partners, children,
+  notes, sources and contact details come back; photos are joined up again when their files are still in the media
+  folder. Which source belongs to which fact, picture details, groups, bookmarks and research files are not in the
+  text, so they don't come back. A GEDCOM file of the rebuilt tree is saved beside the record. Records from version
+  1.5 can be read too, and in any language Gilded Roots offers.
 - **If this drive is lost.** **File → Your contact details (if this drive is lost)...** takes your name, phone,
   email and a note. They are written as "IF FOUND - please contact the owner.txt" beside Gilded Roots on a portable
   copy and in your second backup folder, so whoever finds a lost USB drive can reach you without opening the program.

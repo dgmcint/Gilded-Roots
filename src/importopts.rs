@@ -253,10 +253,11 @@ impl App {
                 let counts = import_counts(&preview, path.parent().unwrap_or(Path::new(".")));
                 let root = preview.home.filter(|h| preview.people.contains_key(h)).or_else(|| preview.people.keys().next().copied());
                 let stem = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
-                let mut c = self.settings.import.clone();
+                // a tree rebuilt from a family record comes in whole, as a new tree beside the others
+                let mut c = if src.rebuilt { ImportChoices { place: 2, ..Default::default() } } else { self.settings.import.clone() };
                 if self.is_pristine_sample() || self.db.people.is_empty() {
                     // nothing to add to: the file becomes the tree
-                    if c.place == 0 {
+                    if c.place == 0 || src.rebuilt {
                         c.place = 1;
                     }
                 }
@@ -356,7 +357,7 @@ impl App {
 
             ui.label(RichText::new(crate::i18n::tr("What to include")).strong());
             if json {
-                ui.label(RichText::new(crate::i18n::tr("This is a tree saved by Gilded Roots: everything in it comes in.")).small().weak());
+                ui.label(RichText::new(if pend.src.rebuilt { crate::i18n::tr("The tree is rebuilt from the text: everything that could be read comes in. A GEDCOM file of it is saved beside the family record.") } else { crate::i18n::tr("This is a tree saved by Gilded Roots: everything in it comes in.") }).small().weak());
             }
             ui.add_enabled_ui(!json, |ui| {
                 egui::Grid::new("imp_what").num_columns(2).spacing([24.0, 2.0]).show(ui, |ui| {
@@ -435,9 +436,13 @@ impl App {
             }
         }
         let pend = self.x.import.take().unwrap();
-        self.settings.import = c.clone();
-        save_settings(&self.settings);
+        if !pend.src.rebuilt {
+            self.settings.import = c.clone();
+            save_settings(&self.settings);
+        }
         let (mut db, mut rep) = parse_import(&pend.src, &c, false);
+        // found now, while the media folder of the open tree is still the one looked in
+        let kept_files = if pend.src.rebuilt { crate::recordread::find_files(&db, &pend.src.path) } else { Vec::new() };
         if let Some(keep) = import_people(&db, &c, pend.root.filter(|r| db.people.contains_key(r))) {
             let n = db.people.len() - keep.len();
             db = keep_only(&db, &keep);
@@ -461,6 +466,13 @@ impl App {
         }
         if c.files && pend.src.json.is_none() {
             resolve_media(&mut db, pend.src.path.parent().unwrap_or(Path::new(".")), &mut rep);
+        }
+        if pend.src.rebuilt {
+            crate::recordread::bring_files(&db, &kept_files, &mut rep);
+            match crate::recordread::save_ged_beside(&pend.src.path, &db) {
+                Ok(p) => rep.warnings.push(crate::i18n::trf("A GEDCOM file of the rebuilt tree was saved: {}", &["A GEDCOM file of the rebuilt tree was saved: ", ""], &[p.display().to_string()])),
+                Err(e) => rep.warnings.push(crate::i18n::trf("A GEDCOM file of the rebuilt tree could not be saved beside the family record: {}", &["A GEDCOM file of the rebuilt tree could not be saved beside the family record: ", ""], &[e])),
+            }
         }
         let file = rep.file.clone();
         self.report = Some(rep);
@@ -494,7 +506,7 @@ mod tests {
     const GED: &str = "0 HEAD\n1 SOUR PAF\n0 @I1@ INDI\n1 NAME Ann /Lee/\n1 BIRT\n2 DATE 1900\n2 SOUR @S1@\n1 NOTE Kind and funny\n2 CONT second line\n1 BAPL\n2 DATE 1910\n2 TEMP SLAKE\n1 ADDR 1 Main St\n1 _TODO Find census\n1 _ODD something\n1 OBJE\n2 FILE https://example.com/a.jpg\n2 FORM jpg\n1 FAMS @F1@\n0 @I2@ INDI\n1 NAME Bob /Lee/\n1 FAMS @F1@\n0 @I3@ INDI\n1 NAME Cal /Lee/\n1 BIRT\n2 DATE 1990\n1 FAMC @F1@\n0 @F1@ FAM\n1 HUSB @I2@\n1 WIFE @I1@\n1 CHIL @I3@\n0 @S1@ SOUR\n1 TITL Parish register\n0 @N1@ NOTE A shared note\n0 TRLR\n";
 
     fn src() -> ImportSource {
-        ImportSource { path: PathBuf::from("/nowhere/test.ged"), text: Some(GED.to_string()), json: None, charset: "UTF-8".into(), program: String::new(), warnings: vec![], tmp: None }
+        ImportSource { path: PathBuf::from("/nowhere/test.ged"), text: Some(GED.to_string()), json: None, charset: "UTF-8".into(), program: String::new(), warnings: vec![], rebuilt: false, tmp: None }
     }
 
     #[test]

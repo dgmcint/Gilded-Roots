@@ -24,6 +24,7 @@ mod dna;
 mod dnaline;
 mod haplos;
 mod familyrecord;
+mod recordread;
 mod stats;
 mod journal;
 mod mapview;

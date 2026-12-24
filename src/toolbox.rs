@@ -349,6 +349,10 @@ impl App {
             self.restore_from_file();
             ui.close_menu();
         }
+        if ui.button(crate::i18n::tr("Rebuild a tree from a family record (last resort)...")).on_hover_text(crate::i18n::tr("When no backup and no GEDCOM file will open: reads the plain-text family record saved with every backup and makes a new tree from it. Your open tree is not changed.")).clicked() {
+            self.rebuild_pick();
+            ui.close_menu();
+        }
         if ui.button(crate::i18n::tr("Restore missing photos and recordings")).clicked() {
             self.spawn_media_job(true);
             ui.close_menu();

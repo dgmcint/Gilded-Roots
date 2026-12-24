@@ -2,6 +2,15 @@
 
 Major work so far, in the order it was done.
 
+## 1.6.0 (not released yet)
+- **Rebuild a tree from a family record (last resort)** (File > Backups): when no backup and no GEDCOM file will open,
+  Gilded Roots reads the plain-text "Family record <date>.txt" and makes a new tree from it: people with their ID
+  numbers, events, dates and places, families, notes, sources, contact details and photos whose files are still
+  there. File > Import takes a family record too. It reads records from 1.5, in every language offered, and saves a
+  GEDCOM file of the rebuilt tree beside the record.
+- **Clearer family records:** lines that run on are set further in, each source has a line of its own, and the list of
+  sources shows the author and publication under each title.
+
 ## 1.5.0 (23 Dec 2026)
 - **DNA certificate** (Reports > Forms, or **Certificate...** on the DNA tab): a framed certificate of a DNA result,
   to print and hang. For Y-DNA and mtDNA it names the haplogroup with a plain title ("R-L21, the Atlantic Isles

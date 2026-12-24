@@ -72,6 +72,7 @@ Every source file starts with a `//!` comment saying what it holds. In short:
 | `repair.rs` | Finding and taking out broken links |
 | `archive.rs` | Family Tree Archives (one .zip with everything) |
 | `familyrecord.rs` | The plain-text family record and the AI chat summary |
+| `recordread.rs` | Rebuilding a tree from a plain-text family record, in any of the program's languages |
 | `sample.rs`, `bigtree.rs` | The sample Harwood family; made-up trees of any size for speed tests |
 | `placedata.rs`, `temples.rs` | Place-name and LDS temple data |
 

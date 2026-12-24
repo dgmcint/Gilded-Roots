@@ -12,14 +12,32 @@ use crate::i18n::{tr, trf};
 const WIDTH: usize = 92;
 
 fn wrap_text(out: &mut String, indent: &str, text: &str) {
-    for para in text.lines() {
+    wrap_as(out, indent, indent, indent, text)
+}
+
+/// Wrapped with a hanging indent: the lines a long entry runs on to are set in two more spaces,
+/// so each entry can be told from the next (by eye, and when a tree is rebuilt from the record).
+/// A new paragraph inside an entry starts four spaces in.
+fn wrap_hang(out: &mut String, indent: &str, text: &str) {
+    wrap_as(out, indent, &format!("{indent}    "), &format!("{indent}  "), text)
+}
+
+/// The same for notes, where every paragraph is an entry of its own.
+fn wrap_note(out: &mut String, indent: &str, text: &str) {
+    wrap_as(out, indent, indent, &format!("{indent}  "), text)
+}
+
+fn wrap_as(out: &mut String, first: &str, para_start: &str, rest: &str, text: &str) {
+    for (n, para) in text.lines().enumerate() {
         let mut line = String::new();
+        let mut indent = if n == 0 { first } else { para_start };
         for w in para.split_whitespace() {
             if !line.is_empty() && indent.len() + line.chars().count() + 1 + w.chars().count() > WIDTH {
                 out.push_str(indent);
                 out.push_str(&line);
                 out.push('\n');
                 line.clear();
+                indent = rest;
             }
             if !line.is_empty() {
                 line.push(' ');
@@ -62,7 +80,7 @@ fn name_years(db: &Db, id: u32) -> String {
     if b.is_empty() && d.is_empty() { name_of(db, id) } else { format!("{} ({b}-{d})", name_of(db, id)) }
 }
 
-fn sources_line(db: &Db, cites: &[Source]) -> Vec<String> {
+pub(crate) fn sources_line(db: &Db, cites: &[Source]) -> Vec<String> {
     cites
         .iter()
         .filter_map(|c| {
@@ -108,7 +126,7 @@ fn person_text(db: &Db, id: u32, o: &mut String, full: bool) {
         }
     }
     if !also.is_empty() {
-        wrap_text(o, "  ", &trf("Also: {}", &["Also: ", ""], &[also.join("; ")]));
+        wrap_hang(o, "  ", &trf("Also: {}", &["Also: ", ""], &[also.join("; ")]));
     }
     for (label, d, pl) in [(tr("Born"), &p.bd, &p.bp), (tr("Christened"), &p.chd, &p.chp), (tr("Died"), &p.dd, &p.dp), (tr("Buried"), &p.bud, &p.bup)] {
         let w = when_where(d, pl);
@@ -128,12 +146,12 @@ fn person_text(db: &Db, id: u32, o: &mut String, full: bool) {
         if !e.note.trim().is_empty() {
             s.push_str(&format!(". {}", e.note.trim()));
         }
-        wrap_text(o, "  ", &s);
+        wrap_hang(o, "  ", &s);
     }
     let (f, m) = parents(db, id);
     if f.is_some() || m.is_some() {
         let who: Vec<String> = [f, m].iter().flatten().map(|x| name_years(db, *x)).collect();
-        wrap_text(o, "  ", &trf("Parents: {}", &["Parents: ", ""], &[who.join(&format!(" {} ", tr("and")))]));
+        wrap_hang(o, "  ", &trf("Parents: {}", &["Parents: ", ""], &[who.join(&format!(" {} ", tr("and")))]));
     }
     // other sets of parents (adoptive, step...)
     let main = db.famc(id);
@@ -146,7 +164,7 @@ fn person_text(db: &Db, id: u32, o: &mut String, full: bool) {
             if !who.is_empty() {
                 let how = fam.pedi.get(&id).cloned().unwrap_or_default();
                 let who = who.join(&format!(" {} ", tr("and")));
-                wrap_text(o, "  ", &if how.is_empty() { trf("Other parents: {}", &["Other parents: ", ""], &[who]) } else { trf("Other parents ({}): {}", &["Other parents (", "): ", ""], &[crate::i18n::tr_dyn(&how).to_lowercase(), who]) });
+                wrap_hang(o, "  ", &if how.is_empty() { trf("Other parents: {}", &["Other parents: ", ""], &[who]) } else { trf("Other parents ({}): {}", &["Other parents (", "): ", ""], &[crate::i18n::tr_dyn(&how).to_lowercase(), who]) });
             }
         }
     }
@@ -161,13 +179,13 @@ fn person_text(db: &Db, id: u32, o: &mut String, full: bool) {
         if !w.is_empty() {
             s.push_str(&format!(", {w}"));
         }
-        wrap_text(o, "  ", &s);
+        wrap_hang(o, "  ", &s);
         if !fam.kids.is_empty() {
             let kids: Vec<String> = fam.kids.iter().map(|k| name_years(db, *k)).collect();
-            wrap_text(o, "      ", &trf("Children: {}", &["Children: ", ""], &[kids.join("; ")]));
+            wrap_hang(o, "      ", &trf("Children: {}", &["Children: ", ""], &[kids.join("; ")]));
         }
         if !fam.notes.trim().is_empty() {
-            wrap_text(o, "      ", &trf("Family note: {}", &["Family note: ", ""], &[fam.notes.trim().to_string()]));
+            wrap_hang(o, "      ", &trf("Family note: {}", &["Family note: ", ""], &[fam.notes.trim().to_string()]));
         }
     }
     let mut notes: Vec<String> = Vec::new();
@@ -178,7 +196,7 @@ fn person_text(db: &Db, id: u32, o: &mut String, full: bool) {
     if !notes.is_empty() {
         o.push_str(&format!("  {}\n", tr("Notes:")));
         for n in notes {
-            wrap_text(o, "    ", &n);
+            wrap_note(o, "    ", &n);
         }
     }
     let mut src = sources_line(db, &p.sources);
@@ -188,19 +206,23 @@ fn person_text(db: &Db, id: u32, o: &mut String, full: bool) {
     src.sort();
     src.dedup();
     if !src.is_empty() {
-        wrap_text(o, "  ", &trf("Sources: {}", &["Sources: ", ""], &[src.join("; ")]));
+        // one to a line: titles and pages are full of commas and semicolons themselves
+        o.push_str(&format!("  {}\n", trf("Sources: {}", &["Sources: ", ""], &[String::new()]).trim_end()));
+        for s in &src {
+            wrap_hang(o, "      ", s);
+        }
     }
     if !full {
         return;
     }
     let files: Vec<&str> = p.media.iter().map(|m| m.file.as_str()).filter(|f| !f.is_empty()).collect();
     if !files.is_empty() {
-        wrap_text(o, "  ", &trf("Files: {}", &["Files: ", ""], &[files.join(", ")]));
+        wrap_hang(o, "  ", &trf("Files: {}", &["Files: ", ""], &[files.join(", ")]));
     }
     let c = &p.contact;
     let contact: Vec<&str> = [c.addr.as_str(), c.phone.as_str(), c.email.as_str()].into_iter().map(str::trim).filter(|s| !s.is_empty()).collect();
     if !contact.is_empty() {
-        wrap_text(o, "  ", &trf("Contact: {}", &["Contact: ", ""], &[contact.join("; ")]));
+        wrap_hang(o, "  ", &trf("Contact: {}", &["Contact: ", ""], &[contact.join("; ")]));
     }
 }
 
@@ -299,14 +321,10 @@ pub(crate) fn family_record(db: &Db) -> String {
         o.push_str(&"=".repeat(WIDTH));
         o.push('\n');
         for s in db.sources.values() {
-            let mut line = s.title.trim().to_string();
-            for x in [&s.author, &s.publ] {
-                if !x.trim().is_empty() {
-                    line.push_str(&format!(". {}", x.trim()));
-                }
-            }
-            if !line.is_empty() {
-                wrap_text(&mut o, "  ", &line);
+            // the title, then its author and publication facts as paragraphs under it
+            let parts: Vec<&str> = [&s.title, &s.author, &s.publ].into_iter().map(|x| x.trim()).filter(|x| !x.is_empty()).collect();
+            if !parts.is_empty() {
+                wrap_hang(&mut o, "  ", &parts.join("\n"));
             }
         }
     }

@@ -109,6 +109,7 @@ fn seeds() -> Vec<(&'static str, Vec<u8>)> {
         ("a.ystr", ystr),
         ("a.origins", origins),
         ("a.ged", ged),
+        ("a.record", crate::familyrecord::family_record(&crate::genealogy::sample()).into_bytes()),
     ];
     if !aq.is_empty() {
         v.push(("a.aqz", aq));
@@ -208,6 +209,9 @@ fn read_every_way(name: &str, b: &[u8], path: &Path) {
         }
         "ged" => {
             let _ = crate::gedcom::parse_ged_report(&text);
+        }
+        "record" => {
+            let _ = crate::recordread::to_db(&text);
         }
         "wav" => {
             let _ = crate::soundlook::Inside::read(path);
