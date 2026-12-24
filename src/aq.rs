@@ -17,7 +17,8 @@
 //!   and endowment (+0x1ac), each a 6-byte date and then a link to the temple code word; a status such as
 //!   COMPLETED takes the date's place (year 0, code in the month byte). A baptism or confirmation done in
 //!   life has its place as word links at +0x1d0 / +0x1e8. The sealing to parents is on the child's link to
-//!   the family (+0x14 date, +0x1a temple).
+//!   the family (+0x14 date, +0x1a temple); the sealing to spouse is on the family record (+0x5a date,
+//!   +0x60 temple).
 //! * Repositories (0x40 bytes): name, address (marked <line>...</line>), phone at +0x14; a source's
 //!   repository is the number at its +0x08.
 //!
@@ -641,6 +642,12 @@ pub fn to_gedcom(bytes: &[u8]) -> Result<(String, Notes), String> {
             if !pl.is_empty() {
                 let _ = writeln!(g, "2 PLAC {pl}");
             }
+        }
+        // sealing to spouse: a date and a temple link, like the person's ordinances
+        let mut lines = String::new();
+        if f.ordinance(&mut lines, o + 0x5a, None, &mut notes) {
+            g.push_str("1 SLGS\n");
+            g.push_str(&lines);
         }
         if let Some(x) = extra.get(&(b'M', *n as u32)) {
             g.push_str(x);

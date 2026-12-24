@@ -32,8 +32,8 @@ Major work so far, in the order it was done.
   "believed, not proven". The DNA certificate's five styles, Letter or A4, and poster size.
 - A new **wall chart** starts as the traditional pedigree form.
 - **Reset all settings** keeps the owner's contact details (for a lost drive) and the second backup folder.
-- **Ancestral Quest** files now bring in LDS ordinances (baptism, confirmation, initiatory, endowment and sealing to
-  parents, with dates, temples, statuses and the place of a baptism done in life) and repositories (name, address,
+- **Ancestral Quest** files now bring in LDS ordinances (baptism, confirmation, initiatory, endowment, sealing to
+  parents and sealing to spouse, with dates, temples, statuses and the place of a baptism done in life) and repositories (name, address,
   phone, and which sources are kept there).
 - Feedback screenshots are kept at the window's own size and show properly in the form; slideshow captions show a
   photo's name without ".png"; the People tab's Columns list lines up.
