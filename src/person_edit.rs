@@ -83,7 +83,12 @@ impl App {
                         ui.end_row();
                     }
                     ui.label(crate::i18n::tr("Living"));
-                    ui.checkbox(&mut p.living, crate::i18n::tr("Living (kept private when printing or exporting)"));
+                    ui.vertical(|ui| {
+                        ui.checkbox(&mut p.living, crate::i18n::tr("Living (kept private when printing or exporting)"));
+                        if !p.living && crate::importopts::probably_living(p) {
+                            ui.label(RichText::new(crate::i18n::tr("Kept private anyway: born in the last 110 years, with no death entered. If they have died, enter the date, or just \"deceased\".")).small().weak());
+                        }
+                    });
                     ui.end_row();
                     ui.label(crate::i18n::tr("Born"));
                     ui.horizontal(|ui| {

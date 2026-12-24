@@ -514,6 +514,17 @@ pub(crate) fn print_date(s: &str) -> String {
     show_date_as(s, if st == 0 { 1 } else { st })
 }
 
+/// "Keep living people private", where something about one person is printed. Says what to do when
+/// that person is living themself, since they would then be left out of their own chart.
+pub(crate) fn private_tick(ui: &mut egui::Ui, hide: &mut bool, living: bool) -> bool {
+    let tr = crate::i18n::tr;
+    let changed = ui.checkbox(hide, tr("Keep living people private")).on_hover_text(tr("Living people show as \"Living\" with no dates or places. That is everyone marked living, and everyone born in the last 110 years with no death entered")).changed();
+    if *hide && living {
+        ui.label(RichText::new(tr("This person counts as living, so they will show only as \"Living\". Untick this to print them in full.")).small().strong());
+    }
+    changed
+}
+
 impl App {
     /// The Print window: what to print for the person you are on, then one button that opens it
     /// ready to print or save as a PDF.
@@ -551,7 +562,8 @@ impl App {
             ui.add_space(6.0);
             ui.label(RichText::new(print_item(self.x.print_pick.min(PRINT_COUNT - 1)).1).small().weak());
             ui.add_space(4.0);
-            if ui.checkbox(&mut self.settings.hide_living, tr("Keep living people private")).on_hover_text(tr("Living people show as \"Living\" with no dates or places")).changed() {
+            let living = crate::importopts::probably_living(&self.db.people[&id]);
+            if private_tick(ui, &mut self.settings.hide_living, living) {
                 save_settings(&self.settings);
             }
             ui.horizontal(|ui| {

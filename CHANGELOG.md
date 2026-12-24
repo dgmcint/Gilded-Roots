@@ -2,7 +2,14 @@
 
 Major work so far, in the order it was done.
 
-## 1.5.1 (not released yet)
+## 1.5.2 (24 Dec 2026)
+- **Keep living people private** now covers everyone who may be living: those marked living, and anyone born in the last
+  110 years with no death entered. Before, only people marked living were left out of printouts, the family website and
+  private copies, so a tree from another program (which rarely marks anyone) could show living relatives. The Print
+  window, record forms and wall charts have the choice in front, and say so when the person themself counts as living.
+  **If you have shared a family website or a private GEDCOM file, make it again with this version.**
+
+## 1.5.1 (24 Dec 2026)
 - **Ordinary window buttons:** the windows inside Gilded Roots have **minimize**, **expand** and **close** at the top
   right, in place of the arrow. An expanded window fills the program, and the same button (or a double click on its title)
   puts it back where it was. A minimized window waits as a small bar at the bottom left; click it, or choose the window

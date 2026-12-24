@@ -1103,10 +1103,12 @@ impl Db {
         out.into_iter().map(|(_, a, b, w)| (a, b, w)).collect()
     }
 
+    /// The tree with living people reduced to "Living": those marked living, and anyone who may
+    /// still be (born in the last 110 years with no death recorded), marked or not.
     pub(crate) fn sanitized(&self) -> Db {
         let mut d = self.clone();
         for p in d.people.values_mut() {
-            if p.living {
+            if crate::importopts::probably_living(p) {
                 let sex = p.sex.clone();
                 *p = Person { name: "Living".to_string(), given: "Living".to_string(), sex, living: true, ..Default::default() };
             }

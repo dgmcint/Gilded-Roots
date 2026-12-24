@@ -86,6 +86,25 @@ The Windows installer keeps the same AppId in every version, so a new version in
 Nobody's family tree is touched: it lives in `Documents/Gilded Roots`, which installing or uninstalling never
 removes.
 
+## Release notes for 1.5.2 (paste into the release description)
+
+```
+Gilded Roots 1.5.2: a privacy fix, please update
+
+Free, offline family history for Windows, Mac and Linux. No account, no subscription, nothing uploaded.
+
+What's fixed
+- "Keep living people private", the family website and private copies now leave out everyone who may be
+  living: those marked Living, and anyone born in the last 110 years with no death entered.
+  Earlier versions left out only people marked Living, so living relatives could be shown, most of all in
+  trees brought in from other programs, which rarely mark who is living.
+- The Print window, record forms and wall charts say so when the person a chart is about counts as living.
+  Untick the box to print your own chart in full.
+
+If you have shared a family website or a private GEDCOM file made with an earlier version, please make it
+again with 1.5.2 and replace the old one.
+```
+
 ## Release notes for 1.5.1 (paste into the release description)
 
 ```

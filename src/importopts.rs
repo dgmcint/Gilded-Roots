@@ -548,3 +548,22 @@ mod tests {
         assert!(import_people(&db, &ImportChoices::default(), None).is_none(), "everyone: nothing to cut");
     }
 }
+
+#[cfg(test)]
+#[test]
+fn a_private_copy_hides_everyone_who_may_be_living_marked_or_not() {
+    let year: i32 = today().get(..4).and_then(|y| y.parse().ok()).unwrap_or(2026);
+    let mut db = Db::default();
+    let who = |given: &str, bd: String, dd: &str, living: bool| Person { name: format!("{given} Test"), given: given.into(), surname: "Test".into(), bd, dd: dd.into(), living, ..Default::default() };
+    db.people.insert(1, who("Young", format!("6 Nov {}", year - 50), "", false));
+    db.people.insert(2, who("Old", (year - 150).to_string(), "", false));
+    db.people.insert(3, who("Gone", (year - 50).to_string(), "deceased", false));
+    db.people.insert(4, who("Marked", String::new(), "", true));
+    db.fams.insert(1, Family { h: Some(1), w: Some(3), md: "5 May 1998".into(), ..Default::default() });
+    let d = db.sanitized();
+    let names: Vec<&str> = [1, 2, 3, 4].iter().map(|i| d.people[i].name.as_str()).collect();
+    assert_eq!(names, ["Living", "Old Test", "Gone Test", "Living"]);
+    assert!(d.people[&1].bd.is_empty() && d.fams[&1].md.is_empty(), "no dates of theirs either");
+    let ged = to_ged(&d);
+    assert!(!ged.contains("Young") && !ged.contains("Marked"));
+}

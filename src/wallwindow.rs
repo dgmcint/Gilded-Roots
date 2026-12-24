@@ -73,6 +73,10 @@ impl App {
                             o = self.x.wall.before.take().unwrap_or(fresh);
                         }
                     });
+                    let living = self.db.people.get(&root).is_some_and(crate::importopts::probably_living);
+                    if crate::reports::private_tick(ui, &mut self.settings.hide_living, living) {
+                        save_settings(&self.settings);
+                    }
                     choices(ui, &mut o, &src);
                 });
             }
