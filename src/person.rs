@@ -94,7 +94,7 @@ impl App {
                 });
             });
         }
-        let page = egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show_inside(ui, |ui| {
             self.person_header(ui, id);
             ui.add_space(8.0);
             // the Ordinances tab only when it is turned on in Settings
@@ -239,7 +239,6 @@ impl App {
                 }),
             });
         });
-        self.stickies_on_page(ui, page.response.rect, id, act);
     }
 
 }

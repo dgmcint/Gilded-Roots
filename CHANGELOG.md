@@ -36,11 +36,12 @@ Major work so far, in the order it was done.
   always come last. 24 more columns to choose from, in groups: christening, burial, age and cause of death, occupation,
   spouses, marriage, children, LDS ordinances, contact details, and your own fact types.
 - **Research notepad:** a yellow legal pad, a school notebook, cream paper or no paper. It is a look only.
-- **Sticky notes:** stick a yellow, pink, blue or green note on a person, from their page (**+ Sticky note**) or a
-  right-click on any chart. It shows on their page, where it can be dragged about, and as a small mark on their cards in
-  the charts. The Home tab has a corkboard with every note, to move about and tick off, and **Open a larger board** gives
-  it a window of its own. A note can become a research to-do or a notepad page. They are in Search everything and the
-  backups; reports and GEDCOM files leave them out unless you choose otherwise.
+- **Sticky notes:** stick a yellow, pink, blue or green note on a person, from the Notes section of their page or a
+  right-click on any chart. It shows with their notes, and as a small mark on their cards in the charts. Notes can have
+  bold, italic, headings, lists and checklists. **Tools > Research > Sticky notes** has them all, to write on and tick
+  off, on a corkboard if you choose it, and the Home tab can show them too (**Customize Home**). A note can become a
+  research to-do or a notepad page. They are in Search everything and the backups; reports and GEDCOM files leave them
+  out unless you choose otherwise.
 
 ## 1.5.1 (not released yet)
 - **Ordinary window buttons:** the windows inside Gilded Roots have **minimize**, **expand** and **close** at the top

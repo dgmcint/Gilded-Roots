@@ -159,6 +159,16 @@ pub(crate) fn bold_family(ctx: &egui::Context) -> FontFamily {
     }
 }
 
+/// The bold that goes with the text style in use: handwriting has its own.
+pub(crate) fn bold_for(ctx: &egui::Context, family: &FontFamily) -> FontFamily {
+    let f = FontFamily::Name("hand-bold".into());
+    if *family == FontFamily::Name("hand".into()) && ctx.fonts(|fonts| fonts.families().contains(&f)) {
+        f
+    } else {
+        bold_family(ctx)
+    }
+}
+
 /// The handwriting used on sticky notes.
 pub(crate) fn hand_family(ctx: &egui::Context) -> FontFamily {
     let f = FontFamily::Name("hand".into());
@@ -247,9 +257,12 @@ pub(crate) fn font_definitions() -> FontDefinitions {
     defs.families.insert(FontFamily::Name("bold".into()), bold);
     // handwriting, for sticky notes, with everything the ordinary text uses for letters it lacks
     defs.font_data.insert("hand".into(), FontData::from_static(include_bytes!("../assets/fonts/hand.ttf")));
-    let mut hand: Vec<String> = vec!["hand".into()];
-    hand.extend(defs.families.get(&FontFamily::Proportional).cloned().unwrap_or_default());
-    defs.families.insert(FontFamily::Name("hand".into()), hand);
+    defs.font_data.insert("hand-bold".into(), FontData::from_static(include_bytes!("../assets/fonts/hand-bold.ttf")));
+    for name in ["hand", "hand-bold"] {
+        let mut hand: Vec<String> = vec![name.into()];
+        hand.extend(defs.families.get(&FontFamily::Proportional).cloned().unwrap_or_default());
+        defs.families.insert(FontFamily::Name(name.into()), hand);
+    }
     defs
 }
 

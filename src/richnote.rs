@@ -120,7 +120,7 @@ pub(crate) fn edit_job(ui: &egui::Ui, text: &str, wrap: f32) -> LayoutJob {
     let ink = ui.visuals().text_color();
     let strong = ui.visuals().strong_text_color();
     let faint = crate::settings::mix(ink, ui.visuals().extreme_bg_color, 0.45);
-    let bold = crate::look::bold_family(ui.ctx());
+    let bold = crate::look::bold_for(ui.ctx(), &body.family);
     let mut job = LayoutJob { text: String::new(), ..Default::default() };
     job.wrap.max_width = wrap;
     let lines: Vec<&str> = text.split('\n').collect();
@@ -212,6 +212,39 @@ pub(crate) fn show(ui: &mut egui::Ui, text: &str) -> Option<usize> {
     }
     ui.spacing_mut().item_spacing.y = spacing;
     tick
+}
+
+/// A note formatted, without its marks, as one piece of text to be drawn at any angle; no more
+/// than `rows` lines of it.
+pub(crate) fn short_job(ctx: &egui::Context, text: &str, font: &egui::FontId, ink: Color32, struck: bool, width: f32, rows: usize) -> LayoutJob {
+    let bold = crate::look::bold_for(ctx, &font.family);
+    let mut job = LayoutJob::default();
+    job.wrap.max_width = width;
+    job.wrap.max_rows = rows;
+    for (n, line) in text.trim().split('\n').enumerate() {
+        let (kind, mark) = line_kind(line);
+        let head = kind == LineKind::Heading;
+        let off = struck || kind == LineKind::Todo(true);
+        let fmt = |b: bool, italics: bool| TextFormat {
+            font_id: egui::FontId::new(if head { font.size * 1.15 } else { font.size }, if b || head { bold.clone() } else { font.family.clone() }),
+            color: ink,
+            italics,
+            strikethrough: if off { egui::Stroke::new(1.0_f32, ink) } else { egui::Stroke::NONE },
+            ..Default::default()
+        };
+        let lead = match kind {
+            LineKind::Bullet => "\u{2022} ".to_string(),
+            LineKind::Number(k) => format!("{k}. "),
+            LineKind::Todo(d) => (if d { "\u{2611} " } else { "\u{2610} " }).to_string(),
+            _ => String::new(),
+        };
+        let plain = TextFormat { strikethrough: egui::Stroke::NONE, ..fmt(false, false) };
+        job.append(&format!("{}{lead}", if n > 0 { "\n" } else { "" }), 0.0, plain);
+        for r in runs(&line.chars().skip(mark).collect::<String>()).into_iter().filter(|r| !r.mark) {
+            job.append(&r.text, 0.0, fmt(r.bold, r.italic));
+        }
+    }
+    job
 }
 
 /// Tick or untick the to-do line `n`.
@@ -431,6 +464,11 @@ pub(crate) fn edit(ui: &mut egui::Ui, id: egui::Id, text: &mut String, rows: usi
 
 /// The same box, drawn on a sheet of paper.
 pub(crate) fn edit_on(ui: &mut egui::Ui, id: egui::Id, text: &mut String, rows: usize, hint: &str, paper: Option<crate::notepaper::Paper>) -> egui::text_edit::TextEditOutput {
+    edit_sized(ui, id, text, rows, hint, paper, None)
+}
+
+/// The same box, the writing scrolling under the toolbar when a height is given.
+pub(crate) fn edit_sized(ui: &mut egui::Ui, id: egui::Id, text: &mut String, rows: usize, hint: &str, paper: Option<crate::notepaper::Paper>, height: Option<f32>) -> egui::text_edit::TextEditOutput {
     let tr = crate::i18n::tr;
     let mut sel: Option<(usize, usize)> = egui::TextEdit::load_state(ui.ctx(), id).and_then(|s| s.cursor.char_range()).map(|r| {
         let (p, s) = (r.primary.index, r.secondary.index);
@@ -439,6 +477,7 @@ pub(crate) fn edit_on(ui: &mut egui::Ui, id: egui::Id, text: &mut String, rows: 
     let len = text.chars().count();
     let (a, b) = sel.map(|(a, b)| (a.min(len), b.min(len))).unwrap_or((len, len));
     let mut new_sel: Option<(usize, usize)> = None;
+    let top = ui.cursor().min.y;
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 3.0;
         let bold = crate::look::bold_family(ui.ctx());
@@ -461,6 +500,9 @@ pub(crate) fn edit_on(ui: &mut egui::Ui, id: egui::Id, text: &mut String, rows: 
         }
         if tool(ui, RichText::new("\u{2610}"), tr("Checklist: things to do, ticked off when done")) {
             new_sel = Some(set_lines(text, a, b, LineKind::Todo(false)));
+        }
+        if height.is_some() {
+            return;
         }
         ui.separator();
         if tool(ui, RichText::new(tr("Date")), tr("Insert today's date")) {
@@ -493,7 +535,19 @@ pub(crate) fn edit_on(ui: &mut egui::Ui, id: egui::Id, text: &mut String, rows: 
         ui.fonts(|f| f.layout_job(job))
     };
     let mut out = match paper {
-        None => egui::TextEdit::multiline(text).id(id).hint_text(hint).desired_width(f32::INFINITY).desired_rows(rows).layouter(&mut layouter).show(ui),
+        None => match height {
+            None => egui::TextEdit::multiline(text).id(id).hint_text(hint).desired_width(f32::INFINITY).desired_rows(rows).layouter(&mut layouter).show(ui),
+            Some(h) => {
+                let h = (h - (ui.cursor().min.y - top)).max(40.0);
+                egui::ScrollArea::vertical()
+                    .id_salt(("rich_scroll", id))
+                    .max_height(h)
+                    .min_scrolled_height(h)
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| egui::TextEdit::multiline(text).id(id).hint_text(hint).frame(false).margin(vec2(2.0, 2.0)).desired_width(f32::INFINITY).desired_rows(rows).layouter(&mut layouter).show(ui))
+                    .inner
+            }
+        },
         Some(p) => ui
             .scope(|ui| {
                 // dark ink on light paper, whatever the program's own colours are

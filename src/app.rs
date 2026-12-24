@@ -157,6 +157,8 @@ pub(crate) struct Extra {
     /// Sticky notes: the one being written on, whether to put the cursor in it, whose notes are
     /// open in a window, and whether the board is.
     pub(crate) sticky_edit: Option<u32>,
+    /// Where it is being written on. The same note can be on the screen in several places.
+    pub(crate) sticky_at: crate::sticky::Place,
     pub(crate) sticky_focus: bool,
     /// Something changed after the notes were drawn: draw again.
     pub(crate) sticky_repaint: bool,

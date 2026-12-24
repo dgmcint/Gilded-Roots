@@ -1118,21 +1118,24 @@ Type **@** and the start of a name to link a person: pick them from the list, an
 as links to open in your browser, and **Print page...** prints it.
 
 ## Sticky notes
-Stick a small note on a person: **+ Sticky note** beside the ID on their page, or right-click them on a chart and choose
-**Add a sticky note**. Click a note to write on it, choose its color at the bottom, and press **Done** (or Esc, or click
-elsewhere). Drag it anywhere on the page. People with notes have a small mark on their cards in the charts: point at it to
-read the notes, click it to open them.
+Stick a small note on a person: **+ Sticky note** in the **Notes** section of their page, or right-click them on a chart
+and choose **Add a sticky note**. Click a note to write on it. The buttons at its top make words **bold** or *italic*, or
+lines into a heading, a list or a checklist; the color is at the bottom. Press **Done** (or Esc, or click elsewhere) when
+finished, and click the note again to change it. People with notes have a small mark on their cards in the charts: point
+at it to read the notes, click it to open them.
 
-The **Sticky notes** card on the Home tab is a corkboard with every note, and **+ Sticky note** there makes one that is
-not about anyone. Drag notes about, tick the box in a note's corner when it is done, and **Take down the finished ones**
-clears those. **Tidy up** puts the notes back in rows. **Open a larger board** (also **Tools → Research → Sticky
-notes...**) opens the board in a window.
+**Tools → Research → Sticky notes...** opens a window with every note, and **+ Sticky note** there makes one that is not
+about anyone. Tick the box in a note's corner when it is done; **Take down the finished ones** clears those. To have them
+on the Home tab too, tick **Sticky notes** under **Customize Home**.
+
+If you like, **Options → Corkboard** pins the notes to a corkboard, where you can drag them about. **Tidy up** puts them
+back in rows.
 
 Right-click a note, or press **More...** while writing on it, to turn it into a research to-do or a notepad page, open
 the person's page, or peel it off. Undo brings back a note you removed.
 
 Sticky notes are kept with your tree and its backups, and **Search everything** finds them. Reports and GEDCOM files
-leave them out. To include them, use the board's **Options**: **Print them with a person's notes in reports**, or **Put
+leave them out. To include them, use **Options** in the sticky notes window: **Print them with a person's notes in reports**, or **Put
 them in GEDCOM files, as private notes**. Finished notes, and notes that are not on a person, are always left out.
 
 ## Formatting notes

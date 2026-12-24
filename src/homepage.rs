@@ -413,9 +413,9 @@ impl App {
                 }
             }
             "stickies" => {
-                self.sticky_board(ui, 190.0, act);
+                self.sticky_board(ui, 190.0, crate::sticky::Place::Home, act);
                 ui.add_space(4.0);
-                if ui.button(tr("Open a larger board")).clicked() {
+                if ui.button(tr("Open in a window")).clicked() {
                     self.x.sticky_board_open = crate::winframe::ask("sticky_board_open");
                 }
             }

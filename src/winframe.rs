@@ -219,6 +219,8 @@ impl<'o> Win<'o> {
         }
         let free = fill.is_none();
         let out = inner.show(ctx, |ui| {
+            // a window moves by its title only: a drag that lands on nothing inside it does nothing
+            ui.interact(ui.max_rect().expand(6.0), key.with("inside"), Sense::drag());
             match fill {
                 Some(s) => ui.set_min_size(s),
                 None => ui.set_min_width(need),

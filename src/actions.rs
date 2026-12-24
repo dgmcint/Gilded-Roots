@@ -25,7 +25,7 @@ impl App {
             Action::Stickies(id) => self.x.sticky_for = crate::winframe::some("sticky_for", id),
             Action::StickyNew(id) => {
                 self.x.sticky_for = crate::winframe::some("sticky_for", id);
-                self.sticky_new(Some(id));
+                self.sticky_new(Some(id), crate::sticky::Place::Window);
             }
             Action::GroupsOpen(id) => {
                 self.x.group_who = Some(id);

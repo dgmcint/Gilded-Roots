@@ -304,9 +304,10 @@ impl App {
                         }
                     }
                 }
-                if !any {
+                if !any && !self.db.stickies.iter().any(|s| s.person == Some(id)) {
                     none(ui, crate::i18n::tr("No notes."));
                 }
+                self.stickies_in_notes(ui, id, act);
             }
             "names" => {
                 if p.alt_names.is_empty() {

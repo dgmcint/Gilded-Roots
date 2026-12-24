@@ -206,6 +206,7 @@ impl App {
                     }
                 }
             }
+            self.stickies_in_notes(ui, id, act);
             }
             "contact" => {
                 ui.label(RichText::new(crate::i18n::tr("How to reach a living relative. Living people, and these details, are left out of private copies and printouts that keep the living private.")).small().weak());

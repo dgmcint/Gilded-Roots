@@ -201,7 +201,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
 ======================================================================
-Caveat: hand.ttf (the handwriting on sticky notes; unchanged)
+Caveat: hand.ttf and hand-bold.ttf (the handwriting on sticky notes; made from the variable font at weights 500 and 700)
 ======================================================================
 
 Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)

@@ -113,9 +113,6 @@ impl App {
                             if let Some(old) = old_id(&self.db.people[&id]) {
                                 ui.label(RichText::new(crate::i18n::trf("(Old ID #{})", &["(Old ID #", ")"], std::slice::from_ref(&(old)))).small().weak()).on_hover_text(crate::i18n::tr("This person's number before the tree was renumbered (Tools > Renumber people)"));
                             }
-                            if ui.small_button(crate::i18n::tr("+ Sticky note")).on_hover_text(crate::i18n::tr("Sticks a note on this person. It shows here, on their cards in the charts and on the Home tab.")).clicked() {
-                                self.sticky_new(Some(id));
-                            }
                             if self.db.home == Some(id) {
                                 ui.label(RichText::new(crate::i18n::tr("Home person")).small().weak());
                             }

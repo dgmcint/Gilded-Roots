@@ -1,6 +1,6 @@
 //! Sticky notes: small coloured notes stuck on a person ("Check the 1880 census") or just on the
-//! board. A person's notes show on their page and as a mark on their cards in the charts; the
-//! board on the Home tab has them all. They are kept with the tree. Reports and GEDCOM files
+//! board. A person's notes show with the notes on their page and as a mark on their cards in the
+//! charts; the sticky notes window has them all, in rows or on a corkboard. They are kept with the tree. Reports and GEDCOM files
 //! leave them out unless the user asks for them.
 
 use super::*;
@@ -25,9 +25,19 @@ pub(crate) struct Sticky {
     /// Where it was put on the board, from the board's top left corner.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) board: Option<[f32; 2]>,
-    /// Where it was put on the person's page: from the right edge, and from the top.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) page: Option<[f32; 2]>,
+}
+
+/// A place where notes are shown. A note is only written on in one of them at a time.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Default, Debug)]
+pub(crate) enum Place {
+    #[default]
+    Home,
+    /// The window with every note.
+    Board,
+    /// The window with one person's notes.
+    Window,
+    /// The notes on a person's page.
+    Page,
 }
 
 pub(crate) const COLOURS: [(&str, Color32); 4] = [
@@ -39,7 +49,7 @@ pub(crate) const COLOURS: [(&str, Color32); 4] = [
 const INK: Color32 = Color32::from_rgb(38, 36, 48);
 /// A note's size, and its size while it is being written on.
 const SIZE: egui::Vec2 = vec2(146.0, 122.0);
-const OPEN: egui::Vec2 = vec2(230.0, 196.0);
+const OPEN: egui::Vec2 = vec2(300.0, 230.0);
 
 fn paper(n: u8) -> Color32 {
     COLOURS[(n as usize) % COLOURS.len()].1
@@ -72,7 +82,7 @@ impl Db {
         let Some(i) = self.stickies.iter().position(|s| s.id == id && !s.text.trim().is_empty()) else { return false };
         let Some(p) = self.stickies[i].person.and_then(|p| self.people.get_mut(&p)) else { return false };
         let s = self.stickies.remove(i);
-        let text = s.text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let text = crate::richnote::to_plain(&s.text).split_whitespace().collect::<Vec<_>>().join(" ");
         p.todos.push(Todo { text, done: s.done, added: s.day, ..Default::default() });
         true
     }
@@ -98,7 +108,7 @@ impl Db {
             }
             let Some(p) = s.person.and_then(|p| self.people.get_mut(&p)) else { continue };
             // on one line, so that a private one is private to its end
-            let line = crate::i18n::trf("Sticky note: {}", &["Sticky note: ", ""], &[s.text.split_whitespace().collect::<Vec<_>>().join(" ")]);
+            let line = crate::i18n::trf("Sticky note: {}", &["Sticky note: ", ""], &[crate::richnote::to_plain(&s.text).split_whitespace().collect::<Vec<_>>().join(" ")]);
             if !p.notes.is_empty() {
                 p.notes.push_str(if p.notes.ends_with('\n') { "" } else { "\n" });
             }
@@ -219,21 +229,24 @@ enum Did {
 }
 
 impl App {
-    /// One note at `r`: drawn tilted, or straight and larger while it is written on. Gives how
+    /// One note at `r`: drawn on the corkboard or flat, or larger while it is written on. Gives how
     /// far it was dragged, and whether it was just let go.
-    fn sticky_note(&mut self, ui: &mut egui::Ui, r: Rect, id: u32, inside: Rect, pinned: bool, did: &mut Option<(u32, Did)>) -> (egui::Vec2, bool) {
+    fn sticky_note(&mut self, ui: &mut egui::Ui, r: Rect, id: u32, inside: Rect, place: Place, did: &mut Option<(u32, Did)>) -> (egui::Vec2, bool) {
         let tr = crate::i18n::tr;
         let Some(ix) = self.db.stickies.iter().position(|s| s.id == id) else { return (egui::Vec2::ZERO, false) };
         let s = self.db.stickies[ix].clone();
         let hand = crate::look::hand_family(ui.ctx());
         let who = s.person.filter(|p| self.db.people.contains_key(p));
-        if self.x.sticky_edit == Some(id) {
+        // on a corkboard they are pinned up, a little askew, and can be moved about
+        let every = matches!(place, Place::Home | Place::Board);
+        let pinned = every && self.settings.cork;
+        if self.x.sticky_edit == Some(id) && self.x.sticky_at == place {
             // straight, larger, and kept inside what it is on
             let size = OPEN.min(inside.size());
             let min = pos2(r.min.x.min(inside.max.x - size.x).max(inside.min.x), r.min.y.min(inside.max.y - size.y).max(inside.min.y));
             let r = Rect::from_min_size(min, size);
             // the note takes the clicks that land on it, not what is under it
-            let own = ui.interact(r, egui::Id::new(("sticky_open", id)), Sense::click());
+            let own = ui.interact(r, egui::Id::new(("sticky_open", id, place)), Sense::click_and_drag());
             paint_paper(ui.painter(), r, s.colour, 0.0, false);
             let mut sub = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_max(r.min + vec2(10.0, 17.0), r.max - vec2(10.0, 8.0))).layout(egui::Layout::top_down(egui::Align::Min)));
             let ui = &mut sub;
@@ -246,26 +259,22 @@ impl App {
             v.widgets.hovered.weak_bg_fill = Color32::from_black_alpha(34);
             v.widgets.active.weak_bg_fill = Color32::from_black_alpha(48);
             v.selection.bg_fill = Color32::from_rgb(160, 200, 245);
-            let room = r.height() - 61.0;
-            egui::ScrollArea::vertical().id_salt(("sticky_scroll", id)).max_height(room).min_scrolled_height(room).auto_shrink([false, false]).show(ui, |ui| {
-                let e = ui.add(
-                    egui::TextEdit::multiline(&mut self.db.stickies[ix].text)
-                        .id(egui::Id::new(("sticky_text", id)))
-                        .font(FontId::new(21.0, hand))
-                        .text_color(INK)
-                        .frame(false)
-                        .hint_text(RichText::new(tr("Write a note...")).color(INK.gamma_multiply(0.5)))
-                        .desired_width(f32::INFINITY)
-                        .desired_rows(4),
-                );
-                if self.x.sticky_focus {
-                    e.request_focus();
-                    self.x.sticky_focus = false;
-                }
-                if e.changed() {
-                    self.dirty = true;
-                }
-            });
+            v.extreme_bg_color = paper(s.colour);
+            // the writing in the note's own hand, with the same formatting as other notes
+            let changed = ui
+                .scope(|ui| {
+                    ui.style_mut().text_styles.insert(egui::TextStyle::Body, FontId::new(21.0, hand));
+                    let e = crate::richnote::edit_sized(ui, egui::Id::new(("sticky_text", id)), &mut self.db.stickies[ix].text, 4, tr("Write a note..."), None, Some(r.height() - 59.0));
+                    if self.x.sticky_focus {
+                        e.response.request_focus();
+                        self.x.sticky_focus = false;
+                    }
+                    e.response.changed()
+                })
+                .inner;
+            if changed {
+                self.dirty = true;
+            }
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 5.0;
                 for (n, (name, c)) in COLOURS.iter().enumerate() {
@@ -294,21 +303,17 @@ impl App {
             }
             return (egui::Vec2::ZERO, false);
         }
-        let resp = ui.interact(r, egui::Id::new(("sticky", id, pinned)), Sense::click_and_drag());
+        let resp = ui.interact(r, egui::Id::new(("sticky", id, place)), Sense::click_and_drag()); // so that dragging a note never drags the window
         crate::views::speak(&resp, &crate::i18n::trf("Sticky note: {}", &["Sticky note: ", ""], std::slice::from_ref(&s.text)));
-        let lifted = resp.dragged();
-        let a = if lifted { 0.0 } else { tilt(id) };
+        let lifted = pinned && resp.dragged();
+        let a = if lifted || !pinned { 0.0 } else { tilt(id) };
         let r2 = if lifted { r.translate(vec2(-2.0, -4.0)) } else { r };
         let c = r2.center();
         paint_paper(ui.painter(), r2, s.colour, a, s.done);
         // the writing, as much as fits
         let ink = if s.done { INK.gamma_multiply(0.6) } else { INK };
-        let foot = who.is_some() && pinned;
-        let mut job = egui::text::LayoutJob::default();
-        job.wrap.max_width = r2.width() - 20.0;
-        job.wrap.max_rows = if foot { 3 } else { 4 };
-        let fmt = egui::TextFormat { font_id: FontId::new(20.0, hand), color: ink, strikethrough: if s.done { Stroke::new(1.0_f32, ink) } else { Stroke::NONE }, ..Default::default() };
-        job.append(s.text.trim(), 0.0, fmt);
+        let foot = who.is_some() && every;
+        let job = crate::richnote::short_job(ui.ctx(), &s.text, &FontId::new(20.0, hand), ink, s.done, r2.width() - 20.0, if foot { 3 } else { 4 });
         let g = ui.fonts(|f| f.layout_job(job));
         let at = turned(r2.min + vec2(10.0, 17.0), c, a);
         ui.painter().add(egui::epaint::TextShape::new(at, g, ink).with_angle(a));
@@ -322,7 +327,7 @@ impl App {
             let m = tick.center();
             ui.painter().add(egui::Shape::line(vec![m + vec2(-4.0, 0.0), m + vec2(-1.0, 3.5), m + vec2(4.5, -4.0)], Stroke::new(2.0_f32, INK)));
         }
-        let t = ui.interact(tick.expand(4.0), egui::Id::new(("sticky_tick", id, pinned)), Sense::click());
+        let t = ui.interact(tick.expand(4.0), egui::Id::new(("sticky_tick", id, place)), Sense::click());
         crate::views::speak(&t, if s.done { tr("Mark as not done") } else { tr("Mark as done") });
         if t.on_hover_text(if s.done { tr("Mark as not done") } else { tr("Mark as done") }).clicked() {
             *did = Some((id, Did::Tick));
@@ -333,6 +338,8 @@ impl App {
             ui.painter().circle_filled(p + vec2(1.5, 2.5), 5.0, Color32::from_black_alpha(70));
             ui.painter().circle_filled(p, 5.0, Color32::from_rgb(196, 48, 44));
             ui.painter().circle_filled(p - vec2(1.5, 1.5), 1.7, Color32::from_white_alpha(170));
+        }
+        if every {
             // whose it is, to open their page
             if let Some(p) = who {
                 let name = styled_name(&self.db.people[&p]);
@@ -341,7 +348,7 @@ impl App {
                 let g = ui.fonts(|f| f.layout_job(job));
                 let min = pos2(r2.min.x + 10.0, r2.max.y - 21.0);
                 let area = Rect::from_min_size(turned(min, c, a), g.size()).expand(3.0);
-                let l = ui.interact(area, egui::Id::new(("sticky_who", id)), Sense::click());
+                let l = ui.interact(area, egui::Id::new(("sticky_who", id, place)), Sense::click());
                 crate::views::speak(&l, tr("Open their page"));
                 let k = INK.gamma_multiply(if l.hovered() { 1.0 } else { 0.8 });
                 let mut shape = egui::epaint::TextShape::new(turned(min, c, a), g, k).with_angle(a);
@@ -365,11 +372,11 @@ impl App {
             self.sticky_menu(ui, &s, who, did);
         });
         if !lifted {
-            resp.on_hover_cursor(egui::CursorIcon::Grab).on_hover_ui(|ui| {
+            resp.on_hover_cursor(if pinned { egui::CursorIcon::Grab } else { egui::CursorIcon::PointingHand }).on_hover_ui(|ui| {
                 // the whole of a long note
                 ui.set_max_width(320.0);
-                ui.label(s.text.trim());
-                ui.label(RichText::new(tr("Click to write on it, drag to move it, right-click for more.")).small().weak());
+                ui.label(crate::richnote::to_plain(s.text.trim()));
+                ui.label(RichText::new(if pinned { tr("Click to write on it, drag to move it, right-click for more.") } else { tr("Click to write on it, right-click for more.") }).small().weak());
             });
         }
         (moved, let_go)
@@ -396,7 +403,7 @@ impl App {
         item(ui, true, tr("Peel off (remove)"), Did::Peel);
     }
 
-    fn sticky_do(&mut self, id: u32, d: Did, act: &mut Option<Action>) {
+    fn sticky_do(&mut self, id: u32, d: Did, place: Place, act: &mut Option<Action>) {
         let tr = crate::i18n::tr;
         // writing on another note, or doing anything else, finishes the one being written on
         if self.x.sticky_edit.is_some_and(|e| e != id) || matches!(d, Did::Close) {
@@ -407,6 +414,7 @@ impl App {
             Did::Close => {}
             Did::Open => {
                 self.x.sticky_edit = Some(id);
+                self.x.sticky_at = place;
                 self.x.sticky_focus = true;
             }
             Did::Tick => {
@@ -458,45 +466,59 @@ impl App {
     }
 
     /// A new note, ready to write on.
-    pub(crate) fn sticky_new(&mut self, person: Option<u32>) {
+    pub(crate) fn sticky_new(&mut self, person: Option<u32>, place: Place) {
         self.sticky_finish();
+        self.x.sticky_at = place;
         self.x.sticky_edit = Some(self.db.sticky_add(person));
         self.x.sticky_repaint = true;
         self.x.sticky_focus = true;
         self.dirty = true;
     }
 
-    /// The corkboard with every note, to move about and tick off.
-    pub(crate) fn sticky_board(&mut self, ui: &mut egui::Ui, least: f32, act: &mut Option<Action>) {
+    /// Every note, to tick off: in rows, or on a corkboard to move them about.
+    pub(crate) fn sticky_board(&mut self, ui: &mut egui::Ui, least: f32, place: Place, act: &mut Option<Action>) {
         let tr = crate::i18n::tr;
         let done = self.db.stickies.iter().filter(|s| s.done).count();
         ui.horizontal_wrapped(|ui| {
             if ui.button(tr("+ Sticky note")).on_hover_text(tr("A note of its own. To stick one on a person, use their page or right-click them.")).clicked() {
-                self.sticky_new(None);
+                self.sticky_new(None, place);
             }
             if done > 0 && ui.button(crate::i18n::trf("Take down the finished ones ({})", &["Take down the finished ones (", ")"], &[done.to_string()])).clicked() {
                 self.sticky_finish();
                 self.db.stickies.retain(|s| !s.done);
                 self.dirty = true;
             }
-            if self.db.stickies.iter().any(|s| s.board.is_some()) && ui.button(tr("Tidy up")).on_hover_text(tr("Puts the notes in rows")).clicked() {
+            if self.settings.cork && self.db.stickies.iter().any(|s| s.board.is_some()) && ui.button(tr("Tidy up")).on_hover_text(tr("Puts the notes in rows")).clicked() {
                 self.db.stickies.iter_mut().for_each(|s| s.board = None);
                 self.dirty = true;
             }
             ui.menu_button(tr("Options"), |ui| {
+                let c = ui.checkbox(&mut self.settings.cork, tr("Corkboard")).on_hover_text(tr("Pins the notes to a corkboard, where you can move them about"));
                 let a = ui.checkbox(&mut self.settings.sticky_print, tr("Print them with a person's notes in reports"));
                 let b = ui.checkbox(&mut self.settings.sticky_ged, tr("Put them in GEDCOM files, as private notes"));
-                if a.changed() || b.changed() {
+                if a.changed() || b.changed() || c.changed() {
                     save_settings(&self.settings);
                 }
                 ui.label(RichText::new(tr("Finished notes, and notes not stuck on a person, are left out.")).small().weak());
             });
         });
+        if !self.settings.cork {
+            if self.db.stickies.is_empty() {
+                ui.add_space(6.0);
+                ui.label(RichText::new(tr("Nothing here yet. Notes you stick on people show here too.")).color(crate::settings::soft_text(ui)));
+            } else {
+                let mut v: Vec<&Sticky> = self.db.stickies.iter().collect();
+                v.sort_by_key(|s| s.done);
+                let ids: Vec<u32> = v.iter().map(|s| s.id).collect();
+                self.sticky_rows(ui, &ids, place, act);
+            }
+            return;
+        }
         let w = ui.available_width();
         let spots = layout(&self.db.stickies, w);
         let ids: Vec<u32> = self.db.stickies.iter().map(|s| s.id).collect();
         let mut h = spots.iter().map(|p| p.y + SIZE.y + 22.0).fold(least, f32::max);
-        if let Some(i) = self.x.sticky_edit.and_then(|e| ids.iter().position(|x| *x == e)) {
+        if let Some(i) = self.x.sticky_edit.filter(|_| self.x.sticky_at == place).and_then(|e| ids.iter().position(|x| *x == e)) {
             h = h.max(spots[i].y + OPEN.y + 14.0);
         }
         let (board, _) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
@@ -518,7 +540,7 @@ impl App {
         let order = (0..ids.len()).filter(|i| Some(ids[*i]) != edit).chain((0..ids.len()).filter(|i| Some(ids[*i]) == edit));
         for i in order {
             let r = Rect::from_min_size(board.min + spots[i].to_vec2(), SIZE);
-            let (by, let_go) = self.sticky_note(ui, r, ids[i], board.shrink(6.0), true, &mut did);
+            let (by, let_go) = self.sticky_note(ui, r, ids[i], board.shrink(6.0), place, &mut did);
             if by != egui::Vec2::ZERO {
                 let p = spots[i] + by;
                 self.db.stickies[i].board = Some([p.x.clamp(6.0, (w - SIZE.x - 6.0).max(6.0)), p.y.max(8.0)]);
@@ -536,38 +558,42 @@ impl App {
             self.dirty = true;
         }
         if let Some((id, d)) = did {
-            self.sticky_do(id, d, act);
+            self.sticky_do(id, d, place, act);
         }
     }
 
-    /// The notes stuck on a person's page, over whatever is there.
-    pub(crate) fn stickies_on_page(&mut self, ui: &mut egui::Ui, page: Rect, person: u32, act: &mut Option<Action>) {
-        let ids: Vec<u32> = self.db.stickies.iter().filter(|s| s.person == Some(person)).map(|s| s.id).collect();
-        if ids.is_empty() {
-            return;
+    /// Notes side by side in rows, the one being written on over the others.
+    fn sticky_rows(&mut self, ui: &mut egui::Ui, ids: &[u32], place: Place, act: &mut Option<Action>) {
+        let step = SIZE + vec2(14.0, 16.0);
+        let w = ui.available_width();
+        let cols = (((w + 6.0) / step.x).floor() as usize).max(1);
+        let edit = self.x.sticky_edit.filter(|_| self.x.sticky_at == place);
+        let spot = |i: usize| vec2(4.0 + (i % cols) as f32 * step.x, 6.0 + (i / cols) as f32 * step.y);
+        let mut h = ids.len().div_ceil(cols) as f32 * step.y + 6.0;
+        if let Some(i) = edit.and_then(|e| ids.iter().position(|x| *x == e)) {
+            h = h.max(spot(i).y + OPEN.y + 12.0);
         }
-        let mut sub = ui.new_child(egui::UiBuilder::new().max_rect(page));
-        let ui = &mut sub;
-        let mut did: Option<(u32, Did)> = None;
-        let edit = self.x.sticky_edit;
+        let (area, _) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
+        let mut did = None;
         let order = (0..ids.len()).filter(|i| Some(ids[*i]) != edit).chain((0..ids.len()).filter(|i| Some(ids[*i]) == edit));
         for i in order {
-            let id = ids[i];
-            let Some(ix) = self.db.stickies.iter().position(|s| s.id == id) else { continue };
-            // at first beside the name: the first at the right, the next beside it, then overlapping
-            let [fx, fy] = self.db.stickies[ix].page.unwrap_or([SIZE.x + 12.0 + (i % 2) as f32 * (SIZE.x + 12.0) + (i / 2) as f32 * 16.0, 6.0 + (i / 2) as f32 * 20.0]);
-            let min = pos2((page.max.x - fx).min(page.max.x - SIZE.x).max(page.min.x), (page.min.y + fy).min(page.max.y - SIZE.y).max(page.min.y));
-            let (by, let_go) = self.sticky_note(ui, Rect::from_min_size(min, SIZE), id, page.shrink(4.0), false, &mut did);
-            if by != egui::Vec2::ZERO {
-                let p = min + by;
-                self.db.stickies[ix].page = Some([page.max.x - p.x.clamp(page.min.x, (page.max.x - SIZE.x).max(page.min.x)), p.y.clamp(page.min.y, (page.max.y - SIZE.y).max(page.min.y)) - page.min.y]);
-            }
-            if let_go {
-                self.dirty = true;
-            }
+            self.sticky_note(ui, Rect::from_min_size(area.min + spot(i), SIZE), ids[i], area.shrink(4.0), place, &mut did);
         }
         if let Some((id, d)) = did {
-            self.sticky_do(id, d, act);
+            self.sticky_do(id, d, place, act);
+        }
+    }
+
+    /// A person's sticky notes among the notes on their page.
+    pub(crate) fn stickies_in_notes(&mut self, ui: &mut egui::Ui, person: u32, act: &mut Option<Action>) {
+        let tr = crate::i18n::tr;
+        ui.add_space(8.0);
+        let ids: Vec<u32> = self.db.stickies_of(person).iter().map(|s| s.id).collect();
+        if !ids.is_empty() {
+            self.sticky_rows(ui, &ids, Place::Page, act);
+        }
+        if ui.button(tr("+ Sticky note")).on_hover_text(tr("Sticks a note on this person. It shows here and on their cards in the charts.")).clicked() {
+            self.sticky_new(Some(person), Place::Page);
         }
     }
 
@@ -586,7 +612,7 @@ impl App {
         let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_ui(|ui| {
             ui.set_max_width(320.0);
             for s in &mine {
-                ui.label(format!("\u{2022} {}", s.text.trim()));
+                ui.label(format!("\u{2022} {}", crate::richnote::to_plain(s.text.trim())));
             }
         });
         if resp.clicked() {
@@ -605,7 +631,7 @@ impl App {
             crate::look::window_of("sticky_board_open", crate::look::wtitle(tr("Sticky notes"))).id(egui::Id::new("sticky_board")).open(&mut open).default_size([840.0, 560.0]).show(ctx, |ui| {
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                     let least = ui.available_height() - 40.0;
-                    self.sticky_board(ui, least.max(260.0), act);
+                    self.sticky_board(ui, least.max(260.0), Place::Board, act);
                 });
             });
             if !open {
@@ -620,27 +646,12 @@ impl App {
         }
         let mut open = true;
         let title = crate::i18n::trf("Sticky notes: {}", &["Sticky notes: ", ""], &[self.db.label(who)]);
-        crate::look::window_of("sticky_for", crate::look::wtitle(&title)).id(egui::Id::new("sticky_person")).open(&mut open).default_size([500.0, 300.0]).show(ctx, |ui| {
+        crate::look::window_of("sticky_for", crate::look::wtitle(&title)).id(egui::Id::new("sticky_person")).open(&mut open).default_size([500.0, 330.0]).show(ctx, |ui| {
             if ui.button(tr("+ Sticky note")).clicked() {
-                self.sticky_new(Some(who));
+                self.sticky_new(Some(who), Place::Window);
             }
             let ids: Vec<u32> = self.db.stickies_of(who).iter().map(|s| s.id).collect();
-            egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                let w = ui.available_width();
-                let cols = ((w / (SIZE.x + 14.0)).floor() as usize).max(1);
-                let rows = ids.len().div_ceil(cols).max(1);
-                let (area, _) = ui.allocate_exact_size(vec2(w, (rows as f32 * (SIZE.y + 18.0) + 20.0).max(OPEN.y + 16.0)), Sense::hover());
-                let mut did = None;
-                let edit = self.x.sticky_edit;
-                let order = (0..ids.len()).filter(|i| Some(ids[*i]) != edit).chain((0..ids.len()).filter(|i| Some(ids[*i]) == edit));
-                for i in order {
-                    let min = area.min + vec2(8.0 + (i % cols) as f32 * (SIZE.x + 14.0), 12.0 + (i / cols) as f32 * (SIZE.y + 18.0));
-                    self.sticky_note(ui, Rect::from_min_size(min, SIZE), ids[i], area.shrink(4.0), false, &mut did);
-                }
-                if let Some((id, d)) = did {
-                    self.sticky_do(id, d, act);
-                }
-            });
+            egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| self.sticky_rows(ui, &ids, Place::Window, act));
         });
         if !open {
             self.sticky_finish();
@@ -734,8 +745,11 @@ mod tests {
         app.x.sticky_board_open = true;
         app.x.sticky_for = Some(8);
         let ctx = egui::Context::default();
-        for edit in [None, Some(1), Some(2)] {
+        app.settings.person_tab = "notes".into();
+        for (edit, at, cork) in [(None, Place::Home, false), (Some(1), Place::Page, true), (Some(2), Place::Window, false), (Some(3), Place::Board, true), (Some(3), Place::Board, false)] {
             app.x.sticky_edit = edit;
+            app.x.sticky_at = at;
+            app.settings.cork = cork;
             for v in [View::Person, View::Home, View::Pedigree] {
                 app.view = v;
                 let _ = ctx.run(egui::RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(1200.0, 800.0))), ..Default::default() }, |ctx| {
@@ -750,7 +764,7 @@ mod tests {
             }
         }
         // an empty note is not kept
-        app.sticky_new(Some(7));
+        app.sticky_new(Some(7), Place::Page);
         app.sticky_finish();
         assert_eq!(app.db.stickies.len(), 3);
     }
