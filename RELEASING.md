@@ -86,6 +86,83 @@ The Windows installer keeps the same AppId in every version, so a new version in
 Nobody's family tree is touched: it lives in `Documents/Gilded Roots`, which installing or uninstalling never
 removes.
 
+## Release notes for 1.5.0 (paste into the release description)
+
+```
+Gilded Roots 1.5.0
+
+Free, offline family history for Windows, Mac and Linux. No account, no subscription, nothing uploaded.
+
+What's new
+
+DNA
+- DNA certificate (Reports > Forms, or Certificate... on the DNA tab): a framed certificate of a
+  Y-DNA, mtDNA or ethnicity result. It names your haplogroup with a plain title, tells that branch's
+  story, maps its route out of Africa, lists your markers and shows your direct line. A second page
+  draws the branch tree down to your branch. Five styles, Letter or A4, and a poster size.
+- Path to my branch: paste the path from your testing company's haplotree page, so even a very new
+  branch shows every step.
+- Fan chart: X-DNA view (only the ancestors who could have passed down your X) and Research gaps
+  view (sourced, missing dates or places, no sources, end of the line).
+
+Charts, reports and printing
+- Clan heritage poster: your surname line under the clan name, motto, crest and tartan you choose.
+- Family calendar: living relatives' birthdays and anniversaries, month by month.
+- Scrapbook pages: a person's photos with captions, one, two, four or six to a page.
+- Slideshow of a person's photos or an album.
+- Type for reports: Book, Classic, Plain or Easy to read.
+- A new wall chart starts as the traditional pedigree form.
+
+Your tree and its safety
+- A family record in plain text (and a GEDCOM copy) with every backup, readable without any program.
+  Also File > Save a family record.
+- If this drive is lost: your contact details written beside Gilded Roots on a USB drive
+  (File > Your contact details).
+- Photos, documents and recordings sorted into a folder for each person, then into Photos, Documents,
+  Audio, Video and Research.
+- Describe files as they are added: what each one is, the date, the place and who is in it.
+- Data checker > Repair broken links. Find and replace turns names typed in CAPITALS into mixed case.
+
+Research
+- Research notepad: @ links to people, web links, print a page, send a line to a new source or the
+  journal.
+- Theories have a Next step that can become a to-do; Hypothesis is a new level of how sure a fact is.
+- Copy a summary for an AI chat (right-click a person). Gilded Roots itself sends nothing.
+- Search everything highlights the words that matched. Ditto works in notes (Cmd/Ctrl+D).
+
+People and editing
+- People tab: choose and order the columns, and type straight into names, dates and places.
+- Pedigree: rest the pointer on a person to see a summary.
+- Add husband or wife to a one-parent family. Names in Latin letters and as they sound (ROMN/FONE).
+
+Moving from other programs
+- Ancestral Quest files now bring in LDS ordinances (including sealings to parents and to spouse,
+  with temples) and repositories.
+
+Languages and looks
+- New languages: Polish, Danish, Czech, Finnish, Hungarian, Russian and Ukrainian.
+- Light, Dark and Automatic keep your colour scheme; sharper Leather and Parchment wallpapers;
+  busy wallpapers no longer run through the text.
+- Screen readers hear names for more buttons and charts.
+
+Also
+- Help > Send feedback: a bug report or idea with screenshots, opened as a GitHub issue only when
+  you send it.
+- Reset all settings keeps your contact details, second backup folder and new-version check.
+- Code review: safer library versions, and a test that feeds 57,000 damaged files to every file reader.
+
+Which file do I download?
+- Windows: GildedRoots-Windows-Setup.exe (install, or portable on a USB drive)
+- Mac: GildedRoots-Mac.dmg (every Mac, Apple chip or Intel; portable folder inside)
+- Linux: GildedRoots-Linux.tar.gz (./install.sh, or the portable folder)
+- README.pdf: how to open each one
+
+The installers are not signed yet. Windows: More info > Run anyway. Mac: open the app once, click Done,
+then System Settings > Privacy & Security > Open Anyway.
+
+Full list of changes: CHANGELOG.md. How to use it: docs/USER_GUIDE.md.
+```
+
 ## Release notes for 1.0.0 (paste into the release description)
 
 ```

@@ -142,9 +142,10 @@ screen gives the same steps.
 **From Ancestral Quest.** Ancestral Quest files (.aq) can be imported directly, without Ancestral Quest, and so can its
 backups (.aqz). Names, sex, births, christenings, deaths and burials with their dates and places, "abt", "bef", "aft"
 and "between" dates, other events (occupation, immigration, residence, divorce and the rest), notes, sources with
-the page cited, photo links, marriages, and children in Ancestral Quest's order all come across. LDS ordinances,
-repositories and addresses can't be read from an .aq file yet; for those, in Ancestral Quest choose **File →
-Export**, save a GEDCOM file and import that here.
+the page cited, photo links, marriages, and children in Ancestral Quest's order all come across, and so do LDS
+ordinances (baptism, confirmation, initiatory, endowment, sealing to parents and sealing to spouse, with dates,
+temples and statuses) and repositories with their addresses and phone numbers. People's own addresses can't be read
+from an .aq file yet; for those, in Ancestral Quest choose **File → Export**, save a GEDCOM file and import that here.
 
 **From anything else.** Export a GEDCOM (.ged) file from the other program or website (Ancestry, FamilySearch,
 MyHeritage, RootsMagic, Legacy, Gramps and others all can), then import it here. GEDCOM 5.5, 5.5.1 and 7 files all work, and so do
@@ -330,6 +331,12 @@ the right; right-clicking a box opens the same menu:
 - **Add a relative**: father, mother, another set of parents, brother or sister, spouse, or child
 - **Show which parents** (when someone has more than one set, such as birth and adoptive parents)
 - **Center chart on this person** and **Bookmark this person**
+- **Copy a summary for an AI chat**: what your tree says about the person and their parents, with a request for
+  research help, copied ready to paste into any AI chat you choose. Gilded Roots itself sends nothing. Files, contact
+  details, private note lines and Social Security style numbers are left out.
+
+**Resting the pointer** on a person in the pedigree shows a short summary: their dates and places, partners, children
+and how many sources they have.
 
 **Pedigree, Descendants, Fan chart and Hourglass** are the four charts of the Trees tab: choose one at the start
 of the row above the chart. **Descendants** shows the chosen person's children, grandchildren and so on, across the
@@ -392,6 +399,14 @@ an empty box to see what it would fill in.
 **Special letters.** For accented letters and symbols (é, ñ, ø, ß, ł, †...), choose **Edit → Special letters**.
 Click in the box you are typing in, then click a letter: it goes in where you were typing and is also copied, so it
 can be pasted elsewhere. Tick **Capitals** for capital letters.
+
+**Names in other writing systems.** Under the name, **In Latin letters** and **How it sounds** take the name
+written another way, for Chinese, Japanese, Korean, Russian and other names: pinyin or romaji in the first, kana,
+hangul or bopomofo in the second, each with a small box for the system used. They go out in GEDCOM files as ROMN and
+FONE under the name.
+
+**A family with one partner.** When a family has only a husband or only a wife, the empty place shows **Add
+husband...** or **Add wife...**, which adds the missing partner to the same family, so the children stay with both.
 
 **Undo and redo.** **Undo** (Ctrl+Z; Cmd+Z on a Mac) takes back the last change and **Redo** (Ctrl+Y) puts it back.
 See [History of changes (F12)](#history-of-changes-f12) to go back further.
@@ -481,7 +496,7 @@ open it. The pictures go out in GEDCOM files with the citation and come back in.
 
 ## How sure is each fact? (confidence)
 Every fact can carry a rating: **Confirmed by original records**, **Supported by several sources**, **Probable**,
-**Uncertain** or **Disputed**. Set it with the small drop-down beside Born, Christened, Died and Buried, and beside each
+**Uncertain**, **Disputed** or **Hypothesis** (a working idea you are testing, not yet proven). Set it with the small drop-down beside Born, Christened, Died and Buried, and beside each
 event, while editing. Locked pages show it as a colored label. The rating belongs to the fact, not the person: a birth
 can be confirmed while a death is disputed. The Person list's **Show → Uncertain or disputed facts** lists everyone
 with doubtful facts, and the Report designer has a "Doubtful facts" column. Ratings are kept in GEDCOM exports as `_CONF`.
@@ -494,6 +509,14 @@ chooses where: **Notes** (people, families, events, shared notes, sources and re
 (birth, christening, death, burial, marriage and event places, for example "USA" to "United States"; a renamed place
 keeps its map pin) and **Fact details** (what an event says, such as an occupation). It lists each match first, with
 the words around it; untick any to leave it alone, then press **Replace**. Undo puts everything back.
+
+**Names typed in CAPITALS.** Trees from older programs often have surnames in capitals (HARWOOD). In **Edit → Find
+and replace**, open **Names typed in CAPITALS**: each name is listed with how it would look (Harwood, McIntosh,
+O'Brien, Smith-Jones). Untick any to leave as they are, then press **Change ... to mixed case**. Initials such as
+"W J" are left alone, and Undo puts everything back.
+
+**Ditto in notes.** In a note, **Ctrl+D** (**Cmd+D** on a Mac) puts in the last line you typed in a note, on a line
+of its own.
 
 ## What to look for next
 The **Research** tab of a Person page starts with **What to look for next**: ideas worked out from what your tree already
@@ -561,7 +584,10 @@ Memories are everything you keep about the family besides the facts: **photos**,
 with a filter for **All, Photos, Documents, Stories** and **Recordings** (each with how many there are), as cards in a
 grid like the Memories tab, with photos of others they are tagged in after their own. **+ Add** takes any kind of file
 (photos, PDFs, letters, certificates, sound or video) and works out what it is, or lets you **write a story** or
-**record a spoken story**. Click a card to open it (tag faces or choose the profile photo in a photo). To remove one,
+**record a spoken story**. Click a card to open it (tag faces or choose the profile photo in a photo). **Slideshow** (in the photo
+viewer, or above a person's photos) shows their photos one after another over the whole window, moving on every 3 to
+12 seconds; the arrow keys go back and forward, **Space** pauses and **Esc** closes it. An album has a Slideshow
+button too. To remove one,
 point at its card and click the **×** in its corner; you are asked first, and Undo (Ctrl+Z) brings it back.
 **Choose several...** ticks many to remove together. After their own come the **pictures of records on their sources**,
 their **family's photos** and their **research files**, so everything about them is in one place. Each says in its
@@ -671,6 +697,11 @@ The **Trees** tab has four views, chosen at the start of its toolbar row: **Pedi
 - **Hourglass:** ancestors above (3 to 8 generations, set with Generations), the person in the middle, children and
   grandchildren below. Each ancestor takes only the room their own known ancestors need, so a big hourglass stays
   compact.
+- **Research gaps:** this switch beside X-DNA colors each ancestor by how well they are documented: green for
+  sourced and complete, amber when a birth or death date or place is missing, rose when there are no sources, and a
+  red edge where a line ends with no parents entered. A key counts each kind; point at an ancestor to see what is
+  missing. It prints the same way, with the key along the bottom.
+- **X-DNA:** see [DNA](#dna).
 - **Family lifespans** are on a person's page, under **Timeline**.
 - In every chart: click to highlight, double-click to open a person, right-click for the full menu.
 - **Print** (on the floating toolbar) opens the Print window with this chart chosen.
@@ -680,7 +711,8 @@ Everyone in one table, like a spreadsheet: ID, name, sex, birth and death dates 
 photos and open tasks each person has. Click a column title to sort (click again to reverse). Filter with the search
 box, or **Show** only people with no birth date, no sources, open research tasks, living people, bookmarks or the
 people in one of your groups. **Save as spreadsheet** saves exactly what is shown as a CSV file, for Excel, Numbers
-or Google Sheets.
+or Google Sheets. **Columns...** chooses which columns show and in what order (**Show all** brings them all back).
+**Edit cells** lets you click a name, date or place and type the change straight into the table; Undo takes it back.
 
 ## Printing
 **Print** (on the main toolbar, the floating toolbar beside the charts, File → Print or Ctrl/Cmd+P) opens the **Print
@@ -690,7 +722,9 @@ chart**, **Descendant chart**, **Fan chart** and **Hourglass**, and the **Family
 private** and the **Paper** (US Letter or A4) are there too. **Print or save as PDF...** opens the printout as a page
 in a window of its own (on Linux, or if you choose so, in your web browser): print it from there, or choose **Save as PDF** (choose the same paper there). Pages have the
 title, the date and "Page n of N" at the bottom. Long web addresses in sources wrap instead of running off the paper. Dates are printed tidily ("25
-Jan 1975") in the style chosen under Settings → Names and dates.
+Jan 1975") in the style chosen under Settings → Names and dates. **Type** chooses the lettering of printouts and
+reports: **Book** (Georgia), **Classic** (Palatino), **Plain** (Helvetica or Arial) or **Easy to read** (Verdana); it
+is also under Settings → Printing and privacy.
 
 - The **family group sheet** shows each spouse's birth, christening, death and burial with date and place in
   separate columns, their parents, the marriage, and children with sex, dates, places and spouses, followed by notes
@@ -724,6 +758,10 @@ Firefox fit the page by themselves.
   with the line back to the first person: "4. Walter Thomas³ (Thomas James², William¹) Harwood". Spouses are named
   with their parents. In the lists of children (i, ii, iii...), **+** marks a child with a paragraph of their own;
   the Register style numbers only those children, the NGSQ style numbers every child.
+- **Family calendar (month by month)**: a page for each month with living relatives' birthdays (with the age they
+  turn) and wedding anniversaries (with the years married), ready to hang. From November it makes next year's.
+- **Scrapbook pages**: the selected person's photos (and their family's) with captions, dates and places, one, two,
+  four or six to a page. A fuller scrapbook designer is planned with the photo book.
 - **Lists**: ready-made lists to print: everyone in alphabetical order; marriages; end-of-line ancestors (the
   selected person's ancestors with no parents recorded, where each line stops); people linked to nobody; missing LDS
   ordinances (people who have died, with the ordinances not yet recorded); contact details of living relatives;
@@ -832,6 +870,11 @@ spreadsheet**, and **Save design** to use it again.
 ## Forms
 **Reports → Forms** has every form in one place. First the four **PDF** forms (pedigree chart, family group record,
 portrait pedigree and portrait family), filled in from your tree or empty. **Look closer** shows the page larger.
+
+**Clan heritage poster**: your surname line from the earliest known ancestor down to you, under a clan name,
+motto, crest picture and tartan that you type or choose (none ship with the program). A branch you believe but
+have not proven is joined by a dotted line marked "believed, not proven". The DNA certificate's five styles, Letter
+or A4, and a poster size.
 
 Below them are the blank paper forms to take to a library, archive or a relative's house and fill in by hand:
 
@@ -1024,7 +1067,9 @@ The Research tab has two more pages beside **Files**.
 **Theories** is for a question you are working on: "Was Thomas's father the William Harwood in the 1880 census of
 Leeds?" Click **+ New theory**, write the question, and link the people it is about. Add **evidence for** and
 **evidence against** as you find it; each piece can point to a research file or a source. Mark how sure you are
-(Still open, Likely, Proven, Disproven, Set aside), and write your **conclusion** and the reasons for it.
+(Still open, Likely, Proven, Disproven, Set aside), and write your **conclusion** and the reasons for it. **Next
+step** holds what to look at next; **Make it a to-do** puts it on the research to-do list of each person the theory
+is about.
 
 **Letters** is a log of the letters and emails you send to archives, libraries, churches and relatives, and what
 came back. Click **+ Letter sent** or **+ Letter received**; note who it was to or from, the subject and the people
@@ -1039,7 +1084,12 @@ type. **+ New page** starts a page named after today; click a page's name to go 
 own if you like.
 
 Put the cursor on a line (or select some text) and click **Line to their notes** or **Line to their to-do list** to
-send it to the selected person. A page left empty is not kept when you close the notepad.
+send it to the selected person. **Line to a new source** starts a source from it, and **Line to the research
+journal** writes it in the journal. A page left empty is not kept when you close the notepad.
+
+Type **@** and the start of a name to link a person: pick them from the list, and the page shows them as
+@Name #ID. **People on this page** lists everyone linked, to open their page. Web addresses on the page are listed
+as links to open in your browser, and **Print page...** prints it.
 
 ## Formatting notes
 The research notepad, a person's notes and your notes on a source have a small toolbar above them:
@@ -1088,6 +1138,9 @@ Each match lists its reasons; nothing is merged without your confirmation on the
 ## Checking your data
 **Tools → Data checker…** (or **F7**) reports date problems (death before birth, implausible ages), impossible
 parents, more than one biological set of parents, someone as their own ancestor, and duplicate partnerships.
+**Look for broken links** finds links to people, families, sources, repositories or shared notes that are no longer
+in the tree (often left by another program), says what it found, and **Repair them** takes them out; Undo puts them
+back.
 
 ## DNA
 The **DNA** tab keeps autosomal DNA results. Click **+ Add a DNA test** for each person whose results you have, then
@@ -1177,6 +1230,13 @@ saved. Each day you use it, a checked backup is made, and the last 14 days are k
 - **Restore from a dated backup…** and **Restore previous tree** recover earlier states.
 - A **Family Tree Archive** (File → Save Family Tree Archive) is one file you can keep anywhere: see below.
 - **Help → Open data folder** shows where your tree is.
+- **A family record in plain text.** With every backup, "Family record <date>.txt" lists everyone in the tree with
+  their dates, places, events, families, notes and sources, readable in any text editor without Gilded Roots, and a
+  GEDCOM copy beside it. It is written in the language chosen in Settings. **File → Save a family record (plain
+  text)...** saves one anywhere, at any time.
+- **If this drive is lost.** **File → Your contact details (if this drive is lost)...** takes your name, phone,
+  email and a note. They are written as "IF FOUND - please contact the owner.txt" beside Gilded Roots on a portable
+  copy and in your second backup folder, so whoever finds a lost USB drive can reach you without opening the program.
 
 ## Backup settings
 **File → Backups → Backup settings** chooses how often backups are made (every hour, every day or every week), how many to keep,
@@ -1300,7 +1360,8 @@ toolbars** (each on its own), and the same word and size choices. Your choices a
 the screen) gathers the choices in one window, laid
 out like a desktop program's preferences: the pages down the left, and each page in titled panels that fit without
 scrolling. **Reset all settings...** at the bottom puts every setting back as Gilded Roots comes (it asks first); your
-trees, photos and notes, the trees you opened lately and the report designs you made are not touched.
+trees, photos and notes, the trees you opened lately, the report designs you made, your contact details, the second
+backup folder and whether to check for new versions are not touched.
 - **Appearance:** **Light**, **Dark** or **Automatic** (light or dark as your computer is set, changing when it
   does), with **Back to the Gilded Roots look** beside them; the **Wallpaper**; and the **Pictures behind the tabs**.
 - **Colors:** every color scheme on show at once under three headings, **Light**, **Dark** and **Glass** (with the
@@ -1393,4 +1454,10 @@ More languages are coming.
 under the MIT license and comes as is, without warranty. **Help → Open-source licenses** lists the libraries it is
 built with. Gilded Roots is an independent project, not affiliated with FamilySearch, The Church of Jesus Christ of
 Latter-day Saints, Ancestry or any other company named in this guide; their product names are used only to describe
-compatibility. Questions and bug reports go to the Issues tab of the project's GitHub page.
+compatibility.
+
+**Help → Send feedback...** is for a bug report, a comment or idea, or a question. Write what happened, add
+pictures or press **Take a screenshot of Gilded Roots**, and choose whether to include the version, your system and
+the recent problem log (each shown first). **Open the report on GitHub** saves the report and pictures in a folder
+and opens a new issue on the project's GitHub page in your browser, ready to send (drag the pictures in); GitHub
+issues are public. **Copy the report** is for sending by email instead. Nothing is sent unless you send it.

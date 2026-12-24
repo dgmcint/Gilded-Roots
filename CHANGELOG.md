@@ -2,7 +2,7 @@
 
 Major work so far, in the order it was done.
 
-## 1.5.0 (not released yet)
+## 1.5.0 (23 Dec 2026)
 - **DNA certificate** (Reports > Forms, or **Certificate...** on the DNA tab): a framed certificate of a DNA result,
   to print and hang. For Y-DNA and mtDNA it names the haplogroup with a plain title ("R-L21, the Atlantic Isles
   line"), tells the story of that branch, draws the route it is thought to have taken out of Africa on an old-style
