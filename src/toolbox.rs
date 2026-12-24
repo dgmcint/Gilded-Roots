@@ -334,12 +334,9 @@ impl App {
         }
     }
 
-    /// Backups: back up now, settings, checking, restoring, the backups folder (File > Backups).
+    /// Backups: settings, checking, restoring, the backups folder (File > Backups).
     pub(crate) fn tools_backups(&mut self, ui: &mut egui::Ui) {
-        if ui.button(crate::i18n::tr("Back up now (data and photos)")).clicked() {
-            self.backup_now(true);
-            ui.close_menu();
-        }
+        // Back up now sits just above this menu in File, so it is not repeated here
         if ui.button(crate::i18n::tr("Backup settings...")).clicked() {
             self.x.backup_open = true;
             ui.close_menu();

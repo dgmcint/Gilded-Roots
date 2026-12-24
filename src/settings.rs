@@ -706,12 +706,16 @@ impl Settings {
 
 /// Every setting back as it comes, keeping what is not a preference: which tree is open and the
 /// trees opened lately, the window's size, the lessons done, the report designs and panel layouts
-/// the user made, the owner's contact details for a lost drive, and the second backup folder (so
-/// backups to a USB drive don't stop without a word).
+/// the user made, the owner's contact details for a lost drive, the second backup folder (so
+/// backups to a USB drive don't stop without a word), and whether to check for new versions.
 pub(crate) fn reset_settings(old: &Settings) -> Settings {
     let mut s = Settings::default();
     s.owner = old.owner.clone();
     s.backup_extra = old.backup_extra.clone();
+    // checking for a new version is the user's own choice about going online, so it stays as chosen
+    s.update_check = old.update_check;
+    s.update_day = old.update_day;
+    s.update_skip = old.update_skip.clone();
     s.current_tree = old.current_tree.clone();
     s.recent_trees = old.recent_trees.clone();
     s.tree_info = old.tree_info.clone();
@@ -1096,7 +1100,9 @@ mod readable_tests {
         old.owner.phone = "555-0100".into();
         old.backup_extra = "/Volumes/USB".into();
         old.zoom = 1.6;
+        old.update_check = true;
         let s = reset_settings(&old);
+        assert!(s.update_check, "the new-version check stays as chosen");
         assert_eq!((s.owner.name.as_str(), s.owner.phone.as_str(), s.backup_extra.as_str()), ("Doyle", "555-0100", "/Volumes/USB"));
         assert_eq!(s.zoom, 1.0);
     }

@@ -50,6 +50,11 @@ impl App {
                         ui.close_menu();
                     }
                     ui.menu_button(crate::i18n::tr("Backups"), |ui| self.tools_backups(ui));
+                    if ui.button(crate::i18n::tr("Your contact details (if this drive is lost)...")).on_hover_text(crate::i18n::tr("Your name, phone and email, written beside Gilded Roots on a USB drive so whoever finds it can reach you")).clicked() {
+                        self.x.settings_page = crate::look::SETTINGS_PAGES.iter().position(|p| *p == "Tree, backups and microphone").unwrap_or(0);
+                        self.x.settings_open = true;
+                        ui.close_menu();
+                    }
                     ui.separator();
                     if ui.button(crate::i18n::tr("GEDCOM: import and export...")).on_hover_text(crate::i18n::tr("Bring in a tree from another program or website, or send yours out in every GEDCOM form")).clicked() {
                         self.x.ged_open = true;

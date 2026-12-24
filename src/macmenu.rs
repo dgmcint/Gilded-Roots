@@ -46,6 +46,10 @@ pub(crate) fn run_command(app: &mut App, ctx: &egui::Context, id: &str, act: &mu
             app.x.jump_sel = 0;
         }
         "guide" => app.help_open = true,
+        "owner" => {
+            app.x.settings_page = crate::look::SETTINGS_PAGES.iter().position(|p| *p == "Tree, backups and microphone").unwrap_or(0);
+            app.x.settings_open = true;
+        }
         "feedback" => app.x.feedback = Some(crate::feedback::Feedback::new()),
         "tour" => app.x.tour_list = true,
         "wiki" => ctx.open_url(egui::OpenUrl::new_tab("https://github.com/dgmcint/Gilded-Roots/wiki")),
@@ -140,6 +144,7 @@ mod mac {
                 &item("arch_save", &tr("Save Family Tree Archive..."), None),
                 &item("arch_open", &tr("Open Family Tree Archive..."), None),
                 &item("record_save", &tr("Save a family record (plain text)..."), None),
+                &item("owner", &tr("Your contact details (if this drive is lost)..."), None),
                 &sep(),
                 &item("print", &tr("Print..."), Some((cmd, Code::KeyP))),
                 &sep(),

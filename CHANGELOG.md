@@ -35,6 +35,7 @@ Major work so far, in the order it was done.
 - **Ancestral Quest** files now bring in LDS ordinances (baptism, confirmation, initiatory, endowment, sealing to
   parents and sealing to spouse, with dates, temples, statuses and the place of a baptism done in life) and repositories (name, address,
   phone, and which sources are kept there).
+- File menu: **Your contact details (if this drive is lost)...** opens that setting straight away; Back up now is no longer listed twice (File and File > Backups). Reset all settings also keeps your choice about checking for new versions.
 - Names typed in CAPITALS no longer lists names that are only initials (W J Wylie); scrapbook captions show a plain name instead of the file name; the summary for an AI chat leaves out Social Security style numbers copied from sources.
 - Feedback screenshots are kept at the window's own size and show properly in the form; slideshow captions show a
   photo's name without ".png"; the People tab's Columns list lines up.
