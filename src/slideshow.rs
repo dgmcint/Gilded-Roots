@@ -27,7 +27,7 @@ pub(crate) fn slides_from(media: &[Media]) -> Vec<(String, String)> {
 
 /// A file name as a caption: without its ending, and with _ shown as spaces ("1980_Christmas_08.png"
 /// becomes "1980 Christmas 08").
-fn plain_name(n: &str) -> String {
+pub(crate) fn plain_name(n: &str) -> String {
     let n = n.trim();
     let stem = match n.rsplit_once('.') {
         Some((a, e)) if !a.is_empty() && e.len() <= 4 && e.chars().all(|c| c.is_ascii_alphanumeric()) => a,

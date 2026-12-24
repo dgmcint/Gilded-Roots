@@ -1039,12 +1039,12 @@ impl App {
         for (n, chunk) in photos.chunks(per).enumerate() {
             body.push_str(&format!("<div class=\"pg{}\"><div class=\"g\" style=\"grid-template-columns:repeat({cols},1fr)\">", if n + 1 < photos.len().div_ceil(per) { " br" } else { "" }));
             for m in chunk {
-                let cap = if m.caption.trim().is_empty() { m.name.trim() } else { m.caption.trim() };
+                let cap = if m.caption.trim().is_empty() { crate::slideshow::plain_name(&m.name) } else { m.caption.trim().to_string() };
                 let when: Vec<&str> = [m.date.trim(), m.place.trim()].into_iter().filter(|x| !x.is_empty()).collect();
                 body.push_str(&format!(
                     "<figure><div class=\"ph\" style=\"height:{h}mm\"><img src=\"{}\"></div><figcaption><b>{}</b>{}</figcaption></figure>",
                     file_uri(&mfile(&m.file)),
-                    esc(cap),
+                    esc(&cap),
                     if when.is_empty() { String::new() } else { format!("<br><small>{}</small>", esc(&when.join(", "))) }
                 ));
             }

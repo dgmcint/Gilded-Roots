@@ -333,7 +333,50 @@ pub(crate) fn ai_summary(db: &Db, id: u32) -> String {
         o.push('\n');
         person_text(&db, x, &mut o, false);
     }
-    o
+    without_id_numbers(&o)
+}
+
+/// Social Security style numbers (123-45-6789) taken out of text that leaves the program, such as
+/// the summary for an AI chat; sources often carry them from death indexes.
+pub(crate) fn without_id_numbers(t: &str) -> String {
+    let c: Vec<char> = t.chars().collect();
+    let shape = [3usize, 2, 4];
+    let mut out = String::new();
+    let mut i = 0;
+    while i < c.len() {
+        let starts = i == 0 || !c[i - 1].is_ascii_alphanumeric();
+        if starts {
+            let mut j = i;
+            let mut ok = true;
+            for (k, n) in shape.iter().enumerate() {
+                for _ in 0..*n {
+                    if j < c.len() && c[j].is_ascii_digit() {
+                        j += 1;
+                    } else {
+                        ok = false;
+                    }
+                }
+                if k < 2 {
+                    if ok && j < c.len() && c[j] == '-' {
+                        j += 1;
+                    } else {
+                        ok = false;
+                    }
+                }
+                if !ok {
+                    break;
+                }
+            }
+            if ok && (j == c.len() || !c[j].is_ascii_alphanumeric()) {
+                out.push_str(crate::i18n::tr("[number left out]"));
+                i = j;
+                continue;
+            }
+        }
+        out.push(c[i]);
+        i += 1;
+    }
+    out
 }
 
 /// Writes today's family record and a GEDCOM copy into a folder, keeping the newest few.
@@ -371,6 +414,12 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn id_numbers_are_left_out_of_the_ai_summary() {
+        assert_eq!(without_id_numbers("Number: 507-38-2017; Issue State"), "Number: [number left out]; Issue State");
+        assert_eq!(without_id_numbers("Roll: T627_1245; 1914-1992; 56-66"), "Roll: T627_1245; 1914-1992; 56-66");
+    }
 
     #[test]
     fn everyone_is_in_the_record_with_their_family() {

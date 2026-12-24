@@ -261,7 +261,8 @@ fn context(text: &str, s: usize, e: usize) -> (String, String, String) {
 
 /// True for a name typed all in capitals ("HARWOOD"), with at least two letters.
 pub(crate) fn shouting(s: &str) -> bool {
-    s.chars().filter(|c| c.is_alphabetic()).count() >= 2 && s.chars().any(|c| c.is_uppercase()) && !s.chars().any(|c| c.is_lowercase())
+    // initials alone ("W J", "J. H.") are not shouting: some word must have two letters or more
+    s.split(|c: char| !c.is_alphabetic()).any(|w| w.chars().count() >= 2) && s.chars().any(|c| c.is_uppercase()) && !s.chars().any(|c| c.is_lowercase())
 }
 
 /// A name in capitals turned to mixed case: "MCINTOSH" -> "McIntosh", "O'BRIEN" -> "O'Brien",
@@ -297,6 +298,7 @@ pub(crate) fn names_in_capitals(db: &Db) -> Vec<(u32, String, String)> {
         .iter()
         .filter(|(_, p)| shouting(&p.given) || shouting(&p.surname))
         .map(|(id, p)| (*id, crate::genealogy::compose_name(&p.given, &p.surname), crate::genealogy::compose_name(&mixed_case(&p.given), &mixed_case(&p.surname))))
+        .filter(|(_, was, now)| was != now)
         .collect()
 }
 
@@ -547,6 +549,9 @@ mod tests {
         assert_eq!(mixed_case("MacDonald"), "MacDonald");
         assert_eq!(mixed_case("J"), "J");
         assert!(!shouting("Harwood") && shouting("HARWOOD") && !shouting("J."));
+        // initials are left alone
+        assert!(!shouting("W J") && !shouting("J. H.") && shouting("J. H. MILLER"));
+        assert_eq!(mixed_case("M H"), "M H");
     }
 
     #[test]

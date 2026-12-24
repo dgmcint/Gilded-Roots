@@ -47,8 +47,8 @@ impl App {
                         let (mut v, mut t) = name_form(p, tag);
                         ui.label(crate::i18n::trv(label));
                         ui.horizontal(|ui| {
-                            let a = ui.add(egui::TextEdit::singleline(&mut v).desired_width(200.0));
-                            let b = ui.add(egui::TextEdit::singleline(&mut t).hint_text(crate::i18n::trv(hint)).desired_width(112.0)).on_hover_text(crate::i18n::tr("The writing system used"));
+                            let a = ui.add(egui::TextEdit::singleline(&mut v).desired_width(160.0));
+                            let b = ui.add(egui::TextEdit::singleline(&mut t).hint_text(crate::i18n::trv(hint)).desired_width(152.0)).on_hover_text(format!("{} ({})", crate::i18n::tr("The writing system used"), crate::i18n::trv(hint)));
                             if a.changed() || b.changed() {
                                 set_name_form(p, tag, &v, &t);
                             }
