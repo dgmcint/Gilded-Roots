@@ -705,10 +705,13 @@ impl Settings {
 }
 
 /// Every setting back as it comes, keeping what is not a preference: which tree is open and the
-/// trees opened lately, the window's size, the lessons done, and the report designs and panel
-/// layouts the user made.
+/// trees opened lately, the window's size, the lessons done, the report designs and panel layouts
+/// the user made, the owner's contact details for a lost drive, and the second backup folder (so
+/// backups to a USB drive don't stop without a word).
 pub(crate) fn reset_settings(old: &Settings) -> Settings {
     let mut s = Settings::default();
+    s.owner = old.owner.clone();
+    s.backup_extra = old.backup_extra.clone();
     s.current_tree = old.current_tree.clone();
     s.recent_trees = old.recent_trees.clone();
     s.tree_info = old.tree_info.clone();
@@ -1085,6 +1088,19 @@ pub(crate) fn apply_theme(ctx: &egui::Context, settings: &Settings) {
 
 #[cfg(test)]
 mod readable_tests {
+
+    #[test]
+    fn resetting_settings_keeps_the_contact_details_and_second_backup_folder() {
+        let mut old = Settings::default();
+        old.owner.name = "Doyle".into();
+        old.owner.phone = "555-0100".into();
+        old.backup_extra = "/Volumes/USB".into();
+        old.zoom = 1.6;
+        let s = reset_settings(&old);
+        assert_eq!((s.owner.name.as_str(), s.owner.phone.as_str(), s.backup_extra.as_str()), ("Doyle", "555-0100", "/Volumes/USB"));
+        assert_eq!(s.zoom, 1.0);
+    }
+
     use super::*;
 
     /// Leaf Green switched to dark is Forest Green, whatever dark look was used before (it came

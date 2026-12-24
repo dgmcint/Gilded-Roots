@@ -31,6 +31,7 @@ Major work so far, in the order it was done.
   clan name, motto, crest picture and tartan you choose. A branch not yet proven is joined by a dotted line marked
   "believed, not proven". The DNA certificate's five styles, Letter or A4, and poster size.
 - A new **wall chart** starts as the traditional pedigree form.
+- **Reset all settings** keeps the owner's contact details (for a lost drive) and the second backup folder.
 - **Ancestral Quest** files now bring in LDS ordinances (baptism, confirmation, initiatory, endowment and sealing to
   parents, with dates, temples, statuses and the place of a baptism done in life) and repositories (name, address,
   phone, and which sources are kept there).
