@@ -247,7 +247,7 @@ impl App {
     pub(crate) fn couple_pedigree(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
         let Some(sel) = self.sel.filter(|s| self.db.people.contains_key(s)) else { return };
         let gens = self.settings.gens.clamp(3, ped_max_gens(2));
-        let z = self.settings.zoom;
+        let z = self.zoom();
         let (line, edge, box_c, hover_c, ink, head, accent) = self.chart_colors(ui);
         let (cw, ch, gap, pitch, top) = (300.0 * z, 78.0 * z, 34.0 * z, 92.0 * z, 30.0 * z);
         let slots = self.ancestor_slots(sel, gens);
@@ -412,7 +412,7 @@ impl App {
     pub(crate) fn upright_pedigree(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
         let Some(sel) = self.sel.filter(|s| self.db.people.contains_key(s)) else { return };
         let gens = self.settings.gens.clamp(3, ped_max_gens(3));
-        let z = self.settings.zoom;
+        let z = self.zoom();
         let (line, edge, box_c, hover_c, ink, head, accent) = self.chart_colors(ui);
         let (tw, th, gx, gy) = (250.0 * z, 112.0 * z, 18.0 * z, 46.0 * z);
         let slots = self.ancestor_slots(sel, gens);

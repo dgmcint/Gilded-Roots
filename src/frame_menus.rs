@@ -141,9 +141,8 @@ impl App {
                     }
                     ui.separator();
                     {
-                        let max = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
-                        if ui.button(if max { crate::i18n::tr("Back to the window's own size") } else { crate::i18n::tr("Fill the screen (keep the menu bar)") }).clicked() {
-                            ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!max));
+                        if ui.button(crate::winsize::fill_label(crate::winsize::filled(ctx))).clicked() {
+                            self.toggle_fill(ctx);
                             ui.close_menu();
                         }
                         let fs = ctx.input(|i| i.viewport().fullscreen.unwrap_or(false));

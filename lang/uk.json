@@ -359,7 +359,7 @@
  "Back to the default (Documents)": "Повернути типове («Документи»)",
  "Back to the Gilded Roots look": "Повернути оформлення Gilded Roots",
  "Back to the middle, at the size that fits": "До центру, у відповідному розмірі",
- "Back to the window's own size": "Повернути власний розмір вікна",
+ "Back to the size it was before": "Повернути попередній розмір",
  "Back to your own tree.": "Назад до вашого дерева.",
  "Back up now": "Створити резервну копію",
  "Back up now (data and photos)": "Створити резервну копію (дані та фото)",
@@ -3303,5 +3303,6 @@
  "{}, {} and {} ({} in all).": "{}, {} і {} (усього {}).",
  "{}: {} row(s)": "{}: рядків: {}",
  "{}: {} was a {}.": "{}: {} — {}.",
- "{}{} (about {:.0} cM on average)": "{}{} (у середньому близько {:.0} сМ)"
+ "{}{} (about {:.0} cM on average)": "{}{} (у середньому близько {:.0} сМ)",
+ "Back to the window's own size": "Повернути власний розмір вікна"
 }

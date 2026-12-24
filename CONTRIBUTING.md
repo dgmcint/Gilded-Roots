@@ -51,6 +51,7 @@ Every source file starts with a `//!` comment saying what it holds. In short:
 | `toolbar.rs`, `toolbox.rs` | The toolbars, and the Research, Reports and Tools menus |
 | `macmenu.rs` | The Mac's own menu bar |
 | `winframe.rs` | The windows inside the program: their minimize, expand and close buttons |
+| `winsize.rs` | The window's own size, and going back to it after filling the screen |
 | `look.rs` | The computer's own font and feel, and the Settings window |
 | `settings.rs` | Saved settings, colour schemes, light and dark |
 | `wallpaper.rs` | Pictures behind the window |

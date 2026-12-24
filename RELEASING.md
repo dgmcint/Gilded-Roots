@@ -97,6 +97,9 @@ What's new
 - The windows inside Gilded Roots now have ordinary buttons at the top right: minimize, expand and close.
   An expanded window fills the program, and the same button puts it back. A minimized window waits as a
   small bar at the bottom left; click it to bring it back.
+- View > Fill the screen, Full screen and Back to the size it was before now work in any order, and the
+  window goes back to the size and place it had.
+- Each chart keeps its own zoom: zooming the descendants no longer zooms the pedigree too.
 ```
 
 ## Release notes for 1.5.0 (paste into the release description)

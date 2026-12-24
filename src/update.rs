@@ -533,6 +533,9 @@ impl App {
         }
         if !self.x.sized {
             self.x.sized = true;
+            if self.settings.win_max {
+                self.x.win_size.start_filled(ctx.input(|i| i.time));
+            }
             if self.settings.win.is_none() {
                 if let Some(m) = ctx.input(|i| i.viewport().monitor_size) {
                     if m.x > 100.0 && m.y > 100.0 {
@@ -545,15 +548,15 @@ impl App {
             }
         }
         if ctx.input(|i| i.viewport().close_requested()) {
-            let (inner, maxed, full) = ctx.input(|i| (i.viewport().inner_rect, i.viewport().maximized.unwrap_or(false), i.viewport().fullscreen.unwrap_or(false)));
-            if !full {
-                self.settings.win_max = maxed;
-                if let (Some(r), false) = (inner, maxed) {
-                    self.settings.win = Some([r.width(), r.height()]);
-                }
-                save_settings(&self.settings);
+            if let Some((size, big)) = self.x.win_size.to_keep(ctx) {
+                self.settings.win = Some(size);
+                self.settings.win_max = big;
+            } else {
+                self.settings.win_max = crate::winsize::filled(ctx);
             }
+            save_settings(&self.settings);
         }
+        self.note_window_size(ctx);
         self.poll_save();
         if ctx.input(|i| i.viewport().close_requested()) && (self.dirty || self.x.track_at.is_some() || self.x.save_job.is_some()) {
             if self.persist() {

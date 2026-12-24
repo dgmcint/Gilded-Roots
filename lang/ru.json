@@ -359,7 +359,7 @@
  "Back to the default (Documents)": "Вернуть по умолчанию («Документы»)",
  "Back to the Gilded Roots look": "Вернуть оформление Gilded Roots",
  "Back to the middle, at the size that fits": "В центр, в подходящем размере",
- "Back to the window's own size": "Вернуть собственный размер окна",
+ "Back to the size it was before": "Вернуть прежний размер",
  "Back to your own tree.": "Назад к вашему дереву.",
  "Back up now": "Создать резервную копию",
  "Back up now (data and photos)": "Создать резервную копию (данные и фото)",
@@ -3303,5 +3303,6 @@
  "{}, {} and {} ({} in all).": "{}, {} и {} (всего {}).",
  "{}: {} row(s)": "{}: строк: {}",
  "{}: {} was a {}.": "{}: {} — {}.",
- "{}{} (about {:.0} cM on average)": "{}{} (в среднем около {:.0} сМ)"
+ "{}{} (about {:.0} cM on average)": "{}{} (в среднем около {:.0} сМ)",
+ "Back to the window's own size": "Вернуть собственный размер окна"
 }

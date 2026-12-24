@@ -167,7 +167,7 @@ impl App {
             return;
         }
         use crate::toolbar::{paint_icon, Icon};
-        let z = self.settings.zoom;
+        let z = self.zoom();
         let tr = crate::i18n::tr;
         let opts_id = egui::Id::new("float_bar_options");
         let opts_open = ui.memory(|m| m.is_popup_open(opts_id));
@@ -782,7 +782,7 @@ impl App {
 
     pub(crate) fn descendants(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
         let Some(sel) = self.sel.filter(|s| self.db.people.contains_key(s)) else { return };
-        let z = self.settings.zoom;
+        let z = self.zoom();
         // First ancestor: the descendants of the furthest-back ancestor on the father's (or
         // mother's) line, opened only along the line that leads to this person
         let first = self.settings.ped_mode == 6;
@@ -1228,7 +1228,7 @@ impl App {
         let close = (gens > crate::pedstyles::ped_full_gens(style)).then(|| crate::pedstyles::ped_close(&slots));
         let rows = close.as_ref().map_or(1usize << (gens - 1), |c| c.1.max(3));
         let pitch0 = if close.is_some() && photo_cards { bh0 + 6.0 } else { pitch0 };
-        let z = self.settings.zoom;
+        let z = self.zoom();
         let (bh, pitch, gap, top) = (bh0 * z, pitch0 * z, gap0 * z, 30.0f32 * z);
         let font = if compact { 12.0 } else { 14.0 };
         let th = rows as f32 * pitch + top + if photo_cards { 30.0 * z } else { 0.0 };

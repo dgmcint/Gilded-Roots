@@ -47,7 +47,7 @@ impl App {
 
     pub(crate) fn bowtie_chart(&self, ui: &mut egui::Ui, act: &mut Option<Action>) {
         let Some(sel) = self.sel.filter(|s| self.db.people.contains_key(s)) else { return };
-        let z = self.settings.zoom;
+        let z = self.zoom();
         let g = bowtie_gens(self.settings.gens);
         let (left, right, below) = self.bowtie_roots(sel);
         let (la, ra) = (self.ahnentafel(left, g), self.ahnentafel(right, g));

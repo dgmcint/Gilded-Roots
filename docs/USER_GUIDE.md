@@ -1330,7 +1330,7 @@ once (Help → About shows how); macOS does this to downloaded apps that are not
 Gilded Roots is tested with trees of 100,000 people, and saving happens in the background, so clicking and typing
 never wait for a save.
 - **Fit** (next to the zoom buttons, or **View → Fit chart to window**, or **F5**) shows the whole chart in the
-  window. Zoom goes down to 25%.
+  window. Zoom goes down to 25%, and each chart keeps its own zoom.
 - **Center on a person:** right-click a box and choose **Center chart on this person**, or use **Search → Find
   individual…**.
 - **Renumber people:** **Tools → Renumber people...** gives everyone new ID numbers 1, 2, 3... with no gaps, and

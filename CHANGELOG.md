@@ -7,6 +7,11 @@ Major work so far, in the order it was done.
   right, in place of the arrow. An expanded window fills the program, and the same button (or a double click on its title)
   puts it back where it was. A minimized window waits as a small bar at the bottom left; click it, or choose the window
   from its menu again, to bring it back. Small windows that only ask something have just the close button, or none.
+- **Back to the size it was before** (View): after filling the screen or using full screen, in any order, the window goes
+  back to the size and place it had, also when Gilded Roots was opened already filling the screen, when it was filled
+  or put back with a double click on its title, and after the text size was changed. Leaving full screen
+  gives the window as it was before that. The Mac menu bar says the same as the menu in the window.
+- **Each chart keeps its own size:** zooming the descendants no longer zooms the pedigree too.
 
 ## 1.5.0 (23 Dec 2026)
 - **DNA certificate** (Reports > Forms, or **Certificate...** on the DNA tab): a framed certificate of a DNA result,

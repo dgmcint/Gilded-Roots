@@ -359,7 +359,7 @@
  "Back to the default (Documents)": "Vissza az alapértelmezetthez (Dokumentumok)",
  "Back to the Gilded Roots look": "Vissza a Gilded Roots megjelenéséhez",
  "Back to the middle, at the size that fits": "Vissza középre, beférő méretben",
- "Back to the window's own size": "Vissza az ablak saját méretéhez",
+ "Back to the size it was before": "Vissza az előző méretre",
  "Back to your own tree.": "Vissza a saját fájához.",
  "Back up now": "Mentés most",
  "Back up now (data and photos)": "Mentés most (adatok és fotók)",
@@ -3301,5 +3301,6 @@
  "{}, {} and {} ({} in all).": "{}, {} és {} (összesen {}).",
  "{}: {} row(s)": "{}: {} sor",
  "{}: {} was a {}.": "{}: {} {} volt.",
- "{}{} (about {:.0} cM on average)": "{}{} (átlagosan körülbelül {:.0} cM)"
+ "{}{} (about {:.0} cM on average)": "{}{} (átlagosan körülbelül {:.0} cM)",
+ "Back to the window's own size": "Vissza az ablak saját méretéhez"
 }

@@ -445,7 +445,7 @@ impl App {
     pub(crate) fn tab_toolbar(&mut self, ui: &mut egui::Ui, act: &mut Option<Action>) {
         let sel = self.sel.filter(|s| self.db.people.contains_key(s));
         let has = sel.is_some();
-        let z = self.settings.zoom;
+        let z = self.zoom();
         let (which, tools): (&str, Vec<Tool>) = match self.view {
             View::Family => {
                 let (f, m) = sel.map(|s| self.db.parents(s)).unwrap_or((None, None));

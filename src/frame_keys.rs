@@ -58,10 +58,10 @@ impl App {
             }
         }
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Equals)) {
-            *act = Some(Action::SetZoom(self.settings.zoom + 0.1));
+            *act = Some(Action::SetZoom(self.zoom() + 0.1));
         }
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Minus)) {
-            *act = Some(Action::SetZoom(self.settings.zoom - 0.1));
+            *act = Some(Action::SetZoom(self.zoom() - 0.1));
         }
         for (k, v) in [(egui::Key::Num1, View::Family), (egui::Key::Num2, View::Pedigree), (egui::Key::Num3, View::Descendants), (egui::Key::Num4, View::Person), (egui::Key::Num5, View::Memories), (egui::Key::Num6, View::Charts), (egui::Key::Num7, View::Table), (egui::Key::Num8, View::Map), (egui::Key::Num9, View::Dna)] {
             if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, k)) {

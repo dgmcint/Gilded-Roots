@@ -21,10 +21,7 @@ pub(crate) fn run_command(app: &mut App, ctx: &egui::Context, id: &str, act: &mu
         "trees" => app.x.trees_open = crate::winframe::ask("trees_open"),
         v if v.starts_with("recent:") => *act = Some(Action::OpenTree(v[7..].to_string())),
         "gedcom" => app.x.ged_open = crate::winframe::ask("ged_open"),
-        "fill" => {
-            let max = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
-            ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!max));
-        }
+        "fill" => app.toggle_fill(ctx),
         "website" => app.web_open(),
         "arch_save" => app.save_archive_pick(),
         "record_save" => app.save_family_record_pick(),
@@ -90,6 +87,9 @@ mod mac {
         menu: Menu,
         lang: String,
         recent: Vec<String>,
+        /// "Fill the screen", which becomes "Back to the size it was before" once it does.
+        fill: MenuItem,
+        filled: bool,
     }
 
     thread_local! {
@@ -105,7 +105,7 @@ mod mac {
         MenuItem::with_id(id, text, true, key.map(|(m, c)| Accelerator::new(Some(m), c)))
     }
 
-    fn build(recent: &[String]) -> muda::Result<Menu> {
+    fn build(recent: &[String], filled: bool) -> muda::Result<(Menu, MenuItem)> {
         let cmd = Modifiers::SUPER;
         let sep = PredefinedMenuItem::separator;
         let app = Submenu::with_items(
@@ -171,7 +171,8 @@ mod mac {
             view.append(&item(&format!("view:{}", name), crate::i18n::trv(name), None))?;
         }
         view.append(&sep())?;
-        view.append(&item("fill", &tr("Fill the screen (keep the menu bar)"), None))?;
+        let fill = item("fill", crate::winsize::fill_label(filled), None);
+        view.append(&fill)?;
         view.append(&PredefinedMenuItem::fullscreen(None))?;
         let window = Submenu::with_items(
             tr("Window"),
@@ -194,12 +195,12 @@ mod mac {
         menu.init_for_nsapp();
         window.set_as_windows_menu_for_nsapp();
         help.set_as_help_menu_for_nsapp();
-        Ok(menu)
+        Ok((menu, fill))
     }
 
     /// Put the menu bar up (again when the language or the recent trees change), and return the
     /// commands chosen.
-    pub(crate) fn poll(ctx: &egui::Context, recent: Vec<String>) -> Vec<String> {
+    pub(crate) fn poll(ctx: &egui::Context, recent: Vec<String>, filled: bool) -> Vec<String> {
         let lang = crate::i18n::language();
         BAR.with(|b| {
             let mut b = b.borrow_mut();
@@ -220,9 +221,12 @@ mod mac {
                 if let Some(old) = b.take() {
                     old.menu.remove_for_nsapp();
                 }
-                if let Ok(menu) = build(&recent) {
-                    *b = Some(Bar { menu, lang: lang.clone(), recent: recent.clone() });
+                if let Ok((menu, fill)) = build(&recent, filled) {
+                    *b = Some(Bar { menu, lang: lang.clone(), recent: recent.clone(), fill, filled });
                 }
+            } else if let Some(bar) = b.as_mut().filter(|bar| bar.filled != filled) {
+                bar.fill.set_text(crate::winsize::fill_label(filled));
+                bar.filled = filled;
             }
         });
         let mut out = Vec::new();
@@ -241,7 +245,7 @@ impl App {
     /// Each frame: the Mac menu bar's chosen commands (nothing elsewhere).
     pub(crate) fn mac_menu(&mut self, ctx: &egui::Context, act: &mut Option<Action>) {
         #[cfg(target_os = "macos")]
-        for id in mac::poll(ctx, recent_others(&self.settings.recent_trees, &self.settings.current_tree)) {
+        for id in mac::poll(ctx, recent_others(&self.settings.recent_trees, &self.settings.current_tree), crate::winsize::filled(ctx)) {
             run_command(self, ctx, &id, act);
         }
         #[cfg(not(target_os = "macos"))]
