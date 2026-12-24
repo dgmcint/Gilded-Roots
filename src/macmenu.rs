@@ -14,13 +14,13 @@ use super::*;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn run_command(app: &mut App, ctx: &egui::Context, id: &str, act: &mut Option<Action>) {
     match id {
-        "about" => app.show_about = true,
+        "about" => app.show_about = crate::winframe::ask("show_about"),
         "newversion" => app.check_for_new_version(),
-        "settings" => app.x.settings_open = true,
+        "settings" => app.x.settings_open = crate::winframe::ask("settings_open"),
         "quit" | "close" => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
-        "trees" => app.x.trees_open = true,
+        "trees" => app.x.trees_open = crate::winframe::ask("trees_open"),
         v if v.starts_with("recent:") => *act = Some(Action::OpenTree(v[7..].to_string())),
-        "gedcom" => app.x.ged_open = true,
+        "gedcom" => app.x.ged_open = crate::winframe::ask("ged_open"),
         "fill" => app.toggle_fill(ctx),
         "website" => app.web_open(),
         "arch_save" => app.save_archive_pick(),
@@ -29,25 +29,25 @@ pub(crate) fn run_command(app: &mut App, ctx: &egui::Context, id: &str, act: &mu
         "arch_open" => app.open_archive_pick(),
         "title" => {
             app.x.title_edit = app.db.title.clone();
-            app.x.title_open = true;
+            app.x.title_open = crate::winframe::ask("title_open");
         }
         "backup" => {
             app.backup_now(true);
         }
-        "backup_set" => app.x.backup_open = true,
+        "backup_set" => app.x.backup_open = crate::winframe::ask("backup_open"),
         "backup_check" => app.run_verify(),
         "backup_restore" => app.restore_from_file(),
         "media_restore" => app.spawn_media_job(true),
         "backup_folder" => open_folder(&data_dir().join("backups").join("x")),
-        "replace" => app.x.nfr_open = true,
-        "letters" => app.x.letters_open = true,
+        "replace" => app.x.nfr_open = crate::winframe::ask("nfr_open"),
+        "letters" => app.x.letters_open = crate::winframe::ask("letters_open"),
         "edit_person" if app.sel.is_some() => *act = Some(Action::EditStart),
         "dups" => {
             app.dups = app.db.duplicate_pairs().into_iter().filter(|x| !app.dup_ignore.contains(&(x.0, x.1))).collect();
-            app.dup_open = true;
+            app.dup_open = crate::winframe::ask("dup_open");
         }
         "fit" => *act = Some(Action::Fit),
-        "where" => app.show_loc = true,
+        "where" => app.show_loc = crate::winframe::ask("show_loc"),
         v if v.starts_with("tree:") => {
             if let Ok(k) = v[5..].parse::<u8>() {
                 *act = Some(Action::TreeView(k));
@@ -58,23 +58,23 @@ pub(crate) fn run_command(app: &mut App, ctx: &egui::Context, id: &str, act: &mu
         }
         "undo" => app.undo_action(),
         "redo" => app.redo_action(),
-        "find" => app.find_open = true,
-        "advsearch" => app.x.adv_open = true,
+        "find" => app.find_open = crate::winframe::ask("find_open"),
+        "advsearch" => app.x.adv_open = crate::winframe::ask("adv_open"),
         "searchall" => {
-            app.x.sall_open = true;
+            app.x.sall_open = crate::winframe::ask("sall_open");
             app.x.sall_focus = true;
         }
         "jump" => {
-            app.x.jump_open = true;
+            app.x.jump_open = crate::winframe::ask("jump_open");
             app.x.jump_q.clear();
             app.x.jump_sel = 0;
         }
-        "guide" => app.help_open = true,
+        "guide" => app.help_open = crate::winframe::ask("help_open"),
         "owner" => {
             app.x.settings_page = crate::look::SETTINGS_PAGES.iter().position(|p| *p == "Tree, backups and microphone").unwrap_or(0);
-            app.x.settings_open = true;
+            app.x.settings_open = crate::winframe::ask("settings_open");
         }
-        "feedback" => app.x.feedback = Some(crate::feedback::Feedback::new()),
+        "feedback" => app.x.feedback = crate::winframe::some("feedback", crate::feedback::Feedback::new()),
         "tour" => app.x.tour_list = true,
         "wiki" => ctx.open_url(egui::OpenUrl::new_tab("https://github.com/dgmcint/Gilded-Roots/wiki")),
         v if v.starts_with("view:") => {

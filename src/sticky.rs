@@ -438,7 +438,7 @@ impl App {
                 self.x.sticky_edit = None;
                 if let Some(p) = self.db.sticky_to_notepad(id) {
                     self.x.notepad_page = p;
-                    self.x.notepad_open = true;
+                    self.x.notepad_open = crate::winframe::ask("notepad_open");
                     self.dirty = true;
                 }
             }
@@ -602,7 +602,7 @@ impl App {
         }
         if self.x.sticky_board_open {
             let mut open = true;
-            crate::look::window(crate::look::wtitle(tr("Sticky notes"))).id(egui::Id::new("sticky_board")).open(&mut open).default_size([840.0, 560.0]).show(ctx, |ui| {
+            crate::look::window_of("sticky_board_open", crate::look::wtitle(tr("Sticky notes"))).id(egui::Id::new("sticky_board")).open(&mut open).default_size([840.0, 560.0]).show(ctx, |ui| {
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                     let least = ui.available_height() - 40.0;
                     self.sticky_board(ui, least.max(260.0), act);
@@ -620,7 +620,7 @@ impl App {
         }
         let mut open = true;
         let title = crate::i18n::trf("Sticky notes: {}", &["Sticky notes: ", ""], &[self.db.label(who)]);
-        crate::look::window(crate::look::wtitle(&title)).id(egui::Id::new("sticky_person")).open(&mut open).default_size([500.0, 300.0]).show(ctx, |ui| {
+        crate::look::window_of("sticky_for", crate::look::wtitle(&title)).id(egui::Id::new("sticky_person")).open(&mut open).default_size([500.0, 300.0]).show(ctx, |ui| {
             if ui.button(tr("+ Sticky note")).clicked() {
                 self.sticky_new(Some(who));
             }

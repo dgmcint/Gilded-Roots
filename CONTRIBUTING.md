@@ -72,6 +72,7 @@ Every source file starts with a `//!` comment saying what it holds. In short:
 | `repair.rs` | Finding and taking out broken links |
 | `archive.rs` | Family Tree Archives (one .zip with everything) |
 | `familyrecord.rs` | The plain-text family record and the AI chat summary |
+| `winframe.rs` | The windows inside the program: their minimize, expand and close buttons |
 | `winsize.rs` | The window's own size, and going back to it after filling the screen |
 | `recordrest.rs` | The "Other details" of a family record: everything the readable part does not hold, found by reading the record back and comparing |
 | `recordread.rs` | Rebuilding a tree from a plain-text family record, in any of the program's languages |

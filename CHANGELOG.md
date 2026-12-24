@@ -42,6 +42,12 @@ Major work so far, in the order it was done.
   it a window of its own. A note can become a research to-do or a notepad page. They are in Search everything and the
   backups; reports and GEDCOM files leave them out unless you choose otherwise.
 
+## 1.5.1 (not released yet)
+- **Ordinary window buttons:** the windows inside Gilded Roots have **minimize**, **expand** and **close** at the top
+  right, in place of the arrow. An expanded window fills the program, and the same button (or a double click on its title)
+  puts it back where it was. A minimized window waits as a small bar at the bottom left; click it, or choose the window
+  from its menu again, to bring it back. Small windows that only ask something have just the close button, or none.
+
 ## 1.5.0 (23 Dec 2026)
 - **DNA certificate** (Reports > Forms, or **Certificate...** on the DNA tab): a framed certificate of a DNA result,
   to print and hang. For Y-DNA and mtDNA it names the haplogroup with a plain title ("R-L21, the Atlantic Isles

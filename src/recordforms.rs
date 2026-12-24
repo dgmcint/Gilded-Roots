@@ -1036,7 +1036,7 @@ impl App {
     pub(crate) fn open_record_form(&mut self, root: u32, kind: u8) {
         let mut o = self.settings.forms.clone();
         o.kind = kind;
-        self.x.forms = FormState { open: true, root, o: Some(o), ..Default::default() };
+        self.x.forms = FormState { open: crate::winframe::ask("forms.open"), root, o: Some(o), ..Default::default() };
     }
 
     pub(crate) fn record_form_window(&mut self, ctx: &egui::Context) {
@@ -1057,7 +1057,7 @@ impl App {
         let mut out: Option<bool> = None;
         let who = self.db.label(root);
         let room = ctx.screen_rect().size() - vec2(60.0, 90.0);
-        crate::look::window(crate::look::wtitle(tr("Record forms"))).open(&mut open).default_size([room.x.min(960.0), room.y.min(780.0)]).min_width(620.0).show(ctx, |ui| {
+        crate::look::window_of("forms.open", crate::look::wtitle(tr("Record forms"))).open(&mut open).default_size([room.x.min(960.0), room.y.min(780.0)]).min_width(620.0).show(ctx, |ui| {
             let full = ui.available_rect_before_wrap();
             ui.allocate_rect(full, Sense::hover());
             let (left, right) = full.split_left_right_at_x(full.left() + 270.0);

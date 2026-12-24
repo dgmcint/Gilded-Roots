@@ -90,6 +90,11 @@ practice mode. Try anything: nothing is saved, and your own tree is not touched.
 7. **Status bar:** what just happened, and whether your changes are saved.
 8. **Floating toolbar** beside the charts: Center, home person, Bigger, Smaller, Fit, Print and the chart options.
 
+**Windows** that open inside the program, such as the notepad or this guide, have buttons at the top right. **Minimize**
+puts the window away as a small bar at the bottom left; click the bar, or choose the window from its menu again, to bring
+it back. **Expand** makes it fill the program, and the same button (or a double click on the title) puts it back.
+**Close** closes it. Drag the title to move a window, and a corner or an edge to resize it.
+
 Hover over any button to see what it does and its keyboard shortcut.
 
 See also: [Toolbars](#toolbars) [Moving around the tree](#moving-around-the-tree)

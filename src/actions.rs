@@ -22,14 +22,14 @@ impl App {
                     self.dirty = true;
                 }
             }
-            Action::Stickies(id) => self.x.sticky_for = Some(id),
+            Action::Stickies(id) => self.x.sticky_for = crate::winframe::some("sticky_for", id),
             Action::StickyNew(id) => {
-                self.x.sticky_for = Some(id);
+                self.x.sticky_for = crate::winframe::some("sticky_for", id);
                 self.sticky_new(Some(id));
             }
             Action::GroupsOpen(id) => {
                 self.x.group_who = Some(id);
-                self.x.groups_open = true;
+                self.x.groups_open = crate::winframe::ask("groups_open");
             }
             Action::MoveFamily(who, f, up) => {
                 if self.db.move_family(who, f, up) {
@@ -96,7 +96,7 @@ impl App {
             }
             Action::OpenSettings(page) => {
                 self.x.settings_page = page;
-                self.x.settings_open = true;
+                self.x.settings_open = crate::winframe::ask("settings_open");
             }
             Action::FamDouble(i) => match self.settings.fam_dbl {
                 1 => self.apply_action(Action::Open(i)),
@@ -140,7 +140,7 @@ impl App {
             }
             Action::PrintWindow => {
                 self.x.print_pick = self.print_pick_here();
-                self.x.print_open = true;
+                self.x.print_open = crate::winframe::ask("print_open");
             }
             Action::PrintChart => {
                 if let Some((title, body)) = self.chart_page() {

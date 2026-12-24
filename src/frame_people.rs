@@ -8,7 +8,7 @@ impl App {
         if self.rel_open {
             let mut open = true;
             let everyone = self.sorted_kept("");
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Relationship finder"))).open(&mut open).resizable(false).show(ctx, |ui| {
+            crate::look::window_of("rel_open", crate::look::wtitle(crate::i18n::tr("Relationship finder"))).open(&mut open).resizable(false).show(ctx, |ui| {
                 ui.set_min_width(380.0);
                 ui.label(crate::i18n::tr("Choose two people to see how they are related."));
                 let ids: Vec<u32> = everyone.iter().copied().filter(|i| self.db.people.contains_key(i)).collect();
@@ -58,7 +58,7 @@ impl App {
                 hits.sort_by(|a, b| a.1.cmp(&b.1));
             }
             let mut q2 = q.clone();
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Home person"))).open(&mut open).collapsible(false).default_width(420.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center()).show(ctx, |ui| {
+            crate::look::window_of("home_pick", crate::look::wtitle(crate::i18n::tr("Home person"))).open(&mut open).collapsible(false).default_width(420.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.screen_rect().center()).show(ctx, |ui| {
                 ui.label(crate::i18n::tr("The Home button and the Home key always come back to this person, and the tree opens on them."));
                 ui.add_space(4.0);
                 ui.label(RichText::new(crate::i18n::trf("Current home person: {}", &["Current home person: ", ""], &[(cur.clone().unwrap_or_else(|| "none chosen".into())).to_string()])).strong());
@@ -170,7 +170,7 @@ impl App {
             let mut open = true;
             let mut couple: Option<(u32, u32)> = None;
             let found = if self.x.find_mode == 0 { self.sorted_kept(&self.search.clone()) } else { Default::default() };
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Find a person"))).open(&mut open).default_width(320.0).show(ctx, |ui| {
+            crate::look::window_of("find_open", crate::look::wtitle(crate::i18n::tr("Find a person"))).open(&mut open).default_width(320.0).show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.selectable_value(&mut self.x.find_mode, 0, crate::i18n::tr("Name or place"));
                     ui.selectable_value(&mut self.x.find_mode, 1, crate::i18n::tr("ID number"));

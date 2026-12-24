@@ -420,9 +420,9 @@ impl App {
             Some("home") => *act = Some(Action::GoHome),
             Some("add") => *act = Some(Action::Add(Kind::Person)),
             Some("edit") => *act = Some(Action::EditStart),
-            Some("find") => self.find_open = true,
-            Some("jump") => self.x.jump_open = true,
-            Some("notepad") => self.x.notepad_open = !self.x.notepad_open,
+            Some("find") => self.find_open = crate::winframe::ask("find_open"),
+            Some("jump") => self.x.jump_open = crate::winframe::ask("jump_open"),
+            Some("notepad") => self.x.notepad_open = crate::winframe::toggle("notepad_open", self.x.notepad_open),
             Some("undo") => self.undo_action(),
             Some("print") => {
                 *act = Some(self.print_action())
@@ -514,7 +514,7 @@ impl App {
             Some("ind_files") | Some("mem_files") => *act = Some(Action::AttachFiles),
             Some("ind_story") | Some("mem_story") => {
                 if let Some(s) = sel {
-                    self.x.story = Some(StoryEdit { who: s, idx: None, title: String::new(), text: String::new() });
+                    self.x.story = crate::winframe::some("story", StoryEdit { who: s, idx: None, title: String::new(), text: String::new() });
                 }
             }
             Some("ind_rec") | Some("mem_rec") => *act = Some(Action::StartRec),
@@ -523,7 +523,7 @@ impl App {
                 self.x.gal_pick = true;
                 self.x.gal_sel.clear();
             }
-            Some("tbl_find") => self.find_open = true,
+            Some("tbl_find") => self.find_open = crate::winframe::ask("find_open"),
             Some("tbl_csv") => self.x.csv_req = true,
             Some("map_fit") => self.x.map_fit = true,
             Some("map_world") => {

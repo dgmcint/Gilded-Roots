@@ -11,7 +11,7 @@ impl App {
             let mut go_to: Option<u32> = None;
             let mut look = false;
             let mut fix = false;
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Data checker"))).open(&mut open).default_size([560.0, 420.0]).show(ctx, |ui| {
+            crate::look::window_of("check_open", crate::look::wtitle(crate::i18n::tr("Data checker"))).open(&mut open).default_size([560.0, 420.0]).show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     if ui.button(crate::i18n::tr("Look for broken links")).on_hover_text(crate::i18n::tr("Links to people, families, sources, repositories or shared notes that are no longer in the tree, often left by an old file")).clicked() {
                         look = true;
@@ -87,7 +87,7 @@ impl App {
                 Some(me) => {
                     let mut others: Vec<u32> = self.db.people.keys().copied().filter(|i| *i != me).collect();
                     others.sort_by_key(|i| self.db.people[i].name.to_lowercase());
-                    crate::look::window(crate::look::wtitle(crate::i18n::tr("Merge with another person"))).open(&mut open).default_size([460.0, 220.0]).show(ctx, |ui| {
+                    crate::look::window_of("merge_open", crate::look::wtitle(crate::i18n::tr("Merge with another person"))).open(&mut open).default_size([460.0, 220.0]).show(ctx, |ui| {
                         ui.label(crate::i18n::trf("Keep: {}", &["Keep: ", ""], &[(self.db.label(me)).to_string()]));
                         ui.label(crate::i18n::tr("Choose the other record of this person. You will see both side by side and confirm before anything is merged."));
                         let shown = self.merge_other.filter(|i| self.db.people.contains_key(i)).map(|i| self.db.label(i)).unwrap_or_else(|| "Choose...".to_string());
@@ -127,7 +127,7 @@ impl App {
             let mut merge: Option<(u32, u32)> = None;
             let mut ignore: Option<(u32, u32)> = None;
             let mut rescan = false;
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Possible duplicates"))).open(&mut open).default_size([580.0, 440.0]).show(ctx, |ui| {
+            crate::look::window_of("dup_open", crate::look::wtitle(crate::i18n::tr("Possible duplicates"))).open(&mut open).default_size([580.0, 440.0]).show(ctx, |ui| {
                 ui.label(crate::i18n::trf("{} possible duplicate pair(s).", &["", " possible duplicate pair(s)."], &[(self.dups.len()).to_string()]));
                 if ui.button(crate::i18n::tr("Scan again")).clicked() {
                     rescan = true;
@@ -178,7 +178,7 @@ impl App {
             let mut open = true;
             let mut save_text: Option<String> = None;
             if let Some(r) = &self.report {
-                crate::look::window(crate::look::wtitle(crate::i18n::tr("Import report"))).open(&mut open).default_size([620.0, 520.0]).show(ctx, |ui| {
+                crate::look::window_of("report_open", crate::look::wtitle(crate::i18n::tr("Import report"))).open(&mut open).default_size([620.0, 520.0]).show(ctx, |ui| {
                     ui.label(RichText::new(r.file.to_string()).strong());
                     let mut from = String::new();
                     if r.rebuilt {
@@ -263,7 +263,7 @@ impl App {
         if self.verify_open {
             let mut open = true;
             let mut again = false;
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Backup check"))).open(&mut open).default_size([540.0, 380.0]).show(ctx, |ui| {
+            crate::look::window_of("verify_open", crate::look::wtitle(crate::i18n::tr("Backup check"))).open(&mut open).default_size([540.0, 380.0]).show(ctx, |ui| {
                 ui.label(crate::i18n::tr("Each backup is read back and compared with its checksum."));
                 if self.verify_results.is_empty() {
                     ui.label(crate::i18n::tr("No dated backups yet."));

@@ -16,11 +16,11 @@ impl App {
             }
         }
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, egui::Key::F)) {
-            self.x.sall_open = true;
+            self.x.sall_open = crate::winframe::ask("sall_open");
             self.x.sall_focus = true;
         }
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::F)) {
-            self.find_open = true;
+            self.find_open = crate::winframe::ask("find_open");
         }
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::N)) {
             *act = Some(Action::Add(Kind::Person));

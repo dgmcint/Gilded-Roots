@@ -93,6 +93,7 @@ mod windows;
 mod jump;
 mod views;
 mod wallpaper;
+mod winframe;
 mod winsize;
 mod person;
 mod person_relationships;

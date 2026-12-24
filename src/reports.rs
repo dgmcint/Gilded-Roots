@@ -604,7 +604,7 @@ impl App {
         let who = self.sel.filter(|s| self.db.people.contains_key(s)).or(self.db.home.filter(|h| self.db.people.contains_key(h)));
         let mut open = true;
         let mut go = false;
-        crate::look::window(crate::look::wtitle(tr("Print"))).id(egui::Id::new("print_window")).open(&mut open).collapsible(false).resizable(false).default_width(420.0).show(ctx, |ui| {
+        crate::look::window_of("print_open", crate::look::wtitle(tr("Print"))).id(egui::Id::new("print_window")).open(&mut open).collapsible(false).resizable(false).default_width(420.0).show(ctx, |ui| {
             let Some(id) = who else {
                 ui.label(tr("Choose a person first: what you print is about them."));
                 return;

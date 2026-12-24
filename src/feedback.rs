@@ -166,7 +166,7 @@ impl App {
         let mut copy = false;
         let system = system_lines(ctx, &self.settings);
         let log = problem_lines(self.save_error.as_deref());
-        crate::look::window(crate::look::wtitle(tr("Send feedback"))).id(egui::Id::new("feedback")).open(&mut open).default_width(560.0).show(ctx, |ui| {
+        crate::look::window_of("feedback", crate::look::wtitle(tr("Send feedback"))).id(egui::Id::new("feedback")).open(&mut open).default_width(560.0).show(ctx, |ui| {
             ui.label(tr("Tell us what went wrong, what you would like, or ask a question. Nothing is sent by Gilded Roots: the button below opens a new report on the project's GitHub page in your web browser, with your words filled in, for you to check and post."));
             ui.add_space(4.0);
             ui.horizontal(|ui| {

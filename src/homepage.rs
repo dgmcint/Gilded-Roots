@@ -409,14 +409,14 @@ impl App {
                     });
                 }
                 if ui.button(tr("Open the to-do list (F8)")).clicked() {
-                    self.x.todo_open = true;
+                    self.x.todo_open = crate::winframe::ask("todo_open");
                 }
             }
             "stickies" => {
                 self.sticky_board(ui, 190.0, act);
                 ui.add_space(4.0);
                 if ui.button(tr("Open a larger board")).clicked() {
-                    self.x.sticky_board_open = true;
+                    self.x.sticky_board_open = crate::winframe::ask("sticky_board_open");
                 }
             }
             "next" => {
@@ -498,7 +498,7 @@ impl App {
                         ui.label(crate::i18n::trf("{} people have no source yet.", &["", " people have no source yet."], &[g.no_sources.to_string()]));
                     }
                     if g.to_check > 0 && ui.button(tr("Open the data checker")).clicked() {
-                        self.check_open = true;
+                        self.check_open = crate::winframe::ask("check_open");
                     }
                 }
             }

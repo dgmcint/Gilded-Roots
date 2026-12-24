@@ -33,7 +33,7 @@ impl App {
                     }
                 });
                 if ui.button(crate::i18n::tr("Test details...")).clicked() {
-                    self.x.dna.details = true;
+                    self.x.dna.details = crate::winframe::ask("dna.details");
                 }
                 if ui.button(crate::i18n::tr("Certificate...")).on_hover_text(crate::i18n::tr("A framed certificate of this result, to print and hang")).clicked() {
                     *act = Some(Action::DnaCertificate);
@@ -59,7 +59,7 @@ impl App {
                 self.db.dna.push(DnaTest { person: self.sel, company: company.to_string(), kind: k, ..Default::default() });
                 self.x.dna.sel = self.db.dna.len() - 1;
                 self.x.dna.tab = 0;
-                self.x.dna.details = true;
+                self.x.dna.details = crate::winframe::ask("dna.details");
                 self.x.next_label = Some(format!("Added a {} test", KINDS[k as usize]));
                 self.dirty = true;
             }
@@ -511,7 +511,7 @@ impl App {
         if self.x.dna.details {
             let mut open = true;
             let mut delete = false;
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("DNA test details"))).open(&mut open).resizable(false).show(ctx, |ui| {
+            crate::look::window_of("dna.details", crate::look::wtitle(crate::i18n::tr("DNA test details"))).open(&mut open).resizable(false).show(ctx, |ui| {
                 let who = self.db.dna[si].person.filter(|p| self.db.people.contains_key(p)).map(|p| self.db.label(p)).unwrap_or_else(|| "Not chosen".to_string());
                 egui::Grid::new("dna_details").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
                     ui.label(crate::i18n::tr("Who took the test"));
@@ -601,7 +601,7 @@ impl App {
         if let Some(mut text) = self.x.dna.paste.take() {
             let mut open = true;
             let mut keep = true;
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Paste an ethnicity estimate"))).open(&mut open).default_width(460.0).show(ctx, |ui| {
+            crate::look::window(crate::look::wtitle(crate::i18n::tr("Paste an ethnicity estimate"))).open(&mut open).collapsible(false).default_width(460.0).show(ctx, |ui| {
                 ui.label(crate::i18n::tr("On the testing company's site, select the list of regions with their percentages, copy it, and paste it here. You can also type one region per line, such as \"Scotland 32%\"."));
                 egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
                     ui.add(egui::TextEdit::multiline(&mut text).desired_rows(10).desired_width(f32::INFINITY));
@@ -635,7 +635,7 @@ impl App {
             let mut open = true;
             let mut done = false;
             let mut delete = false;
-            crate::look::window(crate::look::wtitle(if i == usize::MAX { crate::i18n::tr("Add a DNA match") } else { crate::i18n::tr("DNA match") })).open(&mut open).resizable(false).show(ctx, |ui| {
+            crate::look::window(crate::look::wtitle(if i == usize::MAX { crate::i18n::tr("Add a DNA match") } else { crate::i18n::tr("DNA match") })).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
                 let num = |ui: &mut egui::Ui, v: &mut Option<f32>, hint: &str| {
                     let mut s = v.map(|x| if x.fract() == 0.0 { format!("{:.0}", x) } else { format!("{}", x) }).unwrap_or_default();
                     if ui.add(egui::TextEdit::singleline(&mut s).hint_text(hint).desired_width(90.0)).changed() {
@@ -738,7 +738,7 @@ impl App {
         if let Some(mut imp) = self.x.dna.import.take() {
             let mut open = true;
             let mut add: Option<Vec<DnaMatch>> = None;
-            crate::look::window(crate::look::wtitle(crate::i18n::tr("Import DNA matches"))).open(&mut open).default_width(620.0).show(ctx, |ui| {
+            crate::look::window(crate::look::wtitle(crate::i18n::tr("Import DNA matches"))).open(&mut open).collapsible(false).default_width(620.0).show(ctx, |ui| {
                 ui.label(crate::i18n::trf("{}: {} row(s)", &["", ": ", " row(s)"], &[(imp.file).to_string(), (imp.rows.len().saturating_sub(1)).to_string()]));
                 ui.label(RichText::new(crate::i18n::tr("Check which column holds each detail. Most are found automatically; change any that are wrong.")).small());
                 let headers = imp.rows[0].clone();

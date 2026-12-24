@@ -332,7 +332,7 @@ impl App {
             "journal" => self.journal_panel(ui, id),
             "more" => {
             if ui.button(crate::i18n::tr("Merge with another person...")).on_hover_text(crate::i18n::tr("Use this when the same person is in your tree twice")).clicked() {
-                self.merge_open = true;
+                self.merge_open = crate::winframe::ask("merge_open");
                 self.merge_other = None;
                 self.merge_id.clear();
             }

@@ -254,7 +254,7 @@ impl Player {
         }
         let wrong = self.wrong.clone().or_else(|| s.wrong.lock().ok().and_then(|w| w.clone()));
         let low = ctx.screen_rect().center_bottom() - vec2(0.0, 110.0);
-        egui::Window::new(crate::look::wtitle(self.title.clone())).id(egui::Id::new("player")).open(&mut open).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(low).show(ctx, |ui| {
+        crate::look::window(crate::look::wtitle(self.title.clone())).id(egui::Id::new("player")).open(&mut open).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(low).show(ctx, |ui| {
             ui.set_width(460.0);
             if let Some(e) = wrong {
                 ui.label(e);

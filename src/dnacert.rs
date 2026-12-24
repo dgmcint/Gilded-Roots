@@ -1134,7 +1134,7 @@ pub(crate) struct CertState {
 
 impl App {
     pub(crate) fn open_dna_certificate(&mut self, test: usize) {
-        self.x.cert = CertState { open: true, test, ..Default::default() };
+        self.x.cert = CertState { open: crate::winframe::ask("cert.open"), test, ..Default::default() };
     }
 
     fn cert_data(&self, test: usize, branch: Option<&'static str>) -> Option<Cert> {
@@ -1191,7 +1191,7 @@ impl App {
         let hap = self.db.dna[self.x.cert.test].line.haplogroup.clone();
         let hpath = self.db.dna[self.x.cert.test].line.path.clone();
         let room = ctx.screen_rect().size() - vec2(60.0, 90.0);
-        crate::look::window(crate::look::wtitle(tr("DNA certificate"))).open(&mut open).default_size([room.x.min(980.0), room.y.min(760.0)]).min_width(620.0).show(ctx, |ui| {
+        crate::look::window_of("cert.open", crate::look::wtitle(tr("DNA certificate"))).open(&mut open).default_size([room.x.min(980.0), room.y.min(760.0)]).min_width(620.0).show(ctx, |ui| {
             let full = ui.available_rect_before_wrap();
             ui.allocate_rect(full, Sense::hover());
             let (lr, rr) = full.split_left_right_at_x(full.left() + 270.0);

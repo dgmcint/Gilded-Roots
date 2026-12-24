@@ -107,7 +107,7 @@ impl DocView {
         self.poll();
         let mut open = true;
         let screen = ctx.screen_rect().size();
-        crate::look::window(crate::look::wtitle(self.title.clone())).id(egui::Id::new("doc_viewer")).open(&mut open).default_size([(screen.x * 0.7).clamp(420.0, 900.0), (screen.y * 0.85).clamp(360.0, 960.0)]).show(ctx, |ui| {
+        crate::look::window_of("doc", crate::look::wtitle(self.title.clone())).id(egui::Id::new("doc_viewer")).open(&mut open).default_size([(screen.x * 0.7).clamp(420.0, 900.0), (screen.y * 0.85).clamp(360.0, 960.0)]).show(ctx, |ui| {
             let picture = matches!(self.state, State::Picture { .. });
             ui.horizontal_wrapped(|ui| {
                 if let Some((i, n)) = self.nav.filter(|x| x.1 > 1) {
@@ -757,7 +757,7 @@ impl App {
                 if let Some((v, i)) = self.x.slides.as_ref().filter(|(v, i)| v.get(*i).is_some_and(|x| mfile(&x.0) == d.path)) {
                     d.nav = Some((*i, v.len()));
                 }
-                self.x.doc = Some(d);
+                self.x.doc = crate::winframe::some("doc", d);
             }
         }
         if self.x.player.as_mut().is_some_and(|p| !p.show(ctx)) {
@@ -767,7 +767,7 @@ impl App {
         if let Some(b) = d.take_pdf() {
             match crate::pdfview::PdfView::from_bytes(b, &d.path, &d.title) {
                 Ok(v) => {
-                    self.x.pdf = Some(v);
+                    self.x.pdf = crate::winframe::some("pdf", v);
                     self.x.doc = None;
                     return;
                 }
@@ -785,7 +785,7 @@ impl App {
                 let nav = Some((*i, v.len()));
                 let mut next = DocView::new(ctx, mfile(&v[*i].0), &v[*i].1, "");
                 next.nav = nav;
-                self.x.doc = Some(next);
+                self.x.doc = crate::winframe::some("doc", next);
             }
         }
     }

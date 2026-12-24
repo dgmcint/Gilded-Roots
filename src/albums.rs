@@ -365,7 +365,7 @@ impl App {
                                                 }
                                                 if let Some(at) = place.and_then(|p| p.at).filter(|_| media_kind(m) == 1 && !m.file.is_empty()) {
                                                     if ui.button(tr("Tag the people in it...")).clicked() {
-                                                        self.viewing = Some(at);
+                                                        self.viewing = crate::winframe::some("viewer", at);
                                                         ui.close_menu();
                                                     }
                                                 }
