@@ -1388,6 +1388,11 @@ never wait for a save.
   window. Zoom goes down to 25%.
 - **Center on a person:** right-click a box and choose **Center chart on this person**, or use **Search → Find
   individual…**.
+- **Fill in missing sex:** many files from other programs leave it out. **Tools → Fill in missing sex...** lists everyone
+  who has none, with a suggestion and the reason for it: their place in a marriage, how the same first name is used
+  elsewhere in your tree, or a list of common first names in the program's languages. Click **Male** or **Female** to change one, or untick it,
+  then press **Fill in**. Nothing is filled in before that, and **Undo** takes it all back. People the clues do not agree
+  on have a list of their own; sometimes the husband and wife have changed places there.
 - **Renumber people:** **Tools → Renumber people...** gives everyone new ID numbers 1, 2, 3... with no gaps, and
   renumbers families too. Choose the order: the home person first and then their family (parents and grandparents,
   then partners and children), the present order with the gaps closed, or alphabetical by surname. A preview shows

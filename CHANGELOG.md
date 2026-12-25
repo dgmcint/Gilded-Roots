@@ -39,6 +39,9 @@ Major work so far, in the order it was done.
   off, on a corkboard if you choose it, and the Home tab can show them too (**Customize Home**). A note can become a
   research to-do or a notepad page. They are in Search everything and the backups; reports and GEDCOM files leave them
   out unless you choose otherwise.
+- **Fill in missing sex** (Tools): suggests male or female for everyone who has neither, from their marriages, the same
+  first names elsewhere in the tree and a list of common names, with the reason beside each. Look them over, change or
+  untick any, and fill in the rest in one go; Undo takes it back.
 - **Small fixes:** chart headings have Jr and Sr; facts with another program's own tag, such as _MISN, show a name
   (Mission); Open recent shows each tree's title; half brothers and half sisters are named as such; an expanded notepad
   fills the window.

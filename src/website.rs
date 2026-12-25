@@ -342,7 +342,7 @@ fn tr(s: &'static str) -> String {
 }
 
 /// A translated text with {} filled in, in order.
-fn trf(s: &'static str, args: &[&str]) -> String {
+pub(crate) fn trf(s: &'static str, args: &[&str]) -> String {
     let t = crate::i18n::tr(s).to_string();
     let mut out = t.clone();
     for a in args {

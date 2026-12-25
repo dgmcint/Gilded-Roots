@@ -303,6 +303,10 @@ impl App {
     /// The tree and its backups: the home person, numbering, media folders, history, saved
     /// versions, backups and where the tree is kept.
     pub(crate) fn tools_tree(&mut self, ui: &mut egui::Ui, _act: &mut Option<Action>) {
+        if ui.add_enabled(!self.db.people.is_empty(), egui::Button::new(crate::i18n::tr("Fill in missing sex..."))).on_hover_text(crate::i18n::tr("Suggests male or female for everyone who has neither, from their marriages and first names")).clicked() {
+            self.open_sexfill();
+            ui.close_menu();
+        }
         if ui.add_enabled(!self.db.people.is_empty(), egui::Button::new(crate::i18n::tr("Renumber people..."))).on_hover_text(crate::i18n::tr("Give everyone new ID numbers 1, 2, 3..., starting with the home person")).clicked() {
             self.x.renum_open = crate::winframe::ask("renum_open");
             self.x.renum_preview = None;

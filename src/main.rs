@@ -79,6 +79,7 @@ mod placedata;
 mod richnote;
 mod searchall;
 mod theories;
+mod sexfill;
 mod sticky;
 pub(crate) use importopts::*;
 pub(crate) use mediafolders::*;

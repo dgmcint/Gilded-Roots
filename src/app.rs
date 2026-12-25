@@ -272,6 +272,8 @@ pub(crate) struct Extra {
     pub(crate) table_edit: bool,
     /// Help > Send feedback, while it is open
     pub(crate) feedback: Option<crate::feedback::Feedback>,
+    /// Tools > Fill in missing sex.
+    pub(crate) sexfill: Option<crate::sexfill::SexFill>,
     pub(crate) calc_mode: u8,
     pub(crate) calc_a: String,
     pub(crate) calc_b: String,

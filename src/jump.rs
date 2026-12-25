@@ -138,6 +138,7 @@ impl App {
             ("Groups: focus and filter", Jump::Window("groups")),
             ("Date calculator", Jump::Window("calc")),
             ("Find and replace (notes, names, places)", Jump::Window("nfr")),
+            ("Fill in missing sex", Jump::Window("sexfill")),
             ("Soundex", Jump::Window("soundex")),
             ("GEDCOM: import and export", Jump::Window("gedcom")),
             ("Import a tree (GEDCOM, PAF, Ancestral Quest)", Jump::Window("import")),
@@ -303,6 +304,7 @@ impl App {
                 "groups" => self.x.groups_open = crate::winframe::ask("groups_open"),
                 "calc" => self.x.calc_open = crate::winframe::ask("calc_open"),
                 "nfr" => self.x.nfr_open = crate::winframe::ask("nfr_open"),
+                "sexfill" => self.open_sexfill(),
                 "soundex" => self.x.soundex_open = crate::winframe::ask("soundex_open"),
                 w if w.starts_with("list") => {
                     if let Ok(i) = w[4..].parse::<usize>() {
