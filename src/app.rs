@@ -274,6 +274,11 @@ pub(crate) struct Extra {
     pub(crate) feedback: Option<crate::feedback::Feedback>,
     /// Tools > Fill in missing sex.
     pub(crate) sexfill: Option<crate::sexfill::SexFill>,
+    /// The windows of couplewin.rs: a couple (their family), someone's parents, notes and sources.
+    pub(crate) couple: Option<u32>,
+    pub(crate) couple_todo: String,
+    pub(crate) parents_of: Option<u32>,
+    pub(crate) papers: Option<crate::couplewin::Papers>,
     pub(crate) calc_mode: u8,
     pub(crate) calc_a: String,
     pub(crate) calc_b: String,
@@ -584,6 +589,11 @@ pub(crate) enum Action {
     OpenTree(String),
     /// Swap the husband and wife of a family entered the wrong way round.
     SwapPartners(u32),
+    /// The Marriage window for a family, the Parents window for a person, and the notes and
+    /// sources of a person (or of one of their marriages).
+    Couple(u32),
+    ParentsOf(u32),
+    Papers(u32, Option<u32>),
     /// Add a person to a group, or take them out: (group, person)
     GroupToggle(usize, u32),
     /// Open the Groups window counting from this person

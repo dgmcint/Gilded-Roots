@@ -443,12 +443,14 @@ impl Db {
         self.parent_families_ix(&self.index(), id)
     }
     pub(crate) fn rank_parent_fams(&self, id: u32, cands: impl Iterator<Item = u32>) -> Vec<u32> {
-        let pref = self.people.get(&id).and_then(|p| p.pref_parents);
+        let me = self.people.get(&id);
+        let pref = me.and_then(|p| p.pref_parents);
         let mut v: Vec<(u8, u32)> = cands
             .filter_map(|k| self.fams.get(&k).map(|f| (k, f)))
             .map(|(k, f)| {
                 let bio = rel_is_bio(&f.rel_to(id, true)) as u8 + rel_is_bio(&f.rel_to(id, false)) as u8;
-                let rank = if pref == Some(k) { 0 } else { 3 - bio };
+                // (parents who were disproven come after everyone else)
+                let rank = if pref == Some(k) { 0 } else if me.is_some_and(|p| p.link_sure(k) == "disproven") { 4 } else { 3 - bio };
                 (rank, k)
             })
             .collect();
@@ -716,6 +718,7 @@ impl Db {
             if p.pref_parents == Some(fid) {
                 p.pref_parents = None;
             }
+            p.drop_link_lines(fid);
         }
     }
     pub(crate) fn parents(&self, id: u32) -> (Option<u32>, Option<u32>) {
@@ -1121,12 +1124,17 @@ impl Db {
                 *p = Person { name: "Living".to_string(), given: "Living".to_string(), sex, living: true, ..Default::default() };
             }
         }
+        // Links to parents marked private, before the marks themselves are gone.
+        let hidden: Vec<(u32, u32)> = self.fams.iter().flat_map(|(fid, f)| f.kids.iter().filter(|k| self.people.get(k).is_some_and(|p| p.link_private(*fid))).map(|k| (*k, *fid))).collect();
+        for (kid, fid) in hidden {
+            d.remove_from_family(kid, fid);
+        }
         // Marriages and other family details of a living person are private too.
         let living: HashSet<u32> = d.people.iter().filter(|(_, p)| p.living).map(|(k, _)| *k).collect();
         d.stickies.retain(|s| s.person.is_some_and(|p| !living.contains(&p)));
         for f in d.fams.values_mut() {
             let touches = f.h.is_some_and(|x| living.contains(&x)) || f.w.is_some_and(|x| living.contains(&x)) || f.more.iter().any(|(_, x)| living.contains(x));
-            if touches {
+            if touches || f.private() {
                 *f = Family { h: f.h, w: f.w, kids: f.kids.clone(), more: f.more.clone(), ..Default::default() };
             }
         }

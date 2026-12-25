@@ -482,6 +482,7 @@ impl App {
         self.tools_windows(ctx);
         self.notes_replace_window(ctx, &mut act);
         self.sexfill_window(ctx, &mut act);
+        self.family_windows(ctx, &mut act);
         self.source_windows(ctx, &mut act);
 
         self.file_windows(ctx);

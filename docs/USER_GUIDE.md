@@ -224,7 +224,7 @@ The menu bar is laid out as in other family history programs: **File, Edit, View
 Tools, Help**.
 - **File:** family trees, **Open recent**, the tree title, archives, **Back up now** and **Backups**, GEDCOM import and export, the
   family website, **Print...** and Quit.
-- **Edit:** Undo and Redo, **Edit person** (Ctrl/Cmd+E), **Swap husband and wife**, **Find and replace**, special letters, **Find
+- **Edit:** Undo and Redo, **Edit person** (Ctrl/Cmd+E), **Marriage**, **Parents**, **Notes and sources**, **Swap husband and wife**, **Find and replace**, special letters, **Find
   duplicates and merge**, and Settings.
 - **View:** the **Tree** to show, **Go to tab**, fit the chart, the floating toolbar, and full screen.
 - **Add:** a person, father, mother, spouse, child, brother or sister, or another set of parents.
@@ -481,6 +481,20 @@ saved in GEDCOM files, and spouse order is read from files made by PAF and other
 things back.
 
 ## Parents, partners and complex families
+Three windows hold a family's details. Open them from the **Family** tab, a person's page, the **Edit** menu, or by
+right-clicking someone. They need no Edit button: what you change is saved as you go, and **Undo** takes it back.
+
+- **Marriage...** has everything about a couple: the kind of partnership, date and place, how it ended (separated,
+  divorced or annulled, with its own date; if neither, the first death is shown), the sealing when LDS ordinances are
+  turned on, other events such as an engagement or banns, notes and sources, and a line to add a research to-do for
+  either of them. Tick **They had no children** when you know there were none.
+- **Parents...** lists every set of parents. Choose how each parent is related, **Make this the main set** for the
+  charts, or **Unlink** a set. **How sure** records whether the link is proven, likely, challenged or disproven; a
+  disproven set is kept but goes after the others, unless you made it the main one.
+- **Notes and sources...** puts a person's notes and sources, and those of each marriage, in one window.
+- **Keeping things private:** a marriage can keep its details out of private copies, and so can a link between a child
+  and a set of parents. Both work wherever living people are kept private. An ordinary GEDCOM export still has them.
+
 - A person's page lists **each set of parents** separately. Pick how each parent is related (Biological,
   Adopted, Step-parent, Foster, Guardian, Sealed) from the drop-downs.
 - **Show these parents on the chart** chooses which set the pedigree follows (also the **Parents** button above the

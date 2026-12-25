@@ -1029,6 +1029,7 @@ impl App {
                 ui.close_menu();
             }
         });
+        self.family_windows_menu(ui, id, act);
         ui.menu_button(crate::i18n::tr("Add a relative"), |ui| {
             let (f, m) = self.db.parents(id);
             let first_fam = self.db.fams_of(id).first().copied();
@@ -1632,11 +1633,17 @@ impl App {
         ui.columns(2, |cols| {
             for (n, (slot, head)) in [(f.h, crate::i18n::tr("His parents")), (f.w, crate::i18n::tr("Her parents"))].into_iter().enumerate() {
                 let ui = &mut cols[n];
-                ui.label(RichText::new(head).size(13.0).strong());
                 let Some(pid) = slot else {
+                    ui.label(RichText::new(head).size(13.0).strong());
                     ui.label(crate::i18n::tr("not recorded"));
                     continue;
                 };
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(head).size(13.0).strong());
+                    if ui.small_button(crate::i18n::tr("Details...")).on_hover_text(crate::i18n::tr("Every set of parents, how each is related and how sure the link is")).clicked() {
+                        *act = Some(Action::ParentsOf(pid));
+                    }
+                });
                 let (pf, pm) = self.db.parents(pid);
                 if pf.is_none() && pm.is_none() {
                     ui.label(RichText::new(crate::i18n::tr("No parents recorded")).color(ui.visuals().strong_text_color()));
@@ -1688,11 +1695,17 @@ impl App {
         if !f.mp.is_empty() {
             m.push(f.mp.clone());
         }
+        if let Some(e) = f.ending().and_then(|i| f.events.get(i)) {
+            m.push(format!("{} {}", crate::couplewin::ending_name(&e.kind), show_date(&e.date)).trim().to_string());
+        }
         ui.vertical_centered(|ui| {
             if m.is_empty() {
                 ui.label(RichText::new(crate::i18n::tr("Marriage details not recorded")).size(14.0).color(ui.visuals().strong_text_color()));
             } else {
                 ui.label(RichText::new(m.join("  \u{00b7}  ")).size(15.0).color(ui.visuals().strong_text_color()));
+            }
+            if ui.button(crate::i18n::tr("Marriage...")).on_hover_text(crate::i18n::tr("See or change everything about this marriage: date, place, how it ended, events, notes and sources")).clicked() {
+                *act = Some(Action::Couple(fid));
             }
         });
         ui.add_space(6.0);
@@ -1749,6 +1762,9 @@ impl App {
         ui.horizontal(|ui| {
             if ui.button(crate::i18n::tr("Add child")).clicked() {
                 *act = Some(Action::Add(Kind::Child(Some(fid))));
+            }
+            if ui.button(crate::i18n::tr("Notes and sources...")).on_hover_text(crate::i18n::tr("The notes and sources of a person and their marriages, in one place")).clicked() {
+                *act = Some(Action::Papers(id, None));
             }
             if ui.button(crate::i18n::tr("Print family group sheet")).clicked() {
                 *act = Some(Action::PrintFamily);

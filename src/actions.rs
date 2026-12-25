@@ -49,6 +49,9 @@ impl App {
                     self.dirty = true;
                 }
             }
+            Action::Couple(f) => self.x.couple = crate::winframe::some("couple", f),
+            Action::ParentsOf(i) => self.x.parents_of = crate::winframe::some("parents_of", i),
+            Action::Papers(i, f) => self.open_papers(i, f),
             Action::Highlight(i) => self.hl = Some(i),
             Action::AttachFiles => {
                 if let Some(a) = self.album_shown() {

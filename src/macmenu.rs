@@ -42,6 +42,9 @@ pub(crate) fn run_command(app: &mut App, ctx: &egui::Context, id: &str, act: &mu
         "replace" => app.x.nfr_open = crate::winframe::ask("nfr_open"),
         "letters" => app.x.letters_open = crate::winframe::ask("letters_open"),
         "edit_person" if app.sel.is_some() => *act = Some(Action::EditStart),
+        "couple" => *act = app.shown_family().map(Action::Couple).or(act.take()),
+        "parents_of" => *act = app.sel.map(Action::ParentsOf).or(act.take()),
+        "papers" => *act = app.sel.map(|i| Action::Papers(i, None)).or(act.take()),
         "dups" => {
             app.dups = app.db.duplicate_pairs().into_iter().filter(|x| !app.dup_ignore.contains(&(x.0, x.1))).collect();
             app.dup_open = crate::winframe::ask("dup_open");
@@ -207,6 +210,9 @@ mod mac {
                 &item("replace", &tr("Find and replace..."), None),
                 &item("letters", &tr("Special letters (é, ñ, ß...)..."), None),
                 &item("edit_person", &tr("Edit person"), None),
+                &item("couple", &tr("Marriage..."), None),
+                &item("parents_of", &tr("Parents..."), None),
+                &item("papers", &tr("Notes and sources..."), None),
                 &item("dups", &tr("Find duplicates and merge..."), None),
                 &sep(),
                 &item("find", &tr("Find a person..."), None),

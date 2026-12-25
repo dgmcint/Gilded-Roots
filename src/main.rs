@@ -80,6 +80,7 @@ mod richnote;
 mod searchall;
 mod theories;
 mod sexfill;
+mod couplewin;
 mod sticky;
 pub(crate) use importopts::*;
 pub(crate) use mediafolders::*;

@@ -107,7 +107,12 @@ impl App {
                     self.rel_card(ui, act, who, extra);
                 };
                 let pf = self.db.parent_families(id);
-                lab(ui, if pf.len() > 1 { crate::i18n::tr("Parents (more than one set)") } else { crate::i18n::tr("Parents") });
+                ui.horizontal(|ui| {
+                    lab(ui, if pf.len() > 1 { crate::i18n::tr("Parents (more than one set)") } else { crate::i18n::tr("Parents") });
+                    if ui.small_button(crate::i18n::tr("Details...")).on_hover_text(crate::i18n::tr("Every set of parents, how each is related and how sure the link is")).clicked() {
+                        *act = Some(Action::ParentsOf(id));
+                    }
+                });
                 if pf.is_empty() {
                     none(ui, crate::i18n::tr("None recorded"));
                 }
@@ -115,6 +120,9 @@ impl App {
                     let f = self.db.fams[fid].clone();
                     if pf.len() > 1 {
                         ui.label(RichText::new(crate::i18n::trf("Set {}", &["Set ", ""], &[(n + 1).to_string()])).small().weak());
+                    }
+                    if let Some(s) = crate::couplewin::doubt(p.link_sure(*fid)) {
+                        ui.label(RichText::new(s).small().color(ui.visuals().warn_fg_color));
                     }
                     for (who, father) in [(f.h, true), (f.w, false)] {
                         if let Some(w) = who.filter(|w| self.db.people.contains_key(w)) {
@@ -140,6 +148,9 @@ impl App {
                         None => {
                             ui.label(RichText::new(crate::i18n::tr("Unknown partner")).italics());
                         }
+                    }
+                    if ui.small_button(crate::i18n::tr("Marriage...")).on_hover_text(crate::i18n::tr("See or change everything about this marriage: date, place, how it ended, events, notes and sources")).clicked() {
+                        *act = Some(Action::Couple(*fid));
                     }
                     // their children, set in under the couple with a line down the side
                     let kids: Vec<u32> = f.kids.iter().copied().filter(|k| self.db.people.contains_key(k)).collect();

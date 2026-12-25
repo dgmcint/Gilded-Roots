@@ -177,6 +177,11 @@ impl App {
         if let Some(i) = sel {
             cmds.push(("Edit this person", Jump::Act(Action::EditStart)));
             cmds.push(("Quick edit this person", Jump::Act(Action::QuickEdit(i))));
+            if let Some(f) = self.db.fams_of(i).first() {
+                cmds.push(("Marriage (date, place, events, notes)", Jump::Act(Action::Couple(*f))));
+            }
+            cmds.push(("Parents of this person", Jump::Act(Action::ParentsOf(i))));
+            cmds.push(("Notes and sources of this person", Jump::Act(Action::Papers(i, None))));
             cmds.push(("Add father", Jump::Act(Action::AddFor(i, Kind::Father))));
             cmds.push(("Add mother", Jump::Act(Action::AddFor(i, Kind::Mother))));
             cmds.push(("Add spouse or partner", Jump::Act(Action::AddFor(i, Kind::Spouse))));

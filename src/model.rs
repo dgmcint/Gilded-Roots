@@ -540,7 +540,7 @@ pub(crate) const FAM_TAGS: &[(&str, &str)] = &[
     ("CENS", "Census"), ("RESI", "Residence"), ("SLGS", "LDS spouse sealing"), ("NCHI", "Number of children"),
 ];
 pub(crate) const FAM_KINDS: &[&str] = &[
-    "Divorce", "Divorce filed", "Engagement", "Marriage banns", "Marriage contract", "Marriage license", "Marriage settlement", "Annulment",
+    "Divorce", "Divorce filed", "Separation", "Engagement", "Marriage banns", "Marriage contract", "Marriage license", "Marriage settlement", "Annulment",
     "Marriage (additional)", "Census", "Residence", "LDS spouse sealing", "Number of children", "Other",
 ];
 
@@ -839,7 +839,7 @@ pub(crate) const PARENT_RELS: &[(&str, &str)] = &[
 ];
 
 /// What kind of partnership a family record is (Gramps-style words).
-pub(crate) const PARTNER_KINDS: &[&str] = &["Married", "Unmarried", "Civil Union", "Unknown"];
+pub(crate) const PARTNER_KINDS: &[&str] = &["Married", "Unmarried", "Common Law", "Civil Union", "Unknown"];
 
 pub(crate) const ASSOC_ROLES: &[&str] = &["Guardian", "Godparent", "Foster parent", "Step-parent", "Mentor", "Employer", "Witness", "Neighbor", "Friend", "Associate"];
 

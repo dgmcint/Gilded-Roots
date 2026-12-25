@@ -99,6 +99,18 @@ impl App {
                         ui.close_menu();
                     }
                     let fam = self.shown_family();
+                    if ui.add_enabled(fam.is_some(), egui::Button::new(crate::i18n::tr("Marriage..."))).on_hover_text(crate::i18n::tr("The couple on the Family tab: date, place, how it ended, events, notes and sources")).clicked() {
+                        *act = fam.map(Action::Couple);
+                        ui.close_menu();
+                    }
+                    if ui.add_enabled(self.sel.is_some(), egui::Button::new(crate::i18n::tr("Parents..."))).on_hover_text(crate::i18n::tr("Every set of parents, how each is related and how sure the link is")).clicked() {
+                        *act = self.sel.map(Action::ParentsOf);
+                        ui.close_menu();
+                    }
+                    if ui.add_enabled(self.sel.is_some(), egui::Button::new(crate::i18n::tr("Notes and sources..."))).on_hover_text(crate::i18n::tr("The notes and sources of a person and their marriages, in one place")).clicked() {
+                        *act = self.sel.map(|i| Action::Papers(i, None));
+                        ui.close_menu();
+                    }
                     if ui.add_enabled(fam.is_some(), egui::Button::new(crate::i18n::tr("Swap husband and wife..."))).on_hover_text(crate::i18n::tr("For a family entered the wrong way round (the family on the Family tab)")).clicked() {
                         if let Some(f) = fam {
                             // the Family tab asks first, below the children

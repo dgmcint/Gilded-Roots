@@ -42,6 +42,12 @@ Major work so far, in the order it was done.
 - **Fill in missing sex** (Tools): suggests male or female for everyone who has neither, from their marriages, the same
   first names elsewhere in the tree and a list of common names, with the reason beside each. Look them over, change or
   untick any, and fill in the rest in one go; Undo takes it back.
+- **Marriage window** (Marriage... on the Family tab, a person's page, the Edit menu or a right click): everything
+  about a couple in one place, with how the marriage ended, their sealing, other events, notes, sources and research
+  to-dos. They had no children, and Keep the details of this marriage private, are ticks.
+- **Parents window** (Parents...): every set of parents, how each is related, which is the main set, how sure the link
+  is (proven, likely, challenged, disproven), the sealing, and a tick to leave the link out of private copies.
+- **Notes and sources window** (Notes and sources...): a person's notes and sources, and those of each marriage.
 - **Small fixes:** chart headings have Jr and Sr; facts with another program's own tag, such as _MISN, show a name
   (Mission); Open recent shows each tree's title; half brothers and half sisters are named as such; an expanded notepad
   fills the window.
