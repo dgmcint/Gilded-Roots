@@ -48,6 +48,11 @@ Major work so far, in the order it was done.
 - **Parents window** (Parents...): every set of parents, how each is related, which is the main set, how sure the link
   is (proven, likely, challenged, disproven), the sealing, and a tick to leave the link out of private copies.
 - **Notes and sources window** (Notes and sources...): a person's notes and sources, and those of each marriage.
+- **Photos with a family record:** saving one offers to copy the photos and files beside it, so a tree rebuilt on
+  another computer is complete. When rebuilding, the window says how many were found and lets you choose their folder.
+- **Find missing photos and files** (File > Backups): for a tree whose files are somewhere else. It looks in the media
+  folders of all your trees first. You are told when files are missing, and a picture whose file was put back later is
+  shown again (it used to stay blank).
 - **Small fixes:** chart headings have Jr and Sr; facts with another program's own tag, such as _MISN, show a name
   (Mission); Open recent shows each tree's title; half brothers and half sisters are named as such; an expanded notepad
   fills the window.

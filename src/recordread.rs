@@ -1145,7 +1145,7 @@ pub(crate) fn made_by() -> &'static str {
 
 /// What a family record cannot give back, for the import report. `whole`: it is from 1.6 or later.
 pub(crate) fn left_behind(whole: bool) -> Vec<String> {
-    let mut v = vec![tr("This tree was rebuilt from a plain-text family record. The photos, documents and recordings themselves are not in the text; those still in the media folder were joined up again.").to_string()];
+    let mut v = vec![tr("This tree was rebuilt from a plain-text family record. The photos, documents and recordings themselves are not in the text; those that were found were joined up again.").to_string()];
     if !whole {
         v.push(tr("This record was written by version 1.5, which left out which fact each source is about, divorces and other family events, DNA results, the notepad, the journal, to-dos and albums. If a backup or the GEDCOM file saved with the record still opens, use that instead.").to_string());
     }
@@ -1153,24 +1153,22 @@ pub(crate) fn left_behind(whole: bool) -> Vec<String> {
 }
 
 /// Where the files a rebuilt tree names can be found, everyone's own and those of families,
-/// sources, albums and research: in the open tree's media folder, in the backup copy beside the
-/// record, or in the media folder beside the backups folder the record is in.
-pub(crate) fn find_files(db: &Db, record: &Path) -> Vec<(String, PathBuf)> {
-    let dirs: Vec<PathBuf> = record.ancestors().skip(1).take(2).map(|d| d.join("media")).filter(|d| d.is_dir()).collect();
-    let mut names: Vec<String> = crate::media::media_in_use(db).into_iter().filter(|f| is_media_name(f)).collect();
-    names.sort();
-    names
-        .into_iter()
-        .filter_map(|f| {
-            let here = crate::storage::safe_media_path(&f)?;
-            let there = dirs.iter().map(|d| match crate::mediafolders::media_folder_of(d, &f) {
-                Some(folder) => crate::mediafolders::sub_dir(d, &folder).join(&f),
-                None => d.join(&f),
-            });
-            let at = [here].into_iter().chain(there).find(|p| p.is_file())?;
-            Some((f, at))
-        })
-        .collect()
+/// sources, albums and research: in the open tree's media folder, then in a folder the user chose,
+/// then in the usual places (see mediafind.rs).
+pub(crate) fn find_files(db: &Db, record: &Path, chosen: Option<&Path>) -> Vec<(String, PathBuf)> {
+    let (mut found, mut left) = (Vec::new(), Vec::new());
+    for f in crate::mediafind::named(db) {
+        match crate::storage::safe_media_path(&f).filter(|p| p.is_file()) {
+            Some(p) => found.push((f, p)),
+            None => left.push(f),
+        }
+    }
+    if !left.is_empty() {
+        let dirs: Vec<PathBuf> = chosen.map(Path::to_path_buf).into_iter().chain(crate::mediafind::usual_places(Some(record))).collect();
+        found.extend(crate::mediafind::search(&left, &dirs));
+    }
+    found.sort();
+    found
 }
 
 /// Copies those files into the media folder of the tree now open, where they aren't there already.
@@ -1428,7 +1426,7 @@ mod tests {
         db.people.insert(1, Person { media: vec![m("9797482695292-1-ann.jpg"), m("9797482695292-9-lost.jpg")], ..Default::default() });
         db.fams.insert(1, Family { h: Some(1), media: vec![m("9797482695292-2-wedding.jpg")], ..Default::default() });
         db.research.push(crate::research::ResearchItem { file: "9797482695292-3-will.pdf".into(), ..Default::default() });
-        let found = find_files(&db, &dir.join("backups/Family record 2026-12-22.txt"));
+        let found = find_files(&db, &dir.join("backups/Family record 2026-12-22.txt"), None);
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(found.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(), ["9797482695292-1-ann.jpg", "9797482695292-2-wedding.jpg", "9797482695292-3-will.pdf"]);
         assert!(found[0].1.ends_with("Lee, Ann (1)/Photos/9797482695292-1-ann.jpg"));

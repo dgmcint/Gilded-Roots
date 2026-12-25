@@ -365,6 +365,10 @@ impl App {
             self.spawn_media_job(true);
             ui.close_menu();
         }
+        if ui.button(crate::i18n::tr("Find missing photos and files...")).on_hover_text(crate::i18n::tr("For photos and files this tree names but does not have. Looks in the media folders on this computer first, then in a folder you choose.")).clicked() {
+            self.find_missing_pick();
+            ui.close_menu();
+        }
         if ui.button(crate::i18n::tr("Open backups folder")).clicked() {
             open_folder(&data_dir().join("backups").join("x"));
             ui.close_menu();

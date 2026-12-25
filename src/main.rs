@@ -81,6 +81,7 @@ mod searchall;
 mod theories;
 mod sexfill;
 mod couplewin;
+mod mediafind;
 mod sticky;
 pub(crate) use importopts::*;
 pub(crate) use mediafolders::*;

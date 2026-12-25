@@ -1297,13 +1297,20 @@ saved. Each day you use it, a checked backup is made, and the last 14 days are k
 - **A family record in plain text.** With every backup, "Family record <date>.txt" lists everyone in the tree with
   their dates, places, events, families, notes and sources, readable in any text editor without Gilded Roots, and a
   GEDCOM copy beside it. It is written in the language chosen in Settings. **File → Save a family record (plain
-  text)...** saves one anywhere, at any time.
+  text)...** saves one anywhere, at any time. The text only names your photos and files, so it then offers to copy them
+  too, into a folder beside it ("Family record <date> files"). Keep the two together, and the tree can be rebuilt
+  complete on any computer.
+- **Find missing photos and files.** Each tree has a media folder of its own (a tree under **More trees** does not use
+  the main tree's). If files a tree names are not in its folder, Gilded Roots says so when the tree is opened.
+  **File → Backups → Find missing photos and files...** looks in the media folders of all your trees, then asks for a
+  folder, and copies in what it finds. Files you copy into the media folder yourself are noticed when you come back to
+  the program.
 - **Rebuild a tree from a family record (last resort).** If no backup, archive or GEDCOM file will open, **File →
   Backups → Rebuild a tree from a family record (last resort)...** reads a "Family record <date>.txt" and makes a tree
   from it. It shows how many people and families it found, and brings them in as a new tree, so your open tree is not
   touched. People keep their ID numbers, and their names, events, dates and places, parents, partners, children,
-  notes, sources and contact details come back; photos are joined up again when their files are still in the media
-  folder. Everything typed into the tree is in the text and comes back: sources with the facts they are about,
+  notes, sources and contact details come back; photos are joined up again when their files are found. The window says
+  how many were, and **Choose the folder they are in...** looks in a folder of yours, such as a USB drive. Everything typed into the tree is in the text and comes back: sources with the facts they are about,
   names, notes, to-dos, the notepad and journal, theories and letters, DNA results, albums and research files. Anything
   new you add is in the record from the next backup on. The photos, documents and recordings themselves are not in the
   text: keep the media folder too. A GEDCOM file of the rebuilt tree is saved beside the record. Records from version

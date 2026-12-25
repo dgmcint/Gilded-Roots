@@ -560,7 +560,10 @@ impl App {
         if let Some(path) = rfd::FileDialog::new().set_title(crate::i18n::tr("Save a family record (plain text)")).set_directory(start_dir()).set_file_name(name).add_filter("Text", &["txt"]).save_file() {
             remember_dir(&path);
             self.status = match atomic_write(&path, family_record(&self.db).as_bytes()) {
-                Ok(_) => crate::i18n::trf("Saved: {}", &["Saved: ", ""], &[path.display().to_string()]),
+                Ok(_) => {
+                    self.ask_record_files(&path);
+                    crate::i18n::trf("Saved: {}", &["Saved: ", ""], &[path.display().to_string()])
+                }
                 Err(e) => io_msg(&e),
             };
         }

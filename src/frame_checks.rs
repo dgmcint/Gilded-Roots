@@ -177,6 +177,7 @@ impl App {
         if self.report_open {
             let mut open = true;
             let mut save_text: Option<String> = None;
+            let mut look = false;
             if let Some(r) = &self.report {
                 crate::look::window_of("report_open", crate::look::wtitle(crate::i18n::tr("Import report"))).open(&mut open).default_size([620.0, 520.0]).show(ctx, |ui| {
                     ui.label(RichText::new(r.file.to_string()).strong());
@@ -195,6 +196,9 @@ impl App {
                     ui.label(crate::i18n::trf("{} people, {} families, {} sources ({} citations), {} shared notes, {} other names, {} events and facts, {} photos/documents.", &["", " people, ", " families, ", " sources (", " citations), ", " shared notes, ", " other names, ", " events and facts, ", " photos/documents."], &[(r.people).to_string(), (r.families).to_string(), (r.sources).to_string(), (r.citations).to_string(), (r.notes).to_string(), (r.alt_names).to_string(), (r.events).to_string(), (r.media).to_string()]));
                     if r.media > 0 {
                         ui.label(crate::i18n::trf("Photos and documents: {} found and copied in, {} not found next to the file (their names are kept).", &["Photos and documents: ", " found and copied in, ", " not found next to the file (their names are kept)."], &[(r.media_found).to_string(), (r.media_missing).to_string()]));
+                        if r.rebuilt && r.media_missing > 0 && ui.button(crate::i18n::tr("Find missing photos and files...")).clicked() {
+                            look = true;
+                        }
                     }
                     ui.add_space(6.0);
                     if r.rebuilt {
@@ -250,6 +254,9 @@ impl App {
                 });
             }
             self.report_open = open;
+            if look {
+                self.find_missing_pick();
+            }
             if let Some(t) = save_text {
                 if let Some(p) = rfd::FileDialog::new().set_file_name("import-report.txt").save_file() {
                     self.status = match atomic_write(&p, t.as_bytes()) {

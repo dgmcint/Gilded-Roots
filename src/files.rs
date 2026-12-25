@@ -37,6 +37,7 @@ impl App {
                     self.status = msg.clone();
                     self.notice = Some(msg);
                 } else if restore {
+                    crate::mediafind::try_again(&mut self.db, true);
                     self.status = crate::i18n::trf("Restored {} missing photo or recording file(s) from the backup.", &["Restored ", " missing photo or recording file(s) from the backup."], &[(copied).to_string()]);
                 } else if copied > 0 {
                     self.status = crate::i18n::trf("Backed up {} new photo or recording file(s).", &["Backed up ", " new photo or recording file(s)."], &[(copied).to_string()]);
@@ -615,6 +616,7 @@ impl App {
         self.x.stats = None;
         self.last_backup_day = String::new();
         self.status = if notice.is_empty() { format!("Opened {}.", if self.db.title.trim().is_empty() { tree_title(name) } else { self.db.title.trim().to_string() }) } else { notice };
+        self.look_for_files_again(true);
     }
 }
 

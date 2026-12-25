@@ -274,6 +274,11 @@ pub(crate) struct Extra {
     pub(crate) feedback: Option<crate::feedback::Feedback>,
     /// Tools > Fill in missing sex.
     pub(crate) sexfill: Option<crate::sexfill::SexFill>,
+    /// A family record just saved, and whether to copy its photos beside it.
+    pub(crate) record_files: Option<crate::mediafind::RecordFiles>,
+    /// How many of the tree's files were missing when last looked, and whether the window was in use.
+    pub(crate) files_short: usize,
+    pub(crate) was_focused: bool,
     /// The windows of couplewin.rs: a couple (their family), someone's parents, notes and sources.
     pub(crate) couple: Option<u32>,
     pub(crate) couple_todo: String,

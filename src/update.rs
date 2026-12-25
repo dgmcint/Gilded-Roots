@@ -483,6 +483,7 @@ impl App {
         self.notes_replace_window(ctx, &mut act);
         self.sexfill_window(ctx, &mut act);
         self.family_windows(ctx, &mut act);
+        self.record_files_window(ctx);
         self.source_windows(ctx, &mut act);
 
         self.file_windows(ctx);
@@ -577,8 +578,15 @@ impl App {
         if self.x.save_job.is_some() {
             ctx.request_repaint_after(std::time::Duration::from_millis(200));
         }
+        // back from another program (Finder, say): files may have been copied in meanwhile
+        let focused = ctx.input(|i| i.viewport().focused.unwrap_or(true));
+        if focused && !self.x.was_focused && self.startup_done {
+            self.look_for_files_again(false);
+        }
+        self.x.was_focused = focused;
         if !self.startup_done {
             self.startup_done = true;
+            self.look_for_files_again(true);
             self.spawn_media_job(false);
             // for testing the Import options window without a file picker
             if let Some(p) = std::env::var_os("GILDED_ROOTS_TEST_IMPORT") {

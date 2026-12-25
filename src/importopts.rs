@@ -3,6 +3,7 @@
 //! bring in, before anything is imported. The original file is never changed.
 
 use super::*;
+use crate::website::trf;
 use crate::groups::{keep_only, related};
 
 /// LDS ordinance tags in GEDCOM.
@@ -234,6 +235,9 @@ pub(crate) struct ImportPending {
     pub(crate) root_q: String,
     pub(crate) tree_name: String,
     pub(crate) error: String,
+    /// For a tree rebuilt from a family record: the photos and files found, and how many it names.
+    pub(crate) files: Vec<(String, PathBuf)>,
+    pub(crate) files_named: usize,
 }
 
 impl App {
@@ -262,7 +266,9 @@ impl App {
                     }
                 }
                 self.x.import_choices = c;
-                self.x.import = Some(ImportPending { src, preview, rep, counts, root, root_q: String::new(), tree_name: sanitize_tree_name(&stem), error: String::new() });
+                let files = if src.rebuilt { crate::recordread::find_files(&preview, path, None) } else { Vec::new() };
+                let files_named = if src.rebuilt { crate::mediafind::named(&preview).len() } else { 0 };
+                self.x.import = Some(ImportPending { files, files_named, src, preview, rep, counts, root, root_q: String::new(), tree_name: sanitize_tree_name(&stem), error: String::new() });
             }
             Err(e) => self.status = e,
         }
@@ -310,6 +316,25 @@ impl App {
             });
             if !json && n.files_found + n.files_missing > 0 {
                 ui.label(RichText::new(crate::i18n::trf("{} of the photo and document files were found next to the file; {} were not.", &["", " of the photo and document files were found next to the file; ", " were not."], &[(n.files_found).to_string(), (n.files_missing).to_string()])).small().weak());
+            }
+            if pend.files_named > 0 {
+                let missing = pend.files_named - pend.files.len();
+                let words = trf("Photos and files: {} of the {} it names were found on this computer.", &[&pend.files.len().to_string(), &pend.files_named.to_string()]);
+                if missing == 0 {
+                    ui.label(words);
+                } else {
+                    ui.label(RichText::new(words).color(ui.visuals().warn_fg_color));
+                    ui.horizontal_wrapped(|ui| {
+                        if ui.button(crate::i18n::tr("Choose the folder they are in...")).on_hover_text(crate::i18n::tr("A media folder or a copy of one, on a USB drive for example. The folders inside it are looked in too.")).clicked() {
+                            if let Some(dir) = rfd::FileDialog::new().set_title(crate::i18n::tr("Choose the folder they are in")).set_directory(pend.src.path.parent().unwrap_or(Path::new("."))).pick_folder() {
+                                let had = pend.files.len();
+                                pend.files = crate::recordread::find_files(&pend.preview, &pend.src.path, Some(&dir));
+                                pend.error = if pend.files.len() == had { crate::i18n::tr("None of the missing photos and files are in that folder.").to_string() } else { String::new() };
+                            }
+                        }
+                        ui.label(RichText::new(crate::i18n::tr("Or import without them, and use File > Backups > Find missing photos and files later.")).small().weak());
+                    });
+                }
             }
             ui.separator();
 
@@ -441,8 +466,8 @@ impl App {
             save_settings(&self.settings);
         }
         let (mut db, mut rep) = parse_import(&pend.src, &c, false);
-        // found now, while the media folder of the open tree is still the one looked in
-        let kept_files = if pend.src.rebuilt { crate::recordread::find_files(&db, &pend.src.path) } else { Vec::new() };
+        // (found when the file was read, while the open tree's media folder was the one looked in)
+        let kept_files = pend.files;
         if let Some(keep) = import_people(&db, &c, pend.root.filter(|r| db.people.contains_key(r))) {
             let n = db.people.len() - keep.len();
             db = keep_only(&db, &keep);
@@ -490,6 +515,7 @@ impl App {
                 db.media_folders = true;
                 db.media_asked = true;
                 self.db = db;
+                self.x.files_short = self.files_missing().len();
                 self.back.clear();
                 self.fwd.clear();
                 self.dirty = true;

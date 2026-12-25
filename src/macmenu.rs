@@ -38,6 +38,7 @@ pub(crate) fn run_command(app: &mut App, ctx: &egui::Context, id: &str, act: &mu
         "backup_check" => app.run_verify(),
         "backup_restore" => app.restore_from_file(),
         "media_restore" => app.spawn_media_job(true),
+        "media_find" => app.find_missing_pick(),
         "backup_folder" => open_folder(&data_dir().join("backups").join("x")),
         "replace" => app.x.nfr_open = crate::winframe::ask("nfr_open"),
         "letters" => app.x.letters_open = crate::winframe::ask("letters_open"),
@@ -171,6 +172,7 @@ mod mac {
                 &item("backup_restore", &tr("Restore from a dated backup..."), None),
                 &item("record_rebuild", &tr("Rebuild a tree from a family record (last resort)..."), None),
                 &item("media_restore", &tr("Restore missing photos and recordings"), None),
+                &item("media_find", &tr("Find missing photos and files..."), None),
                 &item("backup_folder", &tr("Open backups folder"), None),
             ],
         )?;
