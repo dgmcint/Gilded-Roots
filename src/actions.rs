@@ -150,6 +150,12 @@ impl App {
                     self.open_print(crate::reports::chart_page_html(&title, &body));
                 }
             }
+            Action::PrintFanclub => {
+                if let Some(r) = self.sel {
+                    let h = self.fanclub_html(r);
+                    self.open_print(h);
+                }
+            }
             Action::PrintFamily => {
                 if let Some(r) = self.sel {
                     let h = self.family_html(r);
@@ -322,7 +328,7 @@ impl App {
                 save_settings(&self.settings);
             }
             Action::PedMode(m) => {
-                self.settings.ped_mode = m.min(7);
+                self.settings.ped_mode = m.min(8);
                 save_settings(&self.settings);
             }
             Action::PedBand(on) => {

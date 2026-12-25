@@ -109,6 +109,7 @@ mod update;
 mod toolbox;
 mod lines;
 mod bowtie;
+mod fanclub;
 mod lifeevents;
 mod frame_sources;
 mod frame_files;

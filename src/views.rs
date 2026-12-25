@@ -26,7 +26,7 @@ pub(crate) fn recentre(ctx: &egui::Context) {
     });
 }
 /// A chart much taller than the window opens with this height of it in the middle, not at its top.
-fn open_at(ui: &egui::Ui, key: impl std::hash::Hash, tall: f32, y: f32) {
+pub(crate) fn open_at(ui: &egui::Ui, key: impl std::hash::Hash, tall: f32, y: f32) {
     let round = ui.ctx().data(|d| d.get_temp::<u32>(egui::Id::new("recentre"))).unwrap_or(0);
     let id = pan_id((key, round));
     let view = ui.available_rect_before_wrap().height();

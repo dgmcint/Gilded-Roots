@@ -2,9 +2,9 @@
 
 use super::*;
 
-/// What the Print window offers: the name, and a line about it. Charts first (0 to 3), then sheets
-/// and reports (4 to 7).
-pub(crate) const PRINT_COUNT: usize = 8;
+/// What the Print window offers: the name, and a line about it. Charts first (0 to 3, and 9), then
+/// sheets and reports (4 to 8).
+pub(crate) const PRINT_COUNT: usize = 10;
 fn print_item(i: usize) -> (&'static str, &'static str) {
     let tr = crate::i18n::tr;
     match i {
@@ -16,6 +16,7 @@ fn print_item(i: usize) -> (&'static str, &'static str) {
         5 => (tr("Ancestors report"), tr("Every ancestor, generation by generation, numbered.")),
         6 => (tr("Descendants report"), tr("Every descendant, generation by generation.")),
         8 => (tr("Individual summary"), tr("Everything about this one person, on a page or two: life events, family, notes and sources.")),
+        9 => (tr("Friends and neighbors"), tr("The people around them: friends, witnesses, neighbors in the census and others in the same records.")),
         _ => (tr("Family book"), tr("Their life and family, with photos and stories, like a small book.")),
     }
 }
@@ -626,13 +627,10 @@ impl App {
                 ui.label(RichText::new(tr("Charts")).small().weak());
                 ui.label(RichText::new(tr("Sheets and reports")).small().weak());
                 ui.end_row();
-                // charts on the left (0-3), sheets and reports on the right (4-8)
+                // charts on the left (0-3 and 9), sheets and reports on the right (4-8)
                 for row in 0..5 {
-                    if row < 4 {
-                        ui.radio_value(&mut self.x.print_pick, row, print_item(row).0);
-                    } else {
-                        ui.label("");
-                    }
+                    let i = [0, 1, 2, 3, 9][row];
+                    ui.radio_value(&mut self.x.print_pick, i, print_item(i).0);
                     let i = [4, 8, 5, 6, 7][row];
                     ui.radio_value(&mut self.x.print_pick, i, print_item(i).0);
                     ui.end_row();
@@ -698,6 +696,7 @@ impl App {
                 5 => Action::ReportAncestors,
                 6 => Action::ReportDescendants,
                 8 => Action::ReportIndividual,
+                9 => Action::PrintFanclub,
                 _ => Action::ReportBook,
             });
         }

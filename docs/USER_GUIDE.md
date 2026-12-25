@@ -301,9 +301,37 @@ Besides Pedigree, Descendants, Fan chart and Hourglass, the Trees tab has:
   father's side is on the left, their mother's on the right, and they are below the two.
 - **First ancestor:** starts from the furthest-back person on the father's line (or the mother's: choose above the
   chart) and comes down to this person, with the brothers and sisters at each step. The line itself is outlined.
+- **Friends and neighbors:** the people outside the close family who turn up beside this person in the records. See
+  the next section.
 
 The top button of the floating toolbar, and **View → Tree**, list every tree, including the pedigree across
 (landscape) or upright (portrait).
+
+## Friends and neighbors chart
+When a family line stops, the answer is often in someone else's records. Genealogists call these people the **FAN
+club**: friends, associates and neighbors. **Trees tab → Friends and neighbors** puts one person in the middle and
+the others around them, in up to five groups:
+- **Friends and associates:** ties you entered (friend, witness, godparent, employer...), and witnesses named on an
+  event in a file from another program.
+- **Neighbors:** those you entered as neighbors, and people on the same page of a census.
+- **At the same events:** something happened to both on the same day at the same place, such as a double wedding.
+- **In the same records:** the same page of another source, such as a deed book or a passenger list.
+- **In the same photos:** both are tagged in a photo, or have the same photo on their page.
+
+Each card says why it is there; point at it to see every reason. A thicker line means more reasons. Click the ticks
+above the chart to hide or show a group. Parents, partners, children, brothers and sisters, grandparents and
+grandchildren are left out, unless you entered a tie with them (a brother who was a witness).
+
+Someone is in one group only, the first above that fits. Two people on one page, or at one place on one day, may still
+have been strangers: take it as a clue to follow, not as proof.
+
+**Add a friend or neighbor...** records a tie from the chart: choose what they were to this person, type a name and
+pick them, or add someone who is not in the tree yet. The same ties are under **Other relationships** on a person's
+page. Only people in your tree can show here, so it helps to add the neighbors and witnesses you find, even if they
+are no relation.
+
+For census neighbors, the page has to be in the citation (**Page: 4A** or **Sheet 4A**, with the enumeration district
+if there is one). **Print** makes the chart on one page, with living people kept private if you choose.
 
 ## A title for your tree
 **File → Tree title...** gives the tree a name, such as "McIntosh Family Tree". It shows in the window's title bar

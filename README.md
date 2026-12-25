@@ -56,7 +56,7 @@ and photos came across, and anything that could not be carried over. Your origin
   FamilySearch and a one-click to-do; and their **censuses side by side**, with ages and birthplaces that don't
   agree shown in orange.
 - **Charts, reports and tools.** Pedigree (in several styles, up to 15 generations on screen), family and
-  descendant views, fan chart, hourglass, bowtie, father's and mother's lines and lifespan charts, a sortable People table (saves as CSV), relationship finder, data checker, duplicate finder, printable
+  descendant views, fan chart, hourglass, bowtie, friends and neighbors, father's and mother's lines and lifespan charts, a sortable People table (saves as CSV), relationship finder, data checker, duplicate finder, printable
   charts and group sheets, bibliography, photos, documents and recorded stories.
 - **Research tools.** Research to-do lists (exported as `_TODO`), a Places explorer that finds and fixes places
   spelled more than one way, face tagging in photos with face-crop portraits, a built-in PDF viewer, an offline Map of where your family lived, Memories (stories,

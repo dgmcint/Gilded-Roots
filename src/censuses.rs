@@ -57,7 +57,7 @@ fn parts(text: &str, t: &mut Taken) {
 }
 
 /// The census years a text speaks of.
-fn years_in(text: &str) -> Vec<i32> {
+pub(crate) fn years_in(text: &str) -> Vec<i32> {
     let l = text.to_lowercase();
     let mut out: Vec<i32> = Vec::new();
     for (i, _) in l.match_indices('1') {

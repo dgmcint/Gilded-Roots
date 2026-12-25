@@ -93,6 +93,7 @@ Every source file starts with a `//!` comment saying what it holds. In short:
 | `lifeevents.rs`, `lines.rs` | A life as one list of events; father's and mother's lines |
 | `table.rs` | The People tab (columns, editing cells, CSV) |
 | `charts.rs`, `bowtie.rs` | The Charts tab (fan, hourglass, lifespans) and the bowtie chart |
+| `fanclub.rs` | The friends and neighbors chart: who shares a record, event or photo, and drawing them |
 | `mapview.rs` | The Map tab |
 | `media.rs`, `mediainfo.rs`, `mediafolders.rs` | Photos, recordings and documents; the describe-files window; sorting the media folder |
 | `memories.rs`, `albums.rs`, `slideshow.rs` | Memories, albums and the slideshow |

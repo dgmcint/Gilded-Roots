@@ -209,6 +209,8 @@ pub(crate) struct Extra {
     /// The albums that hold something of the person shown, as `also`.
     pub(crate) in_albums: Vec<(u32, String)>,
     /// What to look for next about the person shown (clues.rs).
+    /// The friends and neighbors chart (fanclub.rs).
+    pub(crate) fanclub: crate::fanclub::FanState,
     /// A person's censuses side by side (censuses.rs).
     pub(crate) cens: Option<(u64, u32, std::sync::Arc<Vec<crate::censuses::Taken>>)>,
     pub(crate) clues: Option<(u64, u32, std::sync::Arc<Vec<crate::clues::Clue>>)>,
@@ -626,6 +628,7 @@ pub(crate) enum Action {
     TreeDouble(u32),
     /// One of the trees, from the floating toolbar or View > Tree (see `TREE_VIEWS`).
     TreeView(u8),
+    PrintFanclub,
 }
 
 pub(crate) struct App {

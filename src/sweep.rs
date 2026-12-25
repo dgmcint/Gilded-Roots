@@ -42,7 +42,7 @@ fn sweep_every_command_and_page() {
     for v in [View::Home, View::Family, View::Pedigree, View::Descendants, View::Person, View::Gallery, View::Charts, View::Table, View::Map, View::Memories, View::Dna, View::Research] {
         step(format!("page {}", v as u8), &mut app, &mut |a| a.view = v);
     }
-    for m in 0..8u8 {
+    for m in 0..9u8 {
         step(format!("tree {m}"), &mut app, &mut |a| {
             a.view = View::Pedigree;
             a.settings.ped_mode = m;

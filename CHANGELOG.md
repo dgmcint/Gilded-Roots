@@ -48,6 +48,10 @@ Major work so far, in the order it was done.
 - **Parents window** (Parents...): every set of parents, how each is related, which is the main set, how sure the link
   is (proven, likely, challenged, disproven), the sealing, and a tick to leave the link out of private copies.
 - **Notes and sources window** (Notes and sources...): a person's notes and sources, and those of each marriage.
+- **Friends and neighbors chart** (Trees tab): the "FAN club" around a person: friends, witnesses, godparents and
+  others you entered, neighbors on the same census page, and people at the same event, on the same page of another
+  record or in the same photo. Each card says why it is there. Add a friend or neighbor from the chart, also someone
+  who is not in the tree yet. It prints on one page.
 - **Photos with a family record:** saving one offers to copy the photos and files beside it, so a tree rebuilt on
   another computer is complete. When rebuilding, the window says how many were found and lets you choose their folder.
 - **Find missing photos and files** (File > Backups): for a tree whose files are somewhere else. It looks in the media

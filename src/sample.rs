@@ -202,6 +202,12 @@ pub fn sample_family() -> Db {
         fm.cites.push(cite(s_marr, "Marriage", "Volume 7, page 112", "3"));
         fm.mx.conf = "confirmed".into();
     }
+    // the witnesses at Thomas and Margaret's wedding, for the friends and neighbors chart
+    if let Some(x) = db.people.get_mut(&thomas) {
+        for other in [samuel, clara] {
+            x.assoc.push(Assoc { other, role: "Witness".into(), note: "At his wedding, 3 Mar 1924".into() });
+        }
+    }
     // research journal
     db.journal.push(Journal { date: "12 Jan 2026".into(), goal: "Thomas Harwood's marriage record".into(), place: "Sample County Archives, marriage registers 1920-1926".into(), sid: Some(s_marr), result: "found".into(), notes: "Found in volume 7, page 112. Witnesses Samuel Ellis and Clara Harwood.".into(), people: vec![thomas, margaret] });
     db.journal.push(Journal { date: "3 Feb 2026".into(), goal: "Margaret Ellis's birth record".into(), place: "Idaho state birth index, 1900-1905 (online)".into(), sid: None, result: "nothing".into(), notes: "Not indexed under Ellis or Elis. Try the Ada County delayed birth registers next.".into(), people: vec![margaret] });

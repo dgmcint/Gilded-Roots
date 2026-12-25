@@ -5,7 +5,7 @@
 use super::*;
 
 /// The trees, in the order the floating toolbar and View > Tree list them.
-pub(crate) const TREE_VIEWS: [&str; 9] = ["Pedigree across (landscape)", "Pedigree upright (portrait)", "Fan chart", "Hourglass", "Descendants", "First ancestor", "Father's line", "Mother's line", "Bowtie (his and her ancestors)"];
+pub(crate) const TREE_VIEWS: [&str; 10] = ["Pedigree across (landscape)", "Pedigree upright (portrait)", "Fan chart", "Hourglass", "Descendants", "First ancestor", "Father's line", "Mother's line", "Bowtie (his and her ancestors)", "Friends and neighbors (the FAN club)"];
 
 /// What the Trees tab shows for tree `k` of `TREE_VIEWS`: (ped_mode, ped_style). The across
 /// pedigree keeps the style in use unless it was the upright one.
@@ -19,7 +19,8 @@ pub(crate) fn tree_view_mode(k: u8, style: u8) -> (u8, u8) {
         5 => (6, style),
         6 => (4, style),
         7 => (5, style),
-        _ => (7, style),
+        8 => (7, style),
+        _ => (8, style),
     }
 }
 
@@ -50,6 +51,7 @@ pub(crate) fn tree_view_now(mode: u8, style: u8) -> usize {
         6 => 5,
         4 => 6,
         7 => 8,
+        8 => 9,
         _ => 7,
     }
 }
