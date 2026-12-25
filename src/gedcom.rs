@@ -1040,15 +1040,18 @@ fn parse_indi(cx: &mut Cx, id: u32, n: &Node) -> Person {
         let sub = format!("{}.{}", path, tag);
         match tag {
             "NAME" => read_name(cx, &mut p, k, &sub),
-            "SEX" if p.sex.is_empty() && !p.fvals.contains_key("SEX") && k.kids.is_empty() => match k.val.trim().chars().next() {
-                Some('M') | Some('m') => p.sex = "M".into(),
-                Some('F') | Some('f') => p.sex = "F".into(),
-                _ => {
-                    if !k.val.trim().is_empty() {
-                        p.fvals.insert("SEX".into(), k.val.trim().to_string());
+            "SEX" if p.sex.is_empty() && !p.fvals.contains_key("SEX") => {
+                read_sex(&mut p, &k.val);
+                // what is under it (Ancestry gives it sources) stays under it
+                if !k.kids.is_empty() {
+                    let mut s = String::new();
+                    for c in &k.kids {
+                        node_text(cx, c, 0, &mut s);
+                        cx.keep(&format!("{}.{}", sub, c.tag));
                     }
+                    p.extra.push(Raw { at: "SEX".into(), text: s });
                 }
-            },
+            }
             "BIRT" | "DEAT" | "BURI" | "CHR" | "BAPM" if (k.val.is_empty() && k.kids.is_empty()) => {}
             "BIRT" | "DEAT" | "BURI" | "CHR" | "BAPM" if !p.fx.contains_key(if tag == "BAPM" { "CHR" } else { tag }) => {
                 let key = if tag == "BAPM" { "CHR" } else { tag };
@@ -1687,7 +1690,7 @@ pub fn parse_ged_report(text: &str) -> (Db, ImportReport) {
     cx.rep.sources = db.sources.len();
     cx.rep.notes = db.notes.len();
     cx.rep.media = n_media_before;
-    db.ver = 4;
+    db.ver = 5;
     tidy_fam_order(&mut db);
     fix_names(&mut db);
     (db, cx.rep)
@@ -1725,7 +1728,11 @@ pub fn parse_ged(text: &str) -> Db {
 
 /// Upgrade data saved by older versions of the app. Safe to call on any database, any number of times.
 pub fn migrate(db: &mut Db) {
-    if db.ver >= 4 {
+    if db.ver >= 5 {
+        return;
+    }
+    if db.ver == 4 {
+        migrate_v5(db);
         return;
     }
     if db.ver < 2 {
@@ -1735,6 +1742,44 @@ pub fn migrate(db: &mut Db) {
         migrate_v3(db);
     }
     migrate_v4(db);
+    migrate_v5(db);
+}
+
+fn read_sex(p: &mut Person, v: &str) {
+    match v.trim().chars().next() {
+        Some('M') | Some('m') => p.sex = "M".into(),
+        Some('F') | Some('f') => p.sex = "F".into(),
+        Some(_) => {
+            p.fvals.insert("SEX".into(), v.trim().to_string());
+        }
+        None => {}
+    }
+}
+
+/// Version 5: a sex line with sources under it (as Ancestry writes) was kept as stored text and
+/// the person shown with no sex. Now it is read. A sex chosen since then is left as it is.
+pub(crate) fn migrate_v5(db: &mut Db) {
+    for p in db.people.values_mut() {
+        for i in 0..p.extra.len() {
+            let r = &p.extra[i];
+            let Some(line) = r.text.lines().next().filter(|_| r.at.is_empty()) else { continue };
+            let Some(v) = line.strip_prefix("0 SEX").filter(|v| v.is_empty() || v.starts_with(' ')).map(str::to_string) else { continue };
+            // one level up: "1 SOUR @S1@" is "0 SOUR @S1@" under the sex
+            let mut under = String::new();
+            for l in r.text.lines().skip(1) {
+                match l.split_once(' ').and_then(|(n, t)| Some((n.parse::<u32>().ok()?.checked_sub(1)?, t))) {
+                    Some((n, t)) => under.push_str(&format!("{n} {t}\n")),
+                    None => under.push_str(&format!("{l}\n")),
+                }
+            }
+            if p.sex.is_empty() && !p.fvals.contains_key("SEX") {
+                read_sex(p, &v);
+            }
+            p.extra[i] = Raw { at: "SEX".into(), text: under };
+        }
+        p.extra.retain(|r| r.at != "SEX" || !r.text.is_empty());
+    }
+    db.ver = 5;
 }
 
 /// Version 4: how a child relates to each parent, the preferred parents and associations (guardian,
@@ -1799,7 +1844,7 @@ fn migrate_v4(db: &mut Db) {
             }
         }
     }
-    db.ver = 4;
+    db.ver = 5;
 }
 
 /// Version 3: repositories become records of their own (before, they were kept as raw GEDCOM).
@@ -2162,7 +2207,10 @@ pub fn to_ged_full(db: &Db, opts: &ExportOpts) -> Export {
             put(o, 1, "SEX", &p.sex);
         } else if let Some(v) = p.fvals.get("SEX") {
             put(o, 1, "SEX", v);
+        } else if p.extra.iter().any(|r| r.at == "SEX") {
+            put(o, 1, "SEX", "U");
         }
+        emit_raw(o, &p.extra, "SEX", 2);
         // Birth, christening, death, burial
         let facts: [(&str, &str, &str, &str, &str); 4] = [
             ("BIRT", "Birth", &p.bd, &p.bp, "BIRT"),
@@ -3693,7 +3741,7 @@ mod source_tests {
         db.records.push("0 @U1@ SUBM\n1 NAME Me\n".into());
         db.ver = 2;
         migrate(&mut db);
-        assert_eq!(db.ver, 4);
+        assert_eq!(db.ver, 5);
         assert_eq!(db.repos.get(&9).map(|r| r.name.as_str()), Some("National Archives"));
         let s = &db.sources[&id];
         assert_eq!((s.repo, s.call.as_str(), s.medium.as_str()), (Some(9), "KB 4/2", "Microfilm"));
@@ -3764,6 +3812,39 @@ mod relationship_tests {
         assert!(loss_check(&out, &to_ged(&db2)).is_empty());
     }
 
+    /// Ancestry puts sources under the sex. It is read all the same, the sources go out where they
+    /// were, and a tree or family record from before that is put right.
+    #[test]
+    fn a_sex_with_sources_is_read() {
+        let t = "0 HEAD\n0 @I1@ INDI\n1 NAME Ann /Lee/\n1 SEX F\n2 SOUR @S1@\n3 PAGE p. 4\n4 CONC 5\n1 BIRT\n2 DATE 1850\n0 @I2@ INDI\n1 NAME Bob /Lee/\n1 SEX M\n0 @I3@ INDI\n1 NAME Kit /Lee/\n1 SEX U\n2 SOUR @S1@\n0 @S1@ SOUR\n1 TITL Census\n0 TRLR\n";
+        let (db, rep) = parse_ged_report(t);
+        assert!(rep.lost.is_empty(), "{:?}", rep.lost);
+        let sex = |d: &Db| d.people.values().map(|p| p.sex.clone()).collect::<Vec<_>>();
+        assert_eq!(sex(&db), ["F", "M", ""]);
+        let out = to_ged(&db);
+        assert!(out.contains("1 SEX F\n2 SOUR @S") && out.contains("1 SEX U\n2 SOUR @S") && out.matches("1 SEX").count() == 3, "{out}");
+        assert!(loss_check(t, &out).is_empty());
+        // as it was stored before
+        let mut old = db.clone();
+        old.ver = 4;
+        let src = *old.sources.keys().next().unwrap();
+        for (id, v) in [(1u32, "F"), (3, "U")] {
+            let p = old.people.get_mut(&id).unwrap();
+            (p.sex, p.fvals) = (String::new(), Default::default());
+            p.extra = vec![Raw { at: String::new(), text: format!("0 SEX {v}\n1 SOUR @S{src}@\n2 PAGE p. 45\n") }];
+        }
+        let record = crate::familyrecord::family_record(&old);
+        let mut chosen = old.clone();
+        chosen.people.get_mut(&1).unwrap().sex = "M".into();
+        migrate(&mut old);
+        assert_eq!((sex(&old), old.ver), (sex(&db), 5));
+        assert!(loss_check(t, &to_ged(&old)).is_empty());
+        migrate(&mut chosen);
+        assert_eq!(chosen.people[&1].sex, "M", "what was chosen by hand stays");
+        assert_eq!(to_ged(&chosen).matches("1 SEX").count(), 3);
+        assert_eq!(sex(&crate::recordread::read(&record).unwrap().0), sex(&db));
+    }
+
     #[test]
     fn partners_come_in_the_order_of_their_marriages() {
         let (db, _) = parse_ged_report(T);
@@ -3782,7 +3863,7 @@ mod relationship_tests {
         db.fams.insert(f, Family { h: Some(b), kids: vec![a], ..Default::default() });
         db.ver = 3;
         migrate(&mut db);
-        assert_eq!(db.ver, 4);
+        assert_eq!(db.ver, 5);
         assert_eq!(db.fams[&f].frel.get(&a).map(|s| s.as_str()), Some("Step"));
         assert_eq!(db.people[&a].pref_parents, Some(f));
         assert_eq!(db.people[&a].assoc[0].role, "Godfather");

@@ -150,7 +150,11 @@ impl App {
         let before = marks(&self.db);
         if before > 0 {
             try_again(&mut self.db, false);
-            self.dirty |= marks(&self.db) != before;
+            let back = before - marks(&self.db);
+            self.dirty |= back > 0;
+            if back > 0 && self.notice.is_none() {
+                self.notice = Some(trf("The files of {} pictures that could not be shown before are here now.", &[&back.to_string()]));
+            }
         }
         if !opened && short < self.x.files_short {
             self.status = trf("Found {} photos and files that were missing.", &[&(self.x.files_short - short).to_string()]);

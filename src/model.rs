@@ -1031,7 +1031,7 @@ pub(crate) struct Group {
 
 impl Default for Db {
     fn default() -> Self {
-        Db { title: String::new(), fact_types: Vec::new(), people: BTreeMap::new(), fams: Fams::default(), next: 0, media_folders: false, media_asked: false, sample: false, sources: BTreeMap::new(), repos: BTreeMap::new(), notes: BTreeMap::new(), records: Vec::new(), bookmarks: Vec::new(), journal: Vec::new(), history: Vec::new(), place_coords: BTreeMap::new(), dna: Vec::new(), ver: 4, home: None, groups: Vec::new(), research: Vec::new(), notepad: Vec::new(), stickies: Vec::new(), theories: Vec::new(), letters: Vec::new(), albums: Vec::new() }
+        Db { title: String::new(), fact_types: Vec::new(), people: BTreeMap::new(), fams: Fams::default(), next: 0, media_folders: false, media_asked: false, sample: false, sources: BTreeMap::new(), repos: BTreeMap::new(), notes: BTreeMap::new(), records: Vec::new(), bookmarks: Vec::new(), journal: Vec::new(), history: Vec::new(), place_coords: BTreeMap::new(), dna: Vec::new(), ver: 5, home: None, groups: Vec::new(), research: Vec::new(), notepad: Vec::new(), stickies: Vec::new(), theories: Vec::new(), letters: Vec::new(), albums: Vec::new() }
     }
 }
 

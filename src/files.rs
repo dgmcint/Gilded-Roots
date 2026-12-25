@@ -37,8 +37,22 @@ impl App {
                     self.status = msg.clone();
                     self.notice = Some(msg);
                 } else if restore {
-                    crate::mediafind::try_again(&mut self.db, true);
-                    self.status = crate::i18n::trf("Restored {} missing photo or recording file(s) from the backup.", &["Restored ", " missing photo or recording file(s) from the backup."], &[(copied).to_string()]);
+                    if copied > 0 {
+                        crate::mediafolders::forget_media_index();
+                        crate::mediafind::try_again(&mut self.db, true);
+                        self.dirty = true;
+                    }
+                    let missing = self.files_missing().len();
+                    self.x.files_short = missing;
+                    self.status = if copied > 0 {
+                        crate::i18n::trf("Restored {} missing photo or recording file(s) from the backup.", &["Restored ", " missing photo or recording file(s) from the backup."], &[(copied).to_string()])
+                    } else if missing > 0 {
+                        crate::website::trf("The backup does not have the {} missing photos and files either. Try File > Backups > Find missing photos and files.", &[&missing.to_string()])
+                    } else {
+                        crate::i18n::tr("Nothing to restore: every photo, document and recording of this tree is in its media folder.").to_string()
+                    };
+                    // said at the top, not only in the line at the bottom that is easy to miss
+                    self.notice = Some(self.status.clone());
                 } else if copied > 0 {
                     self.status = crate::i18n::trf("Backed up {} new photo or recording file(s).", &["Backed up ", " new photo or recording file(s)."], &[(copied).to_string()]);
                 }

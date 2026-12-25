@@ -806,6 +806,8 @@ pub(crate) fn read(text: &str) -> Option<(Db, Notes)> {
     if let Some((s, e)) = blocks.iter().copied().find(|(s, _)| *s > everyone.0 && lines[*s - 2].trim() == tr("OTHER DETAILS")) {
         let part: Vec<&str> = lines[s..e].iter().copied().filter(|l| indent_of(l) > 0).collect();
         notes.skipped_lines += crate::recordrest::put_back(&mut db, entries(&part, true, &Kinds(BTreeMap::new())).into_iter().map(|e| e.text));
+        // (a record from before version 5 has some people's sex among those lines)
+        crate::gedcom::migrate_v5(&mut db);
     }
     // each citation shows its source's title
     let titles: HashMap<u32, String> = db.sources.iter().map(|(k, s)| (*k, if s.title.is_empty() { "(untitled source)".to_string() } else { s.title.clone() })).collect();

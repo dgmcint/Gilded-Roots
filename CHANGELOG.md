@@ -52,7 +52,10 @@ Major work so far, in the order it was done.
   another computer is complete. When rebuilding, the window says how many were found and lets you choose their folder.
 - **Find missing photos and files** (File > Backups): for a tree whose files are somewhere else. It looks in the media
   folders of all your trees first. You are told when files are missing, and a picture whose file was put back later is
-  shown again (it used to stay blank).
+  shown again (it used to stay blank). Restore missing photos and recordings says at the top of the window what it did.
+- **Sex from Ancestry files:** a sex with sources attached, as Ancestry writes it, was kept in the background and the
+  person shown with none. It is read now, and trees already imported are put right when they are opened. A sex you
+  chose yourself is left as it is.
 - **Small fixes:** chart headings have Jr and Sr; facts with another program's own tag, such as _MISN, show a name
   (Mission); Open recent shows each tree's title; half brothers and half sisters are named as such; an expanded notepad
   fills the window.
